@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Primary Brand                                                      -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="Primary">#4F46E5</Color>
+    <Color x:Key="PrimaryDark">#4338CA</Color>
+    <Color x:Key="PrimaryLight">#818CF8</Color>
+    <Color x:Key="Secondary">#E8567F</Color>
+    <Color x:Key="SecondaryDark">#BE185D</Color>
+    <Color x:Key="Accent">#F59E0B</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Gender                                                             -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="MaleColor">#3B82F6</Color>
+    <Color x:Key="MaleBg">#EFF6FF</Color>
+    <Color x:Key="FemaleColor">#EC4899</Color>
+    <Color x:Key="FemaleBg">#FDF2F8</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Semantic                                                           -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="Success">#10B981</Color>
+    <Color x:Key="SuccessBg">#D1FAE5</Color>
+    <Color x:Key="Warning">#F59E0B</Color>
+    <Color x:Key="WarningBg">#FEF3C7</Color>
+    <Color x:Key="Danger">#EF4444</Color>
+    <Color x:Key="DangerBg">#FEE2E2</Color>
+    <Color x:Key="Info">#6366F1</Color>
+    <Color x:Key="InfoBg">#EEF2FF</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Match Status                                                       -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="StatusSuggested">#6366F1</Color>
+    <Color x:Key="StatusContacted">#F97316</Color>
+    <Color x:Key="StatusMeeting">#8B5CF6</Color>
+    <Color x:Key="StatusAccepted">#10B981</Color>
+    <Color x:Key="StatusRejected">#EF4444</Color>
+    <Color x:Key="StatusMarried">#F59E0B</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Light Theme Surfaces                                               -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="Background">#F8FAFC</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+    <Color x:Key="SurfaceVariant">#F1F5F9</Color>
+    <Color x:Key="Border">#E2E8F0</Color>
+    <Color x:Key="TextPrimary">#0F172A</Color>
+    <Color x:Key="TextSecondary">#64748B</Color>
+    <Color x:Key="TextMuted">#94A3B8</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Dark Theme Surfaces                                                -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="BackgroundDark">#0F172A</Color>
+    <Color x:Key="SurfaceDark">#1E293B</Color>
+    <Color x:Key="SurfaceVariantDark">#334155</Color>
+    <Color x:Key="BorderDark">#475569</Color>
+    <Color x:Key="TextPrimaryDark">#F8FAFC</Color>
+    <Color x:Key="TextSecondaryDark">#94A3B8</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Dashboard Card Gradient Starts/Ends                               -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Color x:Key="CardMaleStart">#3B82F6</Color>
+    <Color x:Key="CardMaleEnd">#1D4ED8</Color>
+    <Color x:Key="CardFemaleStart">#EC4899</Color>
+    <Color x:Key="CardFemaleEnd">#BE185D</Color>
+    <Color x:Key="CardMatchStart">#8B5CF6</Color>
+    <Color x:Key="CardMatchEnd">#6D28D9</Color>
+    <Color x:Key="CardPaymentStart">#F59E0B</Color>
+    <Color x:Key="CardPaymentEnd">#D97706</Color>
+    <Color x:Key="CardMarriageStart">#10B981</Color>
+    <Color x:Key="CardMarriageEnd">#059669</Color>
+    <Color x:Key="CardNewStart">#6366F1</Color>
+    <Color x:Key="CardNewEnd">#4338CA</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Radii & Shadows                                                    -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <x:Double x:Key="RadiusSm">8</x:Double>
+    <x:Double x:Key="RadiusMd">12</x:Double>
+    <x:Double x:Key="RadiusLg">16</x:Double>
+    <x:Double x:Key="RadiusXl">24</x:Double>
+
+</ResourceDictionary>

@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Search"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Search.SearchPage"
+             Title="{loc:Translate Search_Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="16" Padding="16">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{loc:Translate Search_FilterCriteria}" Style="{StaticResource SectionHeader}"/>
+                    
+                    <Label Text="{loc:Translate Search_LookingFor}" Style="{StaticResource FormLabel}"/>
+                    <HorizontalStackLayout Spacing="10">
+                        <RadioButton Content="{loc:Translate Search_Bride}" Value="Female" IsChecked="{Binding SearchGender, Converter={StaticResource GenderToBoolConverter}, ConverterParameter=Female}" />
+                        <RadioButton Content="{loc:Translate Search_Groom}" Value="Male" IsChecked="{Binding SearchGender, Converter={StaticResource GenderToBoolConverter}, ConverterParameter=Male}" />
+                    </HorizontalStackLayout>
+
+                    <Label Text="{loc:Translate Search_AgeRange}" Style="{StaticResource FormLabel}"/>
+                    <HorizontalStackLayout Spacing="10">
+                        <Entry Placeholder="{loc:Translate Search_Min}" Text="{Binding MinAge}" Keyboard="Numeric" />
+                        <Label Text="-" VerticalOptions="Center"/>
+                        <Entry Placeholder="{loc:Translate Search_Max}" Text="{Binding MaxAge}" Keyboard="Numeric" />
+                    </HorizontalStackLayout>
+
+                    <Label Text="{loc:Translate Search_Religion}" Style="{StaticResource FormLabel}"/>
+                    <Picker Title="{loc:Translate Search_SelectReligion}" ItemsSource="{Binding Religions}" SelectedItem="{Binding Religion}" />
+
+                    <Label Text="{loc:Translate Search_MaritalStatus}" Style="{StaticResource FormLabel}"/>
+                    <Picker Title="{loc:Translate Search_SelectStatus}" ItemsSource="{Binding MaritalStatuses}" SelectedItem="{Binding SelectedMaritalStatus}" />
+                </VerticalStackLayout>
+            </Border>
+            
+            <Button Text="{loc:Translate Search_FindMatches}" Style="{StaticResource PrimaryButton}" Command="{Binding SearchCommand}" />
+            <Button Text="{loc:Translate Search_ClearFilters}" Style="{StaticResource SecondaryButton}" Command="{Binding ClearFiltersCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

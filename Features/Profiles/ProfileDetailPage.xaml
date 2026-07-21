@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Profiles.ProfileDetailPage"
+             Title="{loc:Translate ProfileDetail_Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+             
+    <Grid RowDefinitions="Auto, Auto, Auto, *">
+        <Border Grid.Row="0" HeightRequest="200" BackgroundColor="{Binding CurrentProfile.Gender, Converter={StaticResource GenderColorConverter}}">
+            <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+                <Border WidthRequest="80" HeightRequest="80" StrokeShape="RoundRectangle 40" BackgroundColor="White">
+                    <Image Source="{Binding CurrentProfile.PhotoPath}" Aspect="AspectFill" />
+                </Border>
+                <Label Text="{Binding CurrentProfile.FullName}" TextColor="White" FontSize="22" FontAttributes="Bold" HorizontalOptions="Center"/>
+                <Label Text="{Binding CurrentProfile.ProfileId}" TextColor="White" FontSize="12" HorizontalOptions="Center"/>
+                <Border BackgroundColor="#44000000" StrokeShape="RoundRectangle 10" Padding="10,2">
+                    <Label Text="{Binding CurrentProfile.City, StringFormat='From {0}'}" TextColor="White" FontSize="12"/>
+                </Border>
+            </VerticalStackLayout>
+        </Border>
+
+        <HorizontalStackLayout Grid.Row="1" HorizontalOptions="Center" Spacing="15" Margin="0,15">
+            <Button Text="{loc:Translate ProfileDetail_Call}" Command="{Binding CallCommand}" Style="{StaticResource SecondaryButton}"/>
+            <Button Text="{loc:Translate ProfileDetail_WhatsApp}" Command="{Binding OpenWhatsAppCommand}" Style="{StaticResource SecondaryButton}"/>
+            <Button Text="{loc:Translate ProfileDetail_Edit}" Command="{Binding EditProfileCommand}" Style="{StaticResource SecondaryButton}"/>
+            <Button Text="{loc:Translate ProfileDetail_Favorite}" Command="{Binding ToggleFavoriteCommand}" Style="{StaticResource SecondaryButton}"/>
+        </HorizontalStackLayout>
+        
+        <Grid Grid.Row="2" ColumnDefinitions="*, *, *, *" Margin="10,0">
+            <Button Grid.Column="0" Text="{loc:Translate ProfileDetail_PersonalTab}" Command="{Binding SwitchTabCommand}" CommandParameter="0"/>
+            <Button Grid.Column="1" Text="{loc:Translate ProfileDetail_ProfessionalTab}" Command="{Binding SwitchTabCommand}" CommandParameter="1"/>
+            <Button Grid.Column="2" Text="{loc:Translate ProfileDetail_PaymentsTab}" Command="{Binding SwitchTabCommand}" CommandParameter="2"/>
+            <Button Grid.Column="3" Text="{loc:Translate ProfileDetail_MatchesTab}" Command="{Binding SwitchTabCommand}" CommandParameter="3"/>
+        </Grid>
+        
+        <ScrollView Grid.Row="3" Margin="15">
+            <VerticalStackLayout>
+                <Grid IsVisible="{Binding ActiveTabIndex, Converter={StaticResource IndexToBoolConverter}, ConverterParameter=0}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{loc:Translate ProfileDetail_PersonalInfo}" FontAttributes="Bold" FontSize="16"/>
+                        <Label Text="{Binding CurrentProfile.Religion, StringFormat='Religion: {0}'}"/>
+                        <Label Text="{Binding CurrentProfile.Caste, StringFormat='Caste: {0}'}"/>
+                    </VerticalStackLayout>
+                </Grid>
+                
+                <Grid IsVisible="{Binding ActiveTabIndex, Converter={StaticResource IndexToBoolConverter}, ConverterParameter=1}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{loc:Translate ProfileDetail_ProfessionalInfo}" FontAttributes="Bold" FontSize="16"/>
+                        <Label Text="{Binding CurrentProfile.Education, StringFormat='Education: {0}'}"/>
+                        <Label Text="{Binding CurrentProfile.Occupation, StringFormat='Occupation: {0}'}"/>
+                    </VerticalStackLayout>
+                </Grid>
+                
+                <Button Text="{loc:Translate ProfileDetail_DeleteProfile}" Command="{Binding DeleteProfileCommand}" Style="{StaticResource DangerButton}" Margin="0,20"/>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

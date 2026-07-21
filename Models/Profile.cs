@@ -1,0 +1,112 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace ShubhMatchManager.Models;
+
+public class Profile
+{
+    [Key]
+    public int Id { get; set; }
+
+    /// <summary>Formatted display ID, e.g. SM-M-0001 or SM-F-0001</summary>
+    [MaxLength(20)]
+    public string ProfileId { get; set; } = string.Empty;
+
+    public Gender Gender { get; set; }
+
+    // ── Personal ──────────────────────────────────────────────────────────
+    [Required, MaxLength(100)]
+    public string FullName { get; set; } = string.Empty;
+
+    public DateTime DateOfBirth { get; set; }
+
+    [NotMapped]
+    public int Age => (int)((DateTime.Today - DateOfBirth).TotalDays / 365.25);
+
+    /// <summary>Height in cm</summary>
+    public int? HeightCm { get; set; }
+
+    /// <summary>Weight in kg</summary>
+    public decimal? WeightKg { get; set; }
+
+    public MaritalStatus MaritalStatus { get; set; } = MaritalStatus.NeverMarried;
+
+    // ── Social ────────────────────────────────────────────────────────────
+    [MaxLength(50)]
+    public string Religion { get; set; } = string.Empty;
+
+    [MaxLength(50)]
+    public string Caste { get; set; } = string.Empty;
+
+    [MaxLength(50)]
+    public string SubCaste { get; set; } = string.Empty;
+
+    [MaxLength(50)]
+    public string MotherTongue { get; set; } = string.Empty;
+
+    // ── Professional ──────────────────────────────────────────────────────
+    [MaxLength(100)]
+    public string Education { get; set; } = string.Empty;
+
+    [MaxLength(100)]
+    public string Occupation { get; set; } = string.Empty;
+
+    public decimal? AnnualSalary { get; set; }
+
+    [MaxLength(500)]
+    public string BusinessDetails { get; set; } = string.Empty;
+
+    // ── Location ──────────────────────────────────────────────────────────
+    [MaxLength(100)]
+    public string City { get; set; } = string.Empty;
+
+    [MaxLength(100)]
+    public string State { get; set; } = string.Empty;
+
+    [MaxLength(500)]
+    public string Address { get; set; } = string.Empty;
+
+    // ── Contact ───────────────────────────────────────────────────────────
+    [MaxLength(20)]
+    public string MobileNumber { get; set; } = string.Empty;
+
+    [MaxLength(20)]
+    public string ParentContact { get; set; } = string.Empty;
+
+    // ── Media ─────────────────────────────────────────────────────────────
+    [MaxLength(500)]
+    public string? PhotoPath { get; set; }
+
+    [MaxLength(500)]
+    public string? HoroscopePath { get; set; }
+
+    // ── Preferences ───────────────────────────────────────────────────────
+    [MaxLength(1000)]
+    public string Expectations { get; set; } = string.Empty;
+
+    [MaxLength(1000)]
+    public string Notes { get; set; } = string.Empty;
+
+    // ── Flags ─────────────────────────────────────────────────────────────
+    public bool IsActive { get; set; } = true;
+    public bool IsFavorite { get; set; } = false;
+
+    // ── Audit ─────────────────────────────────────────────────────────────
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    // ── Navigation ────────────────────────────────────────────────────────
+    public ICollection<Payment> Payments { get; set; } = [];
+    public ICollection<Document> Documents { get; set; } = [];
+
+    [NotMapped]
+    public string HeightFormatted => HeightCm.HasValue
+        ? $"{HeightCm / 30.48:0}'{(HeightCm % 30.48 / 2.54):0}\" ({HeightCm} cm)"
+        : "-";
+
+    [NotMapped]
+    public string DisplayName => $"{FullName} ({ProfileId})";
+
+    [NotMapped]
+    public string AgeDisplay => $"{Age} yrs";
+}

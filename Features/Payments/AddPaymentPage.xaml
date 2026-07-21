@@ -1,0 +1,116 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Payments"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Payments.AddPaymentPage"
+             Title="{loc:Translate Payment_RecordChargeTitle}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="16" Padding="16">
+            
+            <!-- Profile Info Banner -->
+            <Border Style="{StaticResource SmallCard}" BackgroundColor="{StaticResource PrimaryLight}" Opacity="0.15">
+                <HorizontalStackLayout Spacing="12">
+                    <Label Text="👤" FontSize="24" VerticalOptions="Center"/>
+                    <VerticalStackLayout VerticalOptions="Center">
+                        <Label Text="{Binding CurrentProfile.FullName, FallbackValue='Profile Loading...'}" FontAttributes="Bold" FontSize="16"/>
+                        <Label Text="{Binding CurrentProfile.ProfileId}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                    </VerticalStackLayout>
+                </HorizontalStackLayout>
+            </Border>
+
+            <!-- Charge & Payment Form Card -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    
+                    <Label Text="{loc:Translate Payment_ChargeDetails}" Style="{StaticResource SectionHeader}"/>
+
+                    <!-- Fee Category -->
+                    <Label Text="{loc:Translate Payment_FeeCategory}" Style="{StaticResource FormLabel}"/>
+                    <Picker Title="{loc:Translate Payment_SelectFeeType}" 
+                            ItemsSource="{Binding FeeCategories}" 
+                            SelectedItem="{Binding SelectedFeeCategory}" 
+                            ItemDisplayBinding="{Binding DisplayName}"/>
+                    
+                    <!-- Custom Title (for broker custom entries like 'Extra Phone Follow-up') -->
+                    <VerticalStackLayout Spacing="4" IsVisible="{Binding IsCustomTitleVisible}">
+                        <Label Text="{loc:Translate Payment_CustomTitle}" Style="{StaticResource FormLabel}"/>
+                        <Entry Text="{Binding CustomTitle}" Placeholder="{loc:Translate Payment_PlaceholderPhone}" />
+                    </VerticalStackLayout>
+
+                    <!-- Default Rate Info -->
+                    <Label Text="{Binding DefaultAmount, StringFormat='Standard Default Unit Rate: ₹{0:N0}'}" 
+                           FontSize="12" TextColor="{StaticResource TextMuted}"/>
+
+                    <!-- Unit Price Entry -->
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="{loc:Translate Payment_UnitRate}" Style="{StaticResource FormLabel}"/>
+                            <Entry Text="{Binding ChargedAmount}" Keyboard="Numeric" Placeholder="0" />
+                        </VerticalStackLayout>
+
+                        <!-- Quantity -->
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="{loc:Translate Payment_Quantity}" Style="{StaticResource FormLabel}"/>
+                            <Entry Text="{Binding Quantity}" Keyboard="Numeric" Placeholder="1" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- Total Charged & Concession/Surcharge Badge -->
+                    <Border StrokeShape="RoundRectangle 10" Padding="12" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1E293B}" StrokeThickness="1" Stroke="{StaticResource Border}">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <VerticalStackLayout Grid.Column="0">
+                                <Label Text="{loc:Translate Payment_TotalChargedAmount}" FontSize="11" TextColor="{StaticResource SubText}"/>
+                                <Label Text="{Binding TotalCharged, StringFormat='₹{0:N0}'}" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource Primary}"/>
+                            </VerticalStackLayout>
+                            
+                            <Border Grid.Column="1" StrokeShape="RoundRectangle 12" Padding="8,4" BackgroundColor="{Binding VarianceColor}" VerticalOptions="Center">
+                                <Label Text="{Binding VarianceDisplay}" FontSize="12" FontAttributes="Bold" TextColor="White"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <BoxView Style="{StaticResource Divider}"/>
+
+                    <Label Text="{loc:Translate Payment_PaymentCollection}" Style="{StaticResource SectionHeader}"/>
+
+                    <!-- Amount Paid Now -->
+                    <Label Text="{loc:Translate Payment_AmountPaidNow}" Style="{StaticResource FormLabel}"/>
+                    <Entry Text="{Binding PaidAmount}" Keyboard="Numeric" Placeholder="0" />
+
+                    <!-- Payment Mode & Date -->
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="{loc:Translate Payment_PaymentMode}" Style="{StaticResource FormLabel}"/>
+                            <Picker Title="{loc:Translate Payment_SelectMode}" ItemsSource="{Binding PaymentModes}" SelectedItem="{Binding SelectedPaymentMode}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="{loc:Translate Payment_PaymentDate}" Style="{StaticResource FormLabel}"/>
+                            <DatePicker Date="{Binding PaymentDate}" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- Receipt Number -->
+                    <Label Text="{loc:Translate Payment_ReceiptNumber}" Style="{StaticResource FormLabel}"/>
+                    <Entry Text="{Binding ReceiptNumber}" Placeholder="{loc:Translate Payment_PlaceholderReceipt}" />
+
+                    <!-- Notes -->
+                    <Label Text="{loc:Translate Payment_BrokerNotes}" Style="{StaticResource FormLabel}"/>
+                    <Editor Text="{Binding Notes}" Placeholder="{loc:Translate Payment_PlaceholderNotes}" HeightRequest="70"/>
+
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Buttons -->
+            <Button Text="{loc:Translate Payment_SaveChargePayment}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsSaving, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}" />
+            <Button Text="{loc:Translate Payment_Cancel}" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

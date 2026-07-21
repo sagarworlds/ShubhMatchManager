@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Reports"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Reports.ReportsPage"
+             Title="{loc:Translate Reports_Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="16" Padding="16">
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="20">
+                <Button Text="&lt;" Command="{Binding PreviousYearCommand}" Style="{StaticResource SecondaryButton}" WidthRequest="40" Padding="0"/>
+                <Label Text="{Binding SelectedYear}" FontSize="20" FontAttributes="Bold" VerticalOptions="Center"/>
+                <Button Text="&gt;" Command="{Binding NextYearCommand}" Style="{StaticResource SecondaryButton}" WidthRequest="40" Padding="0"/>
+            </HorizontalStackLayout>
+
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" BackgroundColor="{StaticResource Primary}">
+                    <VerticalStackLayout>
+                        <Label Text="{loc:Translate Reports_Profiles}" TextColor="White" FontSize="12"/>
+                        <Label Text="{Binding TotalProfiles}" TextColor="White" FontSize="24" FontAttributes="Bold"/>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Card}" BackgroundColor="{StaticResource Success}">
+                    <VerticalStackLayout>
+                        <Label Text="{loc:Translate Reports_Marriages}" TextColor="White" FontSize="12"/>
+                        <Label Text="{Binding SuccessfulMarriages}" TextColor="White" FontSize="24" FontAttributes="Bold"/>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}" BackgroundColor="{StaticResource Warning}">
+                    <VerticalStackLayout>
+                        <Label Text="{loc:Translate Reports_Pending}" TextColor="White" FontSize="12"/>
+                        <Label Text="{Binding PendingPaymentsAmount, StringFormat='{0:N0}'}" TextColor="White" FontSize="24" FontAttributes="Bold"/>
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" BackgroundColor="{StaticResource Accent}">
+                    <VerticalStackLayout>
+                        <Label Text="{loc:Translate Reports_IncomeMTD}" TextColor="White" FontSize="12"/>
+                        <Label Text="{Binding IncomeThisMonth, StringFormat='{0:N0}'}" TextColor="White" FontSize="24" FontAttributes="Bold"/>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="{loc:Translate Reports_MonthlyIncome}" Style="{StaticResource SectionHeader}"/>
+                    <CollectionView ItemsSource="{Binding MonthlyIncomeData}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="50, *, 80" Margin="0,5">
+                                    <Label Grid.Column="0" Text="{Binding Month}" />
+                                    <BoxView Grid.Column="1" Color="{StaticResource Primary}" HeightRequest="15" HorizontalOptions="Start" />
+                                    <!-- Add width proportional logic in code behind or via behavior for BoxView -->
+                                    <Label Grid.Column="2" Text="{Binding Amount, StringFormat='₹{0:N0}'}" HorizontalOptions="End"/>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+            
+            <Button Text="{loc:Translate Reports_ExportReport}" IsEnabled="False" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

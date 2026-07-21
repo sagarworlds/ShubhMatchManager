@@ -1,0 +1,236 @@
+﻿-
+➕ Add
+➕ Create Match
+➕ Record Charge / Payment
+ 💖 
+&gt;
+&lt;
+₹
+₹ Default Rate
++
++ Female Profile
++ Male Profile
+⌫
+☀️ Light
+☁️
+✏️ Edit
+✏️ Rate
+✨
+✨ Start Fresh (New Device Setup)
+⭐ Favorite
+0
+1
+10 digit contact
+2
+3
+4
+5
+6
+6-Digit Security PIN Lock
+7
+8
+9
+Active
+Add any notes here...
+Add Meeting
+ADD NEW CUSTOM FEE TYPE
+Address
+Age Range
+Agency / Business Name
+All
+Amount Paid Now (₹)
+Annual Salary
+App Settings &amp; Configuration
+Auto Match
+AVAILABLE BACKUP FILES
+Backup Date:
+Balance
+Balance Due
+Basic Information
+Biometric / Fingerprint Lock
+Bride Side (₹)
+BROKER FINANCIAL AUDIT &amp; VARIANCE
+Broker Name
+Broker Notes
+BROKER PROFILE &amp; AGENCY
+Business Details
+Cancel
+Case Status:
+Caste
+CHARGE DETAILS
+Charge Title (e.g. Special Pooja)
+City
+Clear Filters
+Click me
+Close Case
+Contact
+Create instant offline backups of your SQLite database to protect your candidate profiles and financial records.
+Current Status
+Custom Title / Title Override
+Dashboard
+Date of Birth
+Default
+Define standard rates and custom charge types. Default values only affect new payments.
+Delete
+Delete Match
+Delete Profile
+e.g. Extra Phone Follow-up
+e.g. REC-1002
+e.g. Shubh Match Manager
+Edit
+Education
+English
+Expectations
+Export Report (Coming Soon)
+Favorite ⭐
+FEE BREAKDOWN &amp; CHARGES
+FEE CATEGORIES &amp; CUSTOM CHARGES
+Fee Category
+Female
+Females
+File Size:
+Filter Criteria
+Final Payments
+Finalize Marriage
+FINANCIAL SUMMARY
+Find Matches
+FIRST TIME SETUP &amp; CLOUD RESTORE
+Full Name
+Gender
+Groom Side (₹)
+Height (cm)
+Height in cm (e.g. 165)
+Hello, World!
+Here is what's happening today.
+Income
+Income MTD
+Is Active
+Is Favorite
+LOCAL BACKUP &amp; RESTORE 💾
+Location
+Looking for
+Male
+Males
+Marital Status
+Marriage Broker Management System
+Marriage Date
+Marriage Record
+Marriages
+MATCH CANDIDATES FOR
+Match Detail
+Match History
+Match Manager
+Match Search Results
+Matches
+Max
+Meetings
+Min
+Mobile Number
+Mode
+Monthly Income
+More
+Mother Tongue
+New
+No backup files created yet.
+No matches found.
+No matching profiles found.
+No pending payments! All caught up.
+Notes
+Occupation
+Offline-First Architecture • Google Drive &amp; iCloud Sync
+Overview
+Parent Contact
+Payment Account Details
+PAYMENT COLLECTION
+Payment Date
+Payment Mode
+PAYMENT RECEIPTS HISTORY
+Payments
+Payments &amp; Outstanding Dues
+Pending (₹)
+Pending Balance
+Personal
+Personal Information
+Physical Details
+Preferences
+PREFERRED LANGUAGE
+Professional
+Professional Details
+Professional Information
+Profile Card
+Profile Detail
+Profiles
+Quantity
+Quick Actions
+Rate
+Receipt / Ref Number (Optional)
+Recent Profiles
+Record Charge &amp; Payment
+Religion
+Remarks
+Reopen Case
+Reports &amp; Analytics
+Require PIN when opening app
+Save
+Save Broker Profile
+Save Charge &amp; Payment
+Save Notes
+Save Profile
+Search
+Search by Name or ID
+Search profile name or ID...
+Search Profiles
+SECURITY &amp; APP LOCK
+Select Fee Type
+Select Religion
+Select Status
+Shubh Match
+Social Details
+State
+Status
+Sub-Caste
+Successful Marriages
+System
+THEME &amp; APPEARANCE
+Toggle Active
+Total Charged
+Total Charged Amount
+Total Default
+Total Paid
+TOTAL PENDING OUTSTANDING
+Unit Rate (Charged) ₹
+Unlock using device fingerprint
+Update Status
+Use Fingerprint 👆
+Weight (kg)
+Welcome to &#10;.NET Multi-platform App UI
+Welcome to Shubh Match Manager
+Your full name
+मराठी (Default)
+हिंदी
+🌙 Dark
+🎉
+🎉 Marriage Record
+🎉 Successful Marriages
+👤
+👨
+👨 Groom
+👩
+👰 Bride
+💍
+💑
+💬 WhatsApp
+💰
+💳
+💾 Create Instant Backup
+📅
+📞 Call
+🔄 Restore
+🔄 Restore Cloud Backup
+🔍
+🔑 Setup / Change Security PIN
+🔒 Enter PIN
+🔔
+🗑️
+🟡 Total Extra Charge (Surcharge):
+🟢 Total Concession Given:

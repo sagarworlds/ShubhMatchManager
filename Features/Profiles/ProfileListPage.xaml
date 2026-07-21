@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:ShubhMatchManager.Models"
+             xmlns:viewmodels="clr-namespace:ShubhMatchManager.Features.Profiles"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Profiles.ProfileListPage"
+             Shell.NavBarHasShadow="True"
+             Title="{loc:Translate ProfileList_Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+    
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <SearchBar Grid.Row="0"
+                   Text="{Binding SearchText}"
+                   SearchCommand="{Binding ApplyFilterCommand}"
+                   Placeholder="{loc:Translate ProfileList_Search}"/>
+                   
+        <HorizontalStackLayout Grid.Row="1" Spacing="10" Padding="15,0,15,10">
+            <Border BackgroundColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='All'}">
+                <Button Text="{loc:Translate ProfileList_FilterAll}" Command="{Binding ApplyFilterCommand}" CommandParameter="All" />
+            </Border>
+            <Border BackgroundColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='Male'}">
+                <Button Text="{loc:Translate ProfileList_FilterMale}" Command="{Binding ApplyFilterCommand}" CommandParameter="Male" />
+            </Border>
+            <Border BackgroundColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='Female'}">
+                <Button Text="{loc:Translate ProfileList_FilterFemale}" Command="{Binding ApplyFilterCommand}" CommandParameter="Female" />
+            </Border>
+        </HorizontalStackLayout>
+        
+        <CollectionView Grid.Row="2"
+                        ItemsSource="{Binding FilteredProfiles}"
+                        EmptyView="{loc:Translate ProfileList_NoProfiles}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:Profile">
+                    <SwipeView>
+                        <SwipeView.LeftItems>
+                            <SwipeItems>
+                                <SwipeItem Text="{loc:Translate ProfileList_Edit}" BackgroundColor="Blue" />
+                                <SwipeItem Text="{loc:Translate ProfileList_Favorite}" BackgroundColor="Gold" Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ProfileListViewModel}}, Path=ToggleFavoriteCommand}" CommandParameter="{Binding .}" />
+                            </SwipeItems>
+                        </SwipeView.LeftItems>
+                        <SwipeView.RightItems>
+                            <SwipeItems>
+                                <SwipeItem Text="{loc:Translate ProfileList_ToggleActive}" BackgroundColor="Green" Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ProfileListViewModel}}, Path=ToggleActiveCommand}" CommandParameter="{Binding .}" />
+                                <SwipeItem Text="{loc:Translate ProfileList_Delete}" BackgroundColor="Red" />
+                            </SwipeItems>
+                        </SwipeView.RightItems>
+                        
+                        <Border Style="{StaticResource Card}" Margin="10,5">
+                            <Grid ColumnDefinitions="4, Auto, *">
+                                <BoxView Grid.Column="0" WidthRequest="4" BackgroundColor="{Binding Gender, Converter={StaticResource GenderColorConverter}}" />
+                                <Border Grid.Column="1" WidthRequest="50" HeightRequest="50" StrokeShape="RoundRectangle 25" Margin="10">
+                                    <Label Text="👤" HorizontalOptions="Center" VerticalOptions="Center" FontSize="24" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="{Binding FullName}" FontAttributes="Bold" />
+                                    <Label Text="{Binding ProfileId, StringFormat='{0} | Age: '}" TextColor="Gray" FontSize="12" />
+                                    <Label Text="{Binding Occupation}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </SwipeView>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        
+        <AbsoluteLayout Grid.Row="2" HorizontalOptions="Fill" VerticalOptions="Fill">
+            <Button Text="+" FontSize="28" WidthRequest="60" HeightRequest="60" CornerRadius="30"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White"
+                    AbsoluteLayout.LayoutFlags="PositionProportional"
+                    AbsoluteLayout.LayoutBounds="1, 1, 60, 60"
+                    Margin="0,0,20,20"
+                    Shadow="{Shadow Brush=Black, Offset='0,4', Opacity=0.3}"
+                    Command="{Binding NavigateToAddProfileCommand}"
+                    CommandParameter="Male" />
+        </AbsoluteLayout>
+    </Grid>
+</ContentPage>

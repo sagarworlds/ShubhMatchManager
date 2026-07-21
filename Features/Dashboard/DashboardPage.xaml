@@ -1,0 +1,223 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:ShubhMatchManager.Features.Dashboard"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Dashboard.DashboardPage"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#F3F4F6">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <RefreshView Command="{Binding LoadDataCommand}" IsRefreshing="{Binding IsLoading}">
+        <ScrollView>
+            <VerticalStackLayout Spacing="20" Padding="0,0,0,20">
+                
+                <!-- HEADER -->
+                <Border StrokeThickness="0" StrokeShape="RoundRectangle 0,0,24,24" Padding="20,40,20,30">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#4F46E5" Offset="0.0" />
+                            <GradientStop Color="#3730A3" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="{Binding GreetingText}" TextColor="White" FontSize="24" FontAttributes="Bold" />
+                        <Label Text="{loc:Translate Dashboard_WhatsHappening}" TextColor="#E0E7FF" FontSize="14" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- STATS GRID -->
+                <VerticalStackLayout Padding="20,0" Spacing="20">
+                    <Label Text="{loc:Translate Dashboard_Overview}" FontSize="18" FontAttributes="Bold" TextColor="#1F2937" />
+                    
+                    <Grid RowSpacing="15" ColumnSpacing="15">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="120" />
+                            <RowDefinition Height="120" />
+                            <RowDefinition Height="120" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        
+                        <!-- Male Profiles -->
+                        <Border Grid.Row="0" Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#60A5FA" Offset="0" /><GradientStop Color="#3B82F6" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding NavigateToMaleProfilesCommand}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="👨" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding TotalMale}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Males}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Female Profiles -->
+                        <Border Grid.Row="0" Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#F472B6" Offset="0" /><GradientStop Color="#EC4899" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding NavigateToFemaleProfilesCommand}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="👩" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding TotalFemale}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Females}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- New Profiles -->
+                        <Border Grid.Row="0" Grid.Column="2" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#818CF8" Offset="0" /><GradientStop Color="#6366F1" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="✨" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding NewThisMonth}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_New}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Auto Matches -->
+                        <Border Grid.Row="1" Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#A78BFA" Offset="0" /><GradientStop Color="#8B5CF6" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding NavigateToAutoMatchesCommand}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="🔔" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding AutoMatchPending}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_AutoMatch}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Active Matches -->
+                        <Border Grid.Row="1" Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#2DD4BF" Offset="0" /><GradientStop Color="#14B8A6" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="💑" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding ActiveMatches}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Active}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Upcoming Meetings -->
+                        <Border Grid.Row="1" Grid.Column="2" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FB923C" Offset="0" /><GradientStop Color="#F97316" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="📅" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding UpcomingMeetings}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Meetings}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Pending Payments -->
+                        <Border Grid.Row="2" Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FBBF24" Offset="0" /><GradientStop Color="#F59E0B" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding NavigateToPaymentsCommand}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="💰" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding PendingPaymentsCount}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Payments}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Successful Marriages -->
+                        <Border Grid.Row="2" Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FACC15" Offset="0" /><GradientStop Color="#EAB308" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="🎉" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding SuccessfulMarriages}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Marriages}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Income -->
+                        <Border Grid.Row="2" Grid.Column="2" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#34D399" Offset="0" /><GradientStop Color="#10B981" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="5">
+                                <Label Text="₹" FontSize="24" HorizontalOptions="Center" />
+                                <Label Text="{Binding IncomeThisMonth}" TextColor="White" FontSize="22" FontAttributes="Bold" HorizontalOptions="Center" />
+                                <Label Text="{loc:Translate Dashboard_Income}" TextColor="White" FontSize="11" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <!-- QUICK ACTIONS -->
+                <VerticalStackLayout Padding="20,0" Spacing="15">
+                    <Label Text="{loc:Translate Dashboard_QuickActions}" FontSize="18" FontAttributes="Bold" TextColor="#1F2937" />
+                    <Grid ColumnSpacing="15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        
+                        <Button Grid.Column="0" Text="{loc:Translate Dashboard_MaleProfile}" Command="{Binding NavigateToAddMaleProfileCommand}" BackgroundColor="#3B82F6" TextColor="White" CornerRadius="12" HeightRequest="50" FontAttributes="Bold" />
+                        <Button Grid.Column="1" Text="{loc:Translate Dashboard_FemaleProfile}" Command="{Binding NavigateToAddFemaleProfileCommand}" BackgroundColor="#EC4899" TextColor="White" CornerRadius="12" HeightRequest="50" FontAttributes="Bold" />
+                    </Grid>
+                </VerticalStackLayout>
+
+                <!-- RECENT PROFILES (Placeholder) -->
+                <VerticalStackLayout Padding="20,0" Spacing="15">
+                    <Label Text="{loc:Translate Dashboard_RecentProfiles}" FontSize="18" FontAttributes="Bold" TextColor="#1F2937" />
+                    <CollectionView ItemsSource="{Binding RecentProfiles}">
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Horizontal" ItemSpacing="15" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="White" Padding="15" WidthRequest="150" HeightRequest="100">
+                                    <!-- Profile Content -->
+                                    <Label Text="{loc:Translate Dashboard_ProfileCard}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

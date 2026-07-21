@@ -1,0 +1,104 @@
+using CommunityToolkit.Maui;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using ShubhMatchManager.Data;
+using ShubhMatchManager.Features.Dashboard;
+using ShubhMatchManager.Features.Lock;
+using ShubhMatchManager.Features.Matches;
+using ShubhMatchManager.Features.Marriages;
+using ShubhMatchManager.Features.Payments;
+using ShubhMatchManager.Features.Profiles;
+using ShubhMatchManager.Features.Reports;
+using ShubhMatchManager.Features.Search;
+using ShubhMatchManager.Features.Settings;
+using ShubhMatchManager.Services;
+
+namespace ShubhMatchManager;
+
+public static class MauiProgram
+{
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+
+        builder
+            .UseMauiApp<App>()
+            .UseMauiCommunityToolkit()
+            .ConfigureFonts(fonts =>
+            {
+                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+            });
+
+        // ── Database ──────────────────────────────────────────────────────
+        var dbPath = Constants.GetDbPath();
+        builder.Services.AddDbContext<AppDbContext>(options =>
+            options.UseSqlite($"Data Source={dbPath}"),
+            ServiceLifetime.Singleton);
+
+        // ── Services ──────────────────────────────────────────────────────
+        builder.Services.AddSingleton<IFileStorageService, FileStorageService>();
+        builder.Services.AddSingleton<IProfileService, ProfileService>();
+        builder.Services.AddSingleton<IMatchService, MatchService>();
+        builder.Services.AddSingleton<IPaymentService, PaymentService>();
+        builder.Services.AddSingleton<IReportService, ReportService>();
+        builder.Services.AddSingleton<ILocalizationService, LocalizationService>();
+        builder.Services.AddSingleton<ISecurityService, SecurityService>();
+        builder.Services.AddSingleton<IBackupService, BackupService>();
+        builder.Services.AddSingleton<ICloudBackupService, CloudBackupService>();
+
+        // ── ViewModels ────────────────────────────────────────────────────
+        builder.Services.AddTransient<Features.Onboarding.FirstRunRestoreViewModel>();
+        builder.Services.AddTransient<LockViewModel>();
+        builder.Services.AddTransient<DashboardViewModel>();
+        builder.Services.AddTransient<ProfileListViewModel>();
+        builder.Services.AddTransient<ProfileDetailViewModel>();
+        builder.Services.AddTransient<AddEditProfileViewModel>();
+        builder.Services.AddTransient<SearchViewModel>();
+        builder.Services.AddTransient<MatchResultsViewModel>();
+        builder.Services.AddTransient<PaymentListViewModel>();
+        builder.Services.AddTransient<PaymentDetailViewModel>();
+        builder.Services.AddTransient<AddPaymentViewModel>();
+        builder.Services.AddTransient<MatchListViewModel>();
+        builder.Services.AddTransient<MatchDetailViewModel>();
+        builder.Services.AddTransient<MarriageListViewModel>();
+        builder.Services.AddTransient<MarriageDetailViewModel>();
+        builder.Services.AddTransient<ReportsViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
+
+        // ── Pages ─────────────────────────────────────────────────────────
+        builder.Services.AddTransient<AppShell>();
+        builder.Services.AddTransient<Features.Onboarding.FirstRunRestorePage>();
+        builder.Services.AddTransient<LockPage>();
+        builder.Services.AddTransient<DashboardPage>();
+        builder.Services.AddTransient<ProfileListPage>();
+        builder.Services.AddTransient<ProfileDetailPage>();
+        builder.Services.AddTransient<AddEditProfilePage>();
+        builder.Services.AddTransient<SearchPage>();
+        builder.Services.AddTransient<MatchResultsPage>();
+        builder.Services.AddTransient<PaymentListPage>();
+        builder.Services.AddTransient<PaymentDetailPage>();
+        builder.Services.AddTransient<AddPaymentPage>();
+        builder.Services.AddTransient<MatchListPage>();
+        builder.Services.AddTransient<MatchDetailPage>();
+        builder.Services.AddTransient<MarriageListPage>();
+        builder.Services.AddTransient<MarriageDetailPage>();
+        builder.Services.AddTransient<ReportsPage>();
+        builder.Services.AddTransient<SettingsPage>();
+
+#if DEBUG
+        builder.Logging.AddDebug();
+#endif
+
+        var app = builder.Build();
+
+        // Run EF Core migrations at startup
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Database.MigrateAsync().GetAwaiter().GetResult();
+        }
+
+        return app;
+    }
+}

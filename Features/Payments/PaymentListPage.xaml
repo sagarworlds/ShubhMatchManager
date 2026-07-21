@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Payments"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Payments.PaymentListPage"
+             Title="{loc:Translate Payment_ListTitle}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto, Auto, *">
+        <Border Grid.Row="0" Style="{StaticResource Card}" BackgroundColor="{StaticResource Warning}" Margin="16,16,16,8">
+            <VerticalStackLayout HorizontalOptions="Center" Spacing="4">
+                <Label Text="{loc:Translate Payment_TotalPending}" FontSize="11" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" Opacity="0.9"/>
+                <Label Text="{Binding TotalPendingAmount, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="22" TextColor="White" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+        </Border>
+
+        <SearchBar Grid.Row="1" Placeholder="{loc:Translate Payment_SearchPlaceholder}" Text="{Binding SearchText}" SearchCommand="{Binding SearchCommand}" Margin="16,0,16,8" />
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding PendingItems}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:PaymentSummaryItem">
+                    <Border Style="{StaticResource Card}" Margin="16,4">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PaymentListViewModel}}, Path=NavigateToDetailCommand}" CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+
+                        <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto">
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding Profile.FullName}" FontAttributes="Bold" FontSize="16" />
+                                <HorizontalStackLayout Spacing="6">
+                                    <Label Text="{Binding Profile.ProfileId}" TextColor="{StaticResource SubText}" FontSize="12" />
+                                    <Border StrokeShape="RoundRectangle 6" Padding="6,1" BackgroundColor="{StaticResource PrimaryLight}">
+                                        <Label Text="{Binding Side, StringFormat='{0} Side'}" TextColor="White" FontSize="10" FontAttributes="Bold"/>
+                                    </Border>
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                            
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="1" VerticalOptions="Center" HorizontalOptions="End">
+                                <Label Text="{loc:Translate Payment_PendingBalance}" FontSize="10" TextColor="{StaticResource SubText}" HorizontalOptions="End"/>
+                                <Label Text="{Binding Balance, StringFormat='₹{0:N0}'}" TextColor="{StaticResource Danger}" FontAttributes="Bold" FontSize="18" HorizontalOptions="End"/>
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="8" Margin="0,40">
+                    <Label Text="🎉" FontSize="40" HorizontalOptions="Center"/>
+                    <Label Text="{loc:Translate Payment_NoPending}" HorizontalOptions="Center" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource Success}"/>
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+        
+        <ActivityIndicator Grid.RowSpan="3" IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

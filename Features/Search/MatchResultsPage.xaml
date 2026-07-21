@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Search"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Search.MatchResultsPage"
+             Title="Match Search Results">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto, *">
+        <!-- Base Profile Summary -->
+        <Border Grid.Row="0" Margin="16,16,16,8" Style="{StaticResource Card}" BackgroundColor="{StaticResource Primary}">
+            <VerticalStackLayout Spacing="2">
+                <Label Text="MATCH CANDIDATES FOR" TextColor="White" FontSize="11" FontAttributes="Bold" Opacity="0.8"/>
+                <Label Text="{Binding BaseProfile.FullName}" TextColor="White" FontSize="18" FontAttributes="Bold"/>
+                <Label Text="{Binding BaseProfile.ProfileId, StringFormat='ID: {0}'}" TextColor="White" FontSize="12" Opacity="0.9"/>
+            </VerticalStackLayout>
+        </Border>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding MatchResults}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Margin="16,4">
+                        <Grid ColumnDefinitions="*, Auto, Auto" RowDefinitions="Auto, Auto" RowSpacing="4">
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="0">
+                                <Label Text="{Binding Candidate.FullName}" FontAttributes="Bold" FontSize="16" />
+                                <Label Text="{Binding Candidate.City}" TextColor="{StaticResource SubText}" FontSize="12" />
+                            </VerticalStackLayout>
+                            
+                            <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" BackgroundColor="{Binding Score.TotalScore, Converter={StaticResource ScoreToColorConverter}}" StrokeShape="RoundRectangle 15" Padding="10,6" VerticalOptions="Center">
+                                <Label Text="{Binding Score.TotalScore, StringFormat='{0}%'}" TextColor="White" FontAttributes="Bold" FontSize="14"/>
+                            </Border>
+
+                            <Button Grid.Row="0" Grid.Column="2" Grid.RowSpan="2" Text="➕ Create Match" Style="{StaticResource PrimaryButton}" 
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MatchResultsViewModel}}, Path=CreateMatchCommand}"
+                                    CommandParameter="{Binding Candidate}" HeightRequest="44" Margin="10,0,0,0"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="8" Margin="0,40">
+                    <Label Text="🔍" FontSize="40" HorizontalOptions="Center"/>
+                    <Label Text="No matching profiles found." HorizontalOptions="Center" FontSize="15" FontAttributes="Bold"/>
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+        
+        <ActivityIndicator Grid.RowSpan="2" IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

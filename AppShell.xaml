@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:dashboard="clr-namespace:ShubhMatchManager.Features.Dashboard"
+       xmlns:profiles="clr-namespace:ShubhMatchManager.Features.Profiles"
+       xmlns:search="clr-namespace:ShubhMatchManager.Features.Search"
+       xmlns:payments="clr-namespace:ShubhMatchManager.Features.Payments"
+       xmlns:matches="clr-namespace:ShubhMatchManager.Features.Matches"
+       xmlns:marriages="clr-namespace:ShubhMatchManager.Features.Marriages"
+       xmlns:reports="clr-namespace:ShubhMatchManager.Features.Reports"
+       xmlns:settings="clr-namespace:ShubhMatchManager.Features.Settings"
+       xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+       x:Class="ShubhMatchManager.AppShell"
+       Shell.NavBarHasShadow="True"
+       FlyoutBehavior="Disabled">
+
+    <!-- Tab Bar -->
+    <TabBar>
+
+        <Tab Title="{loc:Translate AppShell_Tab_Dashboard}" Icon="home.png">
+            <ShellContent ContentTemplate="{DataTemplate dashboard:DashboardPage}" Route="dashboard" />
+        </Tab>
+
+        <Tab Title="{loc:Translate AppShell_Tab_Profiles}" Icon="people.png">
+            <ShellContent ContentTemplate="{DataTemplate profiles:ProfileListPage}" Route="profiles" />
+        </Tab>
+
+        <Tab Title="{loc:Translate AppShell_Tab_Search}" Icon="search.png">
+            <ShellContent ContentTemplate="{DataTemplate search:SearchPage}" Route="search" />
+        </Tab>
+
+        <Tab Title="{loc:Translate AppShell_Tab_Payments}" Icon="payment.png">
+            <ShellContent ContentTemplate="{DataTemplate payments:PaymentListPage}" Route="payments" />
+        </Tab>
+
+        <Tab Title="{loc:Translate AppShell_Tab_More}" Icon="menu.png">
+            <ShellContent ContentTemplate="{DataTemplate matches:MatchListPage}" Route="matches" />
+        </Tab>
+
+    </TabBar>
+
+</Shell>

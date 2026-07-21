@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Onboarding"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Onboarding.FirstRunRestorePage"
+             Title="{loc:Translate Onboarding_WelcomeTitle}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#4F46E5" Offset="0.0" />
+            <GradientStop Color="#3730A3" Offset="1.0" />
+        </LinearGradientBrush>
+    </ContentPage.Background>
+
+    <Grid RowDefinitions="Auto, *, Auto" Padding="24,40,24,24">
+        
+        <!-- App Logo & Title Header -->
+        <VerticalStackLayout Grid.Row="0" Spacing="8" HorizontalOptions="Center" Margin="0,20,0,0">
+            <Label Text="💍" FontSize="56" HorizontalOptions="Center"/>
+            <Label Text="{loc:Translate Onboarding_ShubhMatch}" TextColor="White" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center"/>
+            <Label Text="{loc:Translate Onboarding_MBMS}" TextColor="White" FontSize="14" Opacity="0.9" HorizontalOptions="Center"/>
+        </VerticalStackLayout>
+
+        <!-- Main Card Section -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" VerticalOptions="Center" Margin="0,20">
+            <VerticalStackLayout Spacing="16" Padding="20">
+                
+                <Label Text="{loc:Translate Onboarding_FirstTimeSetup}" Style="{StaticResource SectionHeader}" HorizontalOptions="Center"/>
+                
+                <Label Text="{Binding StatusMessage}" FontSize="13" TextColor="{StaticResource TextSecondary}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+
+                <!-- Activity Spinner -->
+                <ActivityIndicator IsRunning="{Binding IsCheckingCloud}" IsVisible="{Binding IsCheckingCloud}" Color="{StaticResource Primary}" HeightRequest="40" HorizontalOptions="Center"/>
+                <ActivityIndicator IsRunning="{Binding IsRestoring}" IsVisible="{Binding IsRestoring}" Color="{StaticResource Success}" HeightRequest="40" HorizontalOptions="Center"/>
+
+                <!-- Cloud Backup Details Card (Shown if Backup Found) -->
+                <Border StrokeShape="RoundRectangle 12" Padding="16" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#1E1B4B}" IsVisible="{Binding IsBackupFound}">
+                    <VerticalStackLayout Spacing="8">
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                            <Label Text="☁️" FontSize="20"/>
+                            <Label Text="{Binding ProviderNameText, StringFormat='Backup Found on {0}'}" FontAttributes="Bold" FontSize="15" TextColor="{StaticResource Primary}"/>
+                        </HorizontalStackLayout>
+                        
+                        <BoxView Style="{StaticResource Divider}"/>
+
+                        <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="6">
+                            <Label Grid.Row="0" Grid.Column="0" Text="{loc:Translate Onboarding_BackupDate}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                            <Label Grid.Row="0" Grid.Column="1" Text="{Binding BackupDateText}" FontSize="12" FontAttributes="Bold"/>
+
+                            <Label Grid.Row="1" Grid.Column="0" Text="{loc:Translate Onboarding_FileSize}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding BackupSizeText}" FontSize="12" FontAttributes="Bold"/>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Action Buttons -->
+                <VerticalStackLayout Spacing="12" Margin="0,10,0,0">
+                    <Button Text="{loc:Translate Onboarding_RestoreCloudBackup}" 
+                            Style="{StaticResource PrimaryButton}" 
+                            Command="{Binding RestoreCloudBackupCommand}" 
+                            IsVisible="{Binding IsBackupFound}"
+                            IsEnabled="{Binding IsRestoring, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}"/>
+
+                    <Button Text="{loc:Translate Onboarding_StartFresh}" 
+                            Style="{StaticResource SecondaryButton}" 
+                            Command="{Binding StartFreshCommand}" 
+                            IsEnabled="{Binding IsRestoring, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}"/>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Footer -->
+        <Label Grid.Row="2" Text="{loc:Translate Onboarding_Footer}" TextColor="White" FontSize="11" Opacity="0.8" HorizontalOptions="Center"/>
+
+    </Grid>
+</ContentPage>

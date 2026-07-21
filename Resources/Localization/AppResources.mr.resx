@@ -1,0 +1,324 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AddEditProfile_Address" xml:space="preserve"><value>पत्ता</value></data>
+  <data name="AddEditProfile_AnnualSalary" xml:space="preserve"><value>वार्षिक उत्पन्न</value></data>
+  <data name="AddEditProfile_BasicInfo" xml:space="preserve"><value>प्राथमिक माहिती</value></data>
+  <data name="AddEditProfile_BusinessDetails" xml:space="preserve"><value>व्यवसायाची माहिती</value></data>
+  <data name="AddEditProfile_Cancel" xml:space="preserve"><value>रद्द करा</value></data>
+  <data name="AddEditProfile_Caste" xml:space="preserve"><value>जात</value></data>
+  <data name="AddEditProfile_City" xml:space="preserve"><value>शहर</value></data>
+  <data name="AddEditProfile_Contact" xml:space="preserve"><value>संपर्क</value></data>
+  <data name="AddEditProfile_DOB" xml:space="preserve"><value>जन्म तारीख</value></data>
+  <data name="AddEditProfile_Education" xml:space="preserve"><value>शिक्षण</value></data>
+  <data name="AddEditProfile_Expectations" xml:space="preserve"><value>अपेक्षा</value></data>
+  <data name="AddEditProfile_Female" xml:space="preserve"><value>स्त्री</value></data>
+  <data name="AddEditProfile_FullName" xml:space="preserve"><value>पूर्ण नाव</value></data>
+  <data name="AddEditProfile_Gender" xml:space="preserve"><value>लिंग</value></data>
+  <data name="AddEditProfile_HeightCm" xml:space="preserve"><value>उंची (सेमी)</value></data>
+  <data name="AddEditProfile_HeightPlaceholder" xml:space="preserve"><value>सेमी मध्ये उंची (उदा. १६५)</value></data>
+  <data name="AddEditProfile_IsActive" xml:space="preserve"><value>सक्रिय आहे</value></data>
+  <data name="AddEditProfile_IsFavorite" xml:space="preserve"><value>आवडते आहे</value></data>
+  <data name="AddEditProfile_Location" xml:space="preserve"><value>ठिकाण</value></data>
+  <data name="AddEditProfile_Male" xml:space="preserve"><value>पुरुष</value></data>
+  <data name="AddEditProfile_MaritalStatus" xml:space="preserve"><value>वैवाहिक स्थिती</value></data>
+  <data name="AddEditProfile_MobileNumber" xml:space="preserve"><value>मोबाईल नंबर</value></data>
+  <data name="AddEditProfile_MotherTongue" xml:space="preserve"><value>मातृभाषा</value></data>
+  <data name="AddEditProfile_Notes" xml:space="preserve"><value>नोंदी</value></data>
+  <data name="AddEditProfile_Occupation" xml:space="preserve"><value>व्यवसाय</value></data>
+  <data name="AddEditProfile_ParentContact" xml:space="preserve"><value>पालकांचा संपर्क</value></data>
+  <data name="AddEditProfile_PhysicalDetails" xml:space="preserve"><value>शारीरिक माहिती</value></data>
+  <data name="AddEditProfile_Preferences" xml:space="preserve"><value>अपेक्षा</value></data>
+  <data name="AddEditProfile_ProfDetails" xml:space="preserve"><value>व्यावसायिक माहिती</value></data>
+  <data name="AddEditProfile_Religion" xml:space="preserve"><value>धर्म</value></data>
+  <data name="AddEditProfile_SaveProfile" xml:space="preserve"><value>प्रोफाइल सेव्ह करा</value></data>
+  <data name="AddEditProfile_SocialDetails" xml:space="preserve"><value>सामाजिक माहिती</value></data>
+  <data name="AddEditProfile_State" xml:space="preserve"><value>राज्य</value></data>
+  <data name="AddEditProfile_Status" xml:space="preserve"><value>स्थिती</value></data>
+  <data name="AddEditProfile_SubCaste" xml:space="preserve"><value>पोटजात</value></data>
+  <data name="AddEditProfile_WeightKg" xml:space="preserve"><value>वजन (किलो)</value></data>
+  <data name="AppName" xml:space="preserve"><value>शुभ मॅच मॅनेजर</value></data>
+  <data name="AppShell_Tab_Dashboard" xml:space="preserve"><value>डॅशबोर्ड</value></data>
+  <data name="AppShell_Tab_More" xml:space="preserve"><value>अधिक</value></data>
+  <data name="AppShell_Tab_Payments" xml:space="preserve"><value>पेमेंट</value></data>
+  <data name="AppShell_Tab_Profiles" xml:space="preserve"><value>प्रोफाईल्स</value></data>
+  <data name="AppShell_Tab_Search" xml:space="preserve"><value>शोधा</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>रद्द करा</value></data>
+  <data name="Common_ComingSoon" xml:space="preserve"><value>लवकरच येणार</value></data>
+  <data name="Common_Confirm" xml:space="preserve"><value>पुष्टी करा</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>हटवा</value></data>
+  <data name="Common_Edit" xml:space="preserve"><value>संपादित करा</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.</value></data>
+  <data name="Common_Loading" xml:space="preserve"><value>लोड होत आहे...</value></data>
+  <data name="Common_No" xml:space="preserve"><value>नाही</value></data>
+  <data name="Common_OK" xml:space="preserve"><value>ठीक आहे</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>जतन करा</value></data>
+  <data name="Common_Success" xml:space="preserve"><value>यशस्वी</value></data>
+  <data name="Common_Warning" xml:space="preserve"><value>सूचना</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>होय</value></data>
+  <data name="Dashboard_Active" xml:space="preserve"><value>सक्रिय</value></data>
+  <data name="Dashboard_ActiveMatches" xml:space="preserve"><value>सक्रिय जुळणी</value></data>
+  <data name="Dashboard_AddFemale" xml:space="preserve"><value>महिला प्रोफाइल जोडा</value></data>
+  <data name="Dashboard_AddMale" xml:space="preserve"><value>पुरुष प्रोफाइल जोडा</value></data>
+  <data name="Dashboard_AutoMatch" xml:space="preserve"><value>ऑटो मॅच</value></data>
+  <data name="Dashboard_AutoMatches" xml:space="preserve"><value>स्वयंचलित जुळणी</value></data>
+  <data name="Dashboard_FemaleProfile" xml:space="preserve"><value>+ महिला प्रोफाइल</value></data>
+  <data name="Dashboard_Females" xml:space="preserve"><value>महिला</value></data>
+  <data name="Dashboard_Greeting_Afternoon" xml:space="preserve"><value>शुभ दुपार</value></data>
+  <data name="Dashboard_Greeting_Evening" xml:space="preserve"><value>शुभ संध्याकाळ</value></data>
+  <data name="Dashboard_Greeting_Morning" xml:space="preserve"><value>शुभ प्रभात</value></data>
+  <data name="Dashboard_Income" xml:space="preserve"><value>उत्पन्न</value></data>
+  <data name="Dashboard_MaleProfile" xml:space="preserve"><value>+ पुरुष प्रोफाइल</value></data>
+  <data name="Dashboard_Males" xml:space="preserve"><value>पुरुष</value></data>
+  <data name="Dashboard_Marriages" xml:space="preserve"><value>विवाह</value></data>
+  <data name="Dashboard_Meetings" xml:space="preserve"><value>मीटिंग्ज</value></data>
+  <data name="Dashboard_New" xml:space="preserve"><value>नवीन</value></data>
+  <data name="Dashboard_NewThisMonth" xml:space="preserve"><value>या महिन्यात नवीन</value></data>
+  <data name="Dashboard_Overview" xml:space="preserve"><value>आढावा</value></data>
+  <data name="Dashboard_Payments" xml:space="preserve"><value>पेमेंट</value></data>
+  <data name="Dashboard_PendingPayments" xml:space="preserve"><value>प्रलंबित देयके</value></data>
+  <data name="Dashboard_ProfileCard" xml:space="preserve"><value>प्रोफाइल कार्ड</value></data>
+  <data name="Dashboard_QuickActions" xml:space="preserve"><value>क्विक ॲक्शन्स</value></data>
+  <data name="Dashboard_RecentProfiles" xml:space="preserve"><value>नवीनतम प्रोफाइल</value></data>
+  <data name="Dashboard_TotalFemale" xml:space="preserve"><value>महिला प्रोफाइल</value></data>
+  <data name="Dashboard_TotalMale" xml:space="preserve"><value>पुरुष प्रोफाइल</value></data>
+  <data name="Dashboard_WhatsHappening" xml:space="preserve"><value>आज काय घडत आहे ते येथे आहे.</value></data>
+  <data name="Field_Address" xml:space="preserve"><value>पत्ता</value></data>
+  <data name="Field_Business" xml:space="preserve"><value>व्यवसायाचे तपशील</value></data>
+  <data name="Field_Caste" xml:space="preserve"><value>जात</value></data>
+  <data name="Field_City" xml:space="preserve"><value>शहर</value></data>
+  <data name="Field_DateOfBirth" xml:space="preserve"><value>जन्मतारीख</value></data>
+  <data name="Field_Education" xml:space="preserve"><value>शिक्षण</value></data>
+  <data name="Field_Expectations" xml:space="preserve"><value>अपेक्षा / जोडीदाराच्या प्राधान्यक्रम</value></data>
+  <data name="Field_FullName" xml:space="preserve"><value>पूर्ण नाव</value></data>
+  <data name="Field_Gender" xml:space="preserve"><value>लिंग</value></data>
+  <data name="Field_Height" xml:space="preserve"><value>उंची (सेमी)</value></data>
+  <data name="Field_MaritalStatus" xml:space="preserve"><value>वैवाहिक स्थिती</value></data>
+  <data name="Field_Mobile" xml:space="preserve"><value>मोबाइल नंबर</value></data>
+  <data name="Field_MotherTongue" xml:space="preserve"><value>मातृभाषा</value></data>
+  <data name="Field_Notes" xml:space="preserve"><value>नोट्स</value></data>
+  <data name="Field_Occupation" xml:space="preserve"><value>व्यवसाय</value></data>
+  <data name="Field_ParentContact" xml:space="preserve"><value>पालकांचा संपर्क</value></data>
+  <data name="Field_Photo" xml:space="preserve"><value>फोटो</value></data>
+  <data name="Field_Religion" xml:space="preserve"><value>धर्म</value></data>
+  <data name="Field_Salary" xml:space="preserve"><value>वार्षिक पगार (₹)</value></data>
+  <data name="Field_State" xml:space="preserve"><value>राज्य</value></data>
+  <data name="Field_SubCaste" xml:space="preserve"><value>पोटजात</value></data>
+  <data name="Field_Weight" xml:space="preserve"><value>वजन (किलो)</value></data>
+  <data name="Lock_ConfirmPin" xml:space="preserve"><value>PIN पुष्टी करा</value></data>
+  <data name="Lock_EnterNewPin" xml:space="preserve"><value>नवीन 6-अंकी PIN प्रविष्ट करा</value></data>
+  <data name="Lock_EnterPin" xml:space="preserve"><value>🔒 पिन प्रविष्ट करा</value></data>
+  <data name="Lock_MatchManager" xml:space="preserve"><value>मॅच मॅनेजर</value></data>
+  <data name="Lock_PinMismatch" xml:space="preserve"><value>PIN जुळत नाहीत. कृपया पुन्हा प्रयत्न करा.</value></data>
+  <data name="Lock_PinSetSuccess" xml:space="preserve"><value>PIN यशस्वीरित्या सेट झाला!</value></data>
+  <data name="Lock_SetupPin" xml:space="preserve"><value>PIN सेट करा</value></data>
+  <data name="Lock_ShubhMatch" xml:space="preserve"><value>शुभ मॅच</value></data>
+  <data name="Lock_UseFingerprint" xml:space="preserve"><value>फिंगरप्रिंट वापरा 👆</value></data>
+  <data name="Lock_WrongPin" xml:space="preserve"><value>चुकीचा PIN. कृपया पुन्हा प्रयत्न करा.</value></data>
+  <data name="MarriageDetail_BrideSide" xml:space="preserve"><value>वधू पक्ष (₹)</value></data>
+  <data name="MarriageDetail_CaseStatus" xml:space="preserve"><value>केसची स्थिती:</value></data>
+  <data name="MarriageDetail_CloseCase" xml:space="preserve"><value>केस बंद करा</value></data>
+  <data name="MarriageDetail_Date" xml:space="preserve"><value>विवाहाची तारीख</value></data>
+  <data name="MarriageDetail_FinalPayments" xml:space="preserve"><value>अंतिम पेमेंट</value></data>
+  <data name="MarriageDetail_GroomSide" xml:space="preserve"><value>वर पक्ष (₹)</value></data>
+  <data name="MarriageDetail_Header" xml:space="preserve"><value>🎉 विवाह रेकॉर्ड</value></data>
+  <data name="MarriageDetail_HeartIcon" xml:space="preserve"><value> 💖 </value></data>
+  <data name="MarriageDetail_Remarks" xml:space="preserve"><value>शेरा</value></data>
+  <data name="MarriageDetail_ReopenCase" xml:space="preserve"><value>केस पुन्हा उघडा</value></data>
+  <data name="MarriageDetail_Save" xml:space="preserve"><value>जतन करा</value></data>
+  <data name="MarriageDetail_Title" xml:space="preserve"><value>विवाह रेकॉर्ड</value></data>
+  <data name="MarriageList_Header" xml:space="preserve"><value>🎉 यशस्वी विवाह</value></data>
+  <data name="MarriageList_Record" xml:space="preserve"><value>विवाह रेकॉर्ड</value></data>
+  <data name="MarriageList_Title" xml:space="preserve"><value>यशस्वी विवाह</value></data>
+  <data name="MatchDetail_AddMeeting" xml:space="preserve"><value>भेट जोडा</value></data>
+  <data name="MatchDetail_Bride" xml:space="preserve"><value>👰 वधू</value></data>
+  <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>दलालच्या नोंदी</value></data>
+  <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>सद्यस्थिती</value></data>
+  <data name="MatchDetail_DeleteMatch" xml:space="preserve"><value>मॅच हटवा</value></data>
+  <data name="MatchDetail_FinalizeMarriage" xml:space="preserve"><value>विवाह निश्चित करा</value></data>
+  <data name="MatchDetail_Groom" xml:space="preserve"><value>👨 वर</value></data>
+  <data name="MatchDetail_Meetings" xml:space="preserve"><value>भेटी</value></data>
+  <data name="MatchDetail_SaveNotes" xml:space="preserve"><value>नोंदी जतन करा</value></data>
+  <data name="MatchDetail_Title" xml:space="preserve"><value>मॅच तपशील</value></data>
+  <data name="MatchDetail_UpdateStatus" xml:space="preserve"><value>स्थिती अपडेट करा</value></data>
+  <data name="MatchHistory_NoMatchesFound" xml:space="preserve"><value>कोणतेही मॅच आढळले नाहीत.</value></data>
+  <data name="MatchHistory_Title" xml:space="preserve"><value>मॅच इतिहास</value></data>
+  <data name="Nav_Dashboard" xml:space="preserve"><value>डॅशबोर्ड</value></data>
+  <data name="Nav_Marriages" xml:space="preserve"><value>विवाह</value></data>
+  <data name="Nav_Matches" xml:space="preserve"><value>जुळणी</value></data>
+  <data name="Nav_More" xml:space="preserve"><value>आणखी</value></data>
+  <data name="Nav_Payments" xml:space="preserve"><value>देयके</value></data>
+  <data name="Nav_Profiles" xml:space="preserve"><value>प्रोफाइल</value></data>
+  <data name="Nav_Reports" xml:space="preserve"><value>अहवाल</value></data>
+  <data name="Nav_Search" xml:space="preserve"><value>शोधा</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>सेटिंग्ज</value></data>
+  <data name="Onboarding_BackupDate" xml:space="preserve"><value>बॅकअप तारीख:</value></data>
+  <data name="Onboarding_FileSize" xml:space="preserve"><value>फाइल आकार:</value></data>
+  <data name="Onboarding_FirstTimeSetup" xml:space="preserve"><value>प्रथम वेळ सेटअप आणि क्लाउड पुनर्संचयित करा</value></data>
+  <data name="Onboarding_Footer" xml:space="preserve"><value>ऑफलाइन-फर्स्ट आर्किटेक्चर • गुगल ड्राईव्ह आणि आयक्लाउड सिंक</value></data>
+  <data name="Onboarding_MBMS" xml:space="preserve"><value>मॅरेज ब्रोकर मॅनेजमेंट सिस्टीम</value></data>
+  <data name="Onboarding_RestoreCloudBackup" xml:space="preserve"><value>🔄 क्लाउड बॅकअप पुनर्संचयित करा</value></data>
+  <data name="Onboarding_ShubhMatch" xml:space="preserve"><value>शुभ मॅच</value></data>
+  <data name="Onboarding_StartFresh" xml:space="preserve"><value>✨ नवीन सुरुवात (नवीन डिव्हाइस सेटअप)</value></data>
+  <data name="Onboarding_WelcomeTitle" xml:space="preserve"><value>शुभ मॅच मॅनेजरमध्ये आपले स्वागत आहे</value></data>
+  <data name="Payment_AccountDetailsTitle" xml:space="preserve"><value>पेमेंट खाते तपशील</value></data>
+  <data name="Payment_AmountPaidNow" xml:space="preserve"><value>आता भरलेली रक्कम (₹)</value></data>
+  <data name="Payment_Balance" xml:space="preserve"><value>शिल्लक</value></data>
+  <data name="Payment_BalanceDue" xml:space="preserve"><value>बाकी रक्कम</value></data>
+  <data name="Payment_Bride" xml:space="preserve"><value>वधू पक्ष</value></data>
+  <data name="Payment_BrokerAudit" xml:space="preserve"><value>ब्रोकर आर्थिक ऑडिट आणि तफावत</value></data>
+  <data name="Payment_BrokerNotes" xml:space="preserve"><value>ब्रोकर नोट्स</value></data>
+  <data name="Payment_Cancel" xml:space="preserve"><value>रद्द करा</value></data>
+  <data name="Payment_Charged" xml:space="preserve"><value>आकारलेले</value></data>
+  <data name="Payment_ChargeDetails" xml:space="preserve"><value>शुल्क तपशील</value></data>
+  <data name="Payment_Concession" xml:space="preserve"><value>सवलत</value></data>
+  <data name="Payment_CustomTitle" xml:space="preserve"><value>सानुकूल शीर्षक / शीर्षक बदला</value></data>
+  <data name="Payment_Default" xml:space="preserve"><value>डिफॉल्ट</value></data>
+  <data name="Payment_ExtraCharge" xml:space="preserve"><value>अतिरिक्त शुल्क</value></data>
+  <data name="Payment_FeeBreakdown" xml:space="preserve"><value>शुल्क विभाजन आणि आकारणी</value></data>
+  <data name="Payment_FeeCategory" xml:space="preserve"><value>शुल्क श्रेणी</value></data>
+  <data name="Payment_FinancialSummary" xml:space="preserve"><value>आर्थिक सारांश</value></data>
+  <data name="Payment_Groom" xml:space="preserve"><value>वर पक्ष</value></data>
+  <data name="Payment_ListTitle" xml:space="preserve"><value>पेमेंट्स आणि थकीत देयके</value></data>
+  <data name="Payment_Marriage" xml:space="preserve"><value>विवाह यश शुल्क</value></data>
+  <data name="Payment_Matching" xml:space="preserve"><value>जुळणी शुल्क</value></data>
+  <data name="Payment_Meeting" xml:space="preserve"><value>बैठक शुल्क</value></data>
+  <data name="Payment_Mode_Bank" xml:space="preserve"><value>बँक हस्तांतरण</value></data>
+  <data name="Payment_Mode_Cash" xml:space="preserve"><value>रोख</value></data>
+  <data name="Payment_Mode_Cheque" xml:space="preserve"><value>चेक</value></data>
+  <data name="Payment_Mode_UPI" xml:space="preserve"><value>UPI</value></data>
+  <data name="Payment_NoPending" xml:space="preserve"><value>कोणतेही प्रलंबित पेमेंट नाही! सर्व पूर्ण झाले.</value></data>
+  <data name="Payment_Paid" xml:space="preserve"><value>भरलेले</value></data>
+  <data name="Payment_PaymentCollection" xml:space="preserve"><value>पेमेंट संकलन</value></data>
+  <data name="Payment_PaymentDate" xml:space="preserve"><value>पेमेंट तारीख</value></data>
+  <data name="Payment_PaymentHistory" xml:space="preserve"><value>पेमेंट पावत्यांचा इतिहास</value></data>
+  <data name="Payment_PaymentMode" xml:space="preserve"><value>पेमेंट मोड</value></data>
+  <data name="Payment_PendingBalance" xml:space="preserve"><value>प्रलंबित शिल्लक</value></data>
+  <data name="Payment_PlaceholderNotes" xml:space="preserve"><value>येथे कोणत्याही नोट्स जोडा...</value></data>
+  <data name="Payment_PlaceholderPhone" xml:space="preserve"><value>उदा. अतिरिक्त फोन पाठपुरावा</value></data>
+  <data name="Payment_PlaceholderReceipt" xml:space="preserve"><value>उदा. REC-1002</value></data>
+  <data name="Payment_Quantity" xml:space="preserve"><value>प्रमाण</value></data>
+  <data name="Payment_Rate" xml:space="preserve"><value>दर</value></data>
+  <data name="Payment_ReceiptNumber" xml:space="preserve"><value>पावती / संदर्भ क्रमांक (ऐच्छिक)</value></data>
+  <data name="Payment_RecordChargeButton" xml:space="preserve"><value>➕ शुल्क / पेमेंट नोंदवा</value></data>
+  <data name="Payment_RecordChargeTitle" xml:space="preserve"><value>शुल्क आणि पेमेंट नोंदवा</value></data>
+  <data name="Payment_RecordPayment" xml:space="preserve"><value>देयक नोंदवा</value></data>
+  <data name="Payment_Registration" xml:space="preserve"><value>नोंदणी शुल्क</value></data>
+  <data name="Payment_SaveChargePayment" xml:space="preserve"><value>शुल्क आणि पेमेंट जतन करा</value></data>
+  <data name="Payment_SearchPlaceholder" xml:space="preserve"><value>प्रोफाइल नाव किंवा आयडी शोधा...</value></data>
+  <data name="Payment_SelectFeeType" xml:space="preserve"><value>शुल्क प्रकार निवडा</value></data>
+  <data name="Payment_SelectMode" xml:space="preserve"><value>मोड</value></data>
+  <data name="Payment_StandardRate" xml:space="preserve"><value>मानक दर</value></data>
+  <data name="Payment_Title" xml:space="preserve"><value>देयके</value></data>
+  <data name="Payment_TotalChargedAmount" xml:space="preserve"><value>एकूण आकारलेली रक्कम</value></data>
+  <data name="Payment_TotalChargedLabel" xml:space="preserve"><value>एकूण आकारलेले</value></data>
+  <data name="Payment_TotalConcession" xml:space="preserve"><value>🟢 एकूण दिलेली सवलत:</value></data>
+  <data name="Payment_TotalDefault" xml:space="preserve"><value>एकूण डिफॉल्ट</value></data>
+  <data name="Payment_TotalPaid" xml:space="preserve"><value>एकूण भरलेले</value></data>
+  <data name="Payment_TotalPending" xml:space="preserve"><value>एकूण प्रलंबित थकीत</value></data>
+  <data name="Payment_TotalSurcharge" xml:space="preserve"><value>🟡 एकूण अतिरिक्त शुल्क (सरचार्ज):</value></data>
+  <data name="Payment_UnitRate" xml:space="preserve"><value>युनिट दर (आकारलेला) ₹</value></data>
+  <data name="Profile_Active" xml:space="preserve"><value>सक्रिय</value></data>
+  <data name="Profile_AddFemale" xml:space="preserve"><value>महिला प्रोफाइल जोडा</value></data>
+  <data name="Profile_AddMale" xml:space="preserve"><value>पुरुष प्रोफाइल जोडा</value></data>
+  <data name="Profile_Delete" xml:space="preserve"><value>प्रोफाइल हटवा</value></data>
+  <data name="Profile_Delete_Confirm" xml:space="preserve"><value>तुम्हाला खात्री आहे का? हे प्रोफाइल आणि संबंधित सर्व देयके आणि जुळणी हटवल्या जातील.</value></data>
+  <data name="Profile_Deleted" xml:space="preserve"><value>प्रोफाइल हटवली.</value></data>
+  <data name="Profile_Edit" xml:space="preserve"><value>प्रोफाइल संपादित करा</value></data>
+  <data name="Profile_Favorite" xml:space="preserve"><value>आवडता</value></data>
+  <data name="Profile_FilterAll" xml:space="preserve"><value>सर्व</value></data>
+  <data name="Profile_FilterFemale" xml:space="preserve"><value>महिला</value></data>
+  <data name="Profile_FilterMale" xml:space="preserve"><value>पुरुष</value></data>
+  <data name="Profile_Inactive" xml:space="preserve"><value>निष्क्रिय</value></data>
+  <data name="Profile_NoProfiles" xml:space="preserve"><value>कोणतीही प्रोफाइल सापडली नाही</value></data>
+  <data name="Profile_Saved" xml:space="preserve"><value>प्रोफाइल यशस्वीरित्या जतन झाली!</value></data>
+  <data name="ProfileDetail_Call" xml:space="preserve"><value>📞 कॉल करा</value></data>
+  <data name="ProfileDetail_DeleteProfile" xml:space="preserve"><value>प्रोफाइल हटवा</value></data>
+  <data name="ProfileDetail_Edit" xml:space="preserve"><value>✏️ संपादित करा</value></data>
+  <data name="ProfileDetail_Favorite" xml:space="preserve"><value>⭐ आवडते</value></data>
+  <data name="ProfileDetail_MatchesTab" xml:space="preserve"><value>स्थळे</value></data>
+  <data name="ProfileDetail_PaymentsTab" xml:space="preserve"><value>पेमेंट्स</value></data>
+  <data name="ProfileDetail_PersonalInfo" xml:space="preserve"><value>वैयक्तिक माहिती</value></data>
+  <data name="ProfileDetail_PersonalTab" xml:space="preserve"><value>वैयक्तिक</value></data>
+  <data name="ProfileDetail_ProfessionalInfo" xml:space="preserve"><value>व्यावसायिक माहिती</value></data>
+  <data name="ProfileDetail_ProfessionalTab" xml:space="preserve"><value>व्यावसायिक</value></data>
+  <data name="ProfileDetail_Title" xml:space="preserve"><value>प्रोफाइल तपशील</value></data>
+  <data name="ProfileDetail_WhatsApp" xml:space="preserve"><value>💬 व्हॉट्सॲप</value></data>
+  <data name="ProfileList_Delete" xml:space="preserve"><value>हटवा</value></data>
+  <data name="ProfileList_Edit" xml:space="preserve"><value>संपादित करा</value></data>
+  <data name="ProfileList_Favorite" xml:space="preserve"><value>आवडते ⭐</value></data>
+  <data name="ProfileList_FilterAll" xml:space="preserve"><value>सर्व</value></data>
+  <data name="ProfileList_FilterFemale" xml:space="preserve"><value>स्त्री</value></data>
+  <data name="ProfileList_FilterMale" xml:space="preserve"><value>पुरुष</value></data>
+  <data name="ProfileList_NoProfiles" xml:space="preserve"><value>💔 एकही प्रोफाइल आढळले नाही</value></data>
+  <data name="ProfileList_Search" xml:space="preserve"><value>नाव किंवा आयडीने शोधा</value></data>
+  <data name="ProfileList_Title" xml:space="preserve"><value>प्रोफाइल्स</value></data>
+  <data name="ProfileList_ToggleActive" xml:space="preserve"><value>सक्रिय/निष्क्रिय करा</value></data>
+  <data name="Reports_ExportReport" xml:space="preserve"><value>अहवाल निर्यात करा (लवकरच येत आहे)</value></data>
+  <data name="Reports_IncomeMTD" xml:space="preserve"><value>या महिन्याचे उत्पन्न</value></data>
+  <data name="Reports_Marriages" xml:space="preserve"><value>विवाह</value></data>
+  <data name="Reports_MonthlyIncome" xml:space="preserve"><value>मासिक उत्पन्न</value></data>
+  <data name="Reports_Pending" xml:space="preserve"><value>प्रलंबित (₹)</value></data>
+  <data name="Reports_Profiles" xml:space="preserve"><value>प्रोफाईल्स</value></data>
+  <data name="Reports_Title" xml:space="preserve"><value>अहवाल आणि विश्लेषण</value></data>
+  <data name="Search_AgeRange" xml:space="preserve"><value>वयोगट</value></data>
+  <data name="Search_Bride" xml:space="preserve"><value>वधू</value></data>
+  <data name="Search_ClearFilters" xml:space="preserve"><value>फिल्टर साफ करा</value></data>
+  <data name="Search_FilterCriteria" xml:space="preserve"><value>फिल्टर निकष</value></data>
+  <data name="Search_FindMatches" xml:space="preserve"><value>जोडीदार शोधा</value></data>
+  <data name="Search_Groom" xml:space="preserve"><value>वर</value></data>
+  <data name="Search_LookingFor" xml:space="preserve"><value>शोधत आहात</value></data>
+  <data name="Search_MaritalStatus" xml:space="preserve"><value>वैवाहिक स्थिती</value></data>
+  <data name="Search_Max" xml:space="preserve"><value>कमाल</value></data>
+  <data name="Search_Min" xml:space="preserve"><value>किमान</value></data>
+  <data name="Search_Religion" xml:space="preserve"><value>धर्म</value></data>
+  <data name="Search_SelectReligion" xml:space="preserve"><value>धर्म निवडा</value></data>
+  <data name="Search_SelectStatus" xml:space="preserve"><value>स्थिती निवडा</value></data>
+  <data name="Search_Title" xml:space="preserve"><value>प्रोफाइल शोधा</value></data>
+  <data name="Settings_Add" xml:space="preserve"><value>➕ जोडा</value></data>
+  <data name="Settings_AddNewFeeType" xml:space="preserve"><value>नवीन सानुकूल शुल्क प्रकार जोडा</value></data>
+  <data name="Settings_AgencyName" xml:space="preserve"><value>एजन्सी / व्यवसायाचे नाव</value></data>
+  <data name="Settings_AvailableBackupFiles" xml:space="preserve"><value>उपलब्ध बॅकअप फाइल्स</value></data>
+  <data name="Settings_BackupDesc" xml:space="preserve"><value>तुमच्या उमेदवार प्रोफाइल आणि आर्थिक नोंदींचे संरक्षण करण्यासाठी तुमच्या SQLite डेटाबेसचा त्वरित ऑफलाइन बॅकअप तयार करा.</value></data>
+  <data name="Settings_BiometricLock" xml:space="preserve"><value>बायोमेट्रिक / फिंगरप्रिंट लॉक</value></data>
+  <data name="Settings_BrokerName" xml:space="preserve"><value>ब्रोकरचे नाव</value></data>
+  <data name="Settings_BrokerProfileAgency" xml:space="preserve"><value>ब्रोकर प्रोफाइल आणि एजन्सी</value></data>
+  <data name="Settings_CreateInstantBackup" xml:space="preserve"><value>💾 त्वरित बॅकअप तयार करा</value></data>
+  <data name="Settings_Default" xml:space="preserve"><value>डीफॉल्ट</value></data>
+  <data name="Settings_FeeCategories" xml:space="preserve"><value>शुल्क श्रेण्या आणि सानुकूल शुल्क</value></data>
+  <data name="Settings_FeeDesc" xml:space="preserve"><value>मानक दर आणि सानुकूल शुल्क प्रकार परिभाषित करा. डीफॉल्ट मूल्ये केवळ नवीन पेमेंट्सवर परिणाम करतात.</value></data>
+  <data name="Settings_LangEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LangHindi" xml:space="preserve"><value>हिंदी</value></data>
+  <data name="Settings_LangMarathi" xml:space="preserve"><value>मराठी (डीफॉल्ट)</value></data>
+  <data name="Settings_LocalBackupRestore" xml:space="preserve"><value>स्थानिक बॅकअप आणि पुनर्संचयित करा 💾</value></data>
+  <data name="Settings_MobileNumber" xml:space="preserve"><value>मोबाईल नंबर</value></data>
+  <data name="Settings_NoBackupFiles" xml:space="preserve"><value>अद्याप कोणतीही बॅकअप फाइल तयार केलेली नाही.</value></data>
+  <data name="Settings_PinLock" xml:space="preserve"><value>६-अंकी सुरक्षा पिन लॉक</value></data>
+  <data name="Settings_PlaceholderAgencyName" xml:space="preserve"><value>उदा. शुभ मॅच मॅनेजर</value></data>
+  <data name="Settings_PlaceholderChargeTitle" xml:space="preserve"><value>शुल्क शीर्षक (उदा. विशेष पूजा)</value></data>
+  <data name="Settings_PlaceholderDefaultRate" xml:space="preserve"><value>₹ डीफॉल्ट दर</value></data>
+  <data name="Settings_PlaceholderFullName" xml:space="preserve"><value>तुमचे पूर्ण नाव</value></data>
+  <data name="Settings_PlaceholderMobile" xml:space="preserve"><value>१० अंकी संपर्क</value></data>
+  <data name="Settings_PreferredLanguage" xml:space="preserve"><value>प्राधान्याची भाषा</value></data>
+  <data name="Settings_Rate" xml:space="preserve"><value>✏️ दर</value></data>
+  <data name="Settings_RequirePin" xml:space="preserve"><value>अॅप उघडताना पिन आवश्यक आहे</value></data>
+  <data name="Settings_Restore" xml:space="preserve"><value>🔄 पुनर्संचयित करा</value></data>
+  <data name="Settings_SaveBrokerProfile" xml:space="preserve"><value>ब्रोकर प्रोफाइल सेव्ह करा</value></data>
+  <data name="Settings_SecurityAppLock" xml:space="preserve"><value>सुरक्षा आणि अॅप लॉक</value></data>
+  <data name="Settings_SetupPin" xml:space="preserve"><value>🔑 सुरक्षा पिन सेट करा / बदला</value></data>
+  <data name="Settings_ThemeAppearance" xml:space="preserve"><value>थीम आणि देखावा</value></data>
+  <data name="Settings_ThemeDark" xml:space="preserve"><value>🌙 डार्क</value></data>
+  <data name="Settings_ThemeLight" xml:space="preserve"><value>☀️ लाइट</value></data>
+  <data name="Settings_ThemeSystem" xml:space="preserve"><value>सिस्टम</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>अॅप सेटिंग्ज आणि कॉन्फिगरेशन</value></data>
+  <data name="Settings_UnlockFingerprint" xml:space="preserve"><value>डिव्हाइस फिंगरप्रिंट वापरून अनलॉक करा</value></data>
+  <data name="Status_Accepted" xml:space="preserve"><value>स्वीकारले</value></data>
+  <data name="Status_FamilyContacted" xml:space="preserve"><value>कुटुंब संपर्क झाला</value></data>
+  <data name="Status_Married" xml:space="preserve"><value>लग्न झाले 🎉</value></data>
+  <data name="Status_MeetingDone" xml:space="preserve"><value>बैठक झाली</value></data>
+  <data name="Status_Rejected" xml:space="preserve"><value>नाकारले</value></data>
+  <data name="Status_Suggested" xml:space="preserve"><value>सुचवलेले</value></data>
+</root>

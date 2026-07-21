@@ -1,0 +1,244 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ShubhMatchManager.Models;
+using ShubhMatchManager.Services;
+
+namespace ShubhMatchManager.Features.Profiles;
+
+[QueryProperty(nameof(EditProfileId), "ProfileId")]
+public partial class AddEditProfileViewModel : ObservableObject
+{
+    private readonly IProfileService _profileService;
+    private readonly IMatchService _matchService;
+
+    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService)
+    {
+        EditProfileId = "";
+        FullName = "";
+        DateOfBirth = DateTime.Now.AddYears(-20);
+        SelectedMaritalStatus = "";
+        Religion = "";
+        Caste = "";
+        SubCaste = "";
+        MotherTongue = "";
+        Education = "";
+        Occupation = "";
+        BusinessDetails = "";
+        City = "";
+        State = "";
+        Address = "";
+        MobileNumber = "";
+        ParentContact = "";
+        Expectations = "";
+        Notes = "";
+        IsActive = true;
+        PhotoPath = "";
+        PageTitle = "Add Profile";
+        _profileService = profileService;
+        _matchService = matchService;
+        PropertyChanged += async (_, e) =>
+        {
+            if (e.PropertyName == nameof(EditProfileId) && !string.IsNullOrEmpty(EditProfileId))
+                await LoadProfileAsync(EditProfileId);
+        };
+    }
+
+        [ObservableProperty] private string editProfileId;
+
+        [ObservableProperty] private string fullName;
+
+        [ObservableProperty] private DateTime dateOfBirth;
+
+        [ObservableProperty] private int selectedGenderIndex;
+
+        [ObservableProperty] private int? heightCm;
+
+        [ObservableProperty] private decimal? weightKg;
+
+        [ObservableProperty] private string selectedMaritalStatus;
+
+        [ObservableProperty] private string religion;
+
+        [ObservableProperty] private string caste;
+
+        [ObservableProperty] private string subCaste;
+
+        [ObservableProperty] private string motherTongue;
+
+        [ObservableProperty] private string education;
+
+        [ObservableProperty] private string occupation;
+
+        [ObservableProperty] private decimal? annualSalary;
+
+        [ObservableProperty] private string businessDetails;
+
+        [ObservableProperty] private string city;
+
+        [ObservableProperty] private string state;
+
+        [ObservableProperty] private string address;
+
+        [ObservableProperty] private string mobileNumber;
+
+        [ObservableProperty] private string parentContact;
+
+        [ObservableProperty] private string expectations;
+
+        [ObservableProperty] private string notes;
+
+        [ObservableProperty] private bool isActive;
+
+        [ObservableProperty] private bool isFavorite;
+
+        [ObservableProperty] private string photoPath;
+
+        [ObservableProperty] private bool isEditMode;
+
+        [ObservableProperty] private string pageTitle;
+
+        [ObservableProperty] private bool isSaving;
+
+    public List<string> Religions => Constants.CommonReligions.ToList();
+    public List<string> States => Constants.IndianStates.ToList();
+    public List<string> EducationLevels => Constants.CommonEducationLevels.ToList();
+    public List<string> MaritalStatuses => Enum.GetNames(typeof(MaritalStatus)).ToList();
+
+
+
+    private async Task LoadProfileAsync(string id)
+    {
+        if (!int.TryParse(id, out int profileId)) return;
+        var profile = await _profileService.GetByIdAsync(profileId);
+        if (profile != null)
+        {
+            IsEditMode = true;
+            PageTitle = "Edit Profile";
+            
+            FullName = profile.FullName;
+            DateOfBirth = profile.DateOfBirth;
+            SelectedGenderIndex = (int)profile.Gender;
+            HeightCm = profile.HeightCm;
+            WeightKg = profile.WeightKg;
+            SelectedMaritalStatus = profile.MaritalStatus.ToString();
+            Religion = profile.Religion;
+            Caste = profile.Caste;
+            SubCaste = profile.SubCaste;
+            MotherTongue = profile.MotherTongue;
+            Education = profile.Education;
+            Occupation = profile.Occupation;
+            AnnualSalary = profile.AnnualSalary;
+            BusinessDetails = profile.BusinessDetails;
+            City = profile.City;
+            State = profile.State;
+            Address = profile.Address;
+            MobileNumber = profile.MobileNumber;
+            ParentContact = profile.ParentContact;
+            Expectations = profile.Expectations;
+            Notes = profile.Notes;
+            IsActive = profile.IsActive;
+            IsFavorite = profile.IsFavorite;
+            PhotoPath = profile.PhotoPath;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(FullName))
+        {
+            await Shell.Current.DisplayAlertAsync("Validation", "Full Name is required.", "OK");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(MobileNumber) || MobileNumber.Length != 10)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation", "Valid 10-digit Mobile Number is required.", "OK");
+            return;
+        }
+        if (DateOfBirth > DateTime.Now)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation", "Date of Birth cannot be in the future.", "OK");
+            return;
+        }
+
+        IsSaving = true;
+
+        try
+        {
+            Profile profile;
+            if (IsEditMode && int.TryParse(EditProfileId, out int editId))
+            {
+                profile = (await _profileService.GetByIdAsync(editId))!;
+            }
+            else
+            {
+                profile = new Profile();
+            }
+
+            profile.FullName = FullName!;
+            profile.DateOfBirth = DateOfBirth;
+            profile.Gender = (Gender)SelectedGenderIndex;
+            profile.HeightCm = HeightCm ?? 0;
+            profile.WeightKg = WeightKg ?? 0;
+            if (Enum.TryParse<MaritalStatus>(SelectedMaritalStatus, out var mStatus))
+                profile.MaritalStatus = mStatus;
+            profile.Religion = Religion!;
+            profile.Caste = Caste!;
+            profile.SubCaste = SubCaste!;
+            profile.MotherTongue = MotherTongue!;
+            profile.Education = Education!;
+            profile.Occupation = Occupation!;
+            profile.AnnualSalary = AnnualSalary ?? 0;
+            profile.BusinessDetails = BusinessDetails!;
+            profile.City = City!;
+            profile.State = State!;
+            profile.Address = Address!;
+            profile.MobileNumber = MobileNumber!;
+            profile.ParentContact = ParentContact!;
+            profile.Expectations = Expectations!;
+            profile.Notes = Notes!;
+            profile.IsActive = IsActive;
+            profile.IsFavorite = IsFavorite;
+            profile.PhotoPath = PhotoPath!;
+
+            if (IsEditMode)
+            {
+                await _profileService.UpdateAsync(profile);
+            }
+            else
+            {
+                await _profileService.CreateAsync(profile);
+            }
+
+            await _matchService.RunAutoMatchForProfileAsync(profile.Id);
+
+            await Shell.Current.DisplayAlertAsync("Success", "Profile saved successfully.", "OK");
+            await Shell.Current.GoToAsync("..");
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CancelAsync()
+    {
+        bool confirm = await Shell.Current.DisplayAlertAsync("Cancel", "Discard changes?", "Yes", "No");
+        if (confirm)
+        {
+            await Shell.Current.GoToAsync("..");
+        }
+    }
+
+    [RelayCommand]
+    private async Task PickPhotoAsync()
+    {
+        var results = await MediaPicker.PickPhotosAsync();
+        var result = results?.FirstOrDefault();
+        if (result != null)
+        {
+            PhotoPath = result.FullPath;
+        }
+    }
+}

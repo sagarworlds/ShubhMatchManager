@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Matches"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Matches.MatchDetailPage"
+             Title="{loc:Translate MatchDetail_Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="16" Padding="16">
+            <Grid ColumnDefinitions="*, Auto, *" Margin="0,0,0,10">
+                <VerticalStackLayout Grid.Column="0">
+                    <Label Text="{loc:Translate MatchDetail_Groom}" HorizontalOptions="Center" FontAttributes="Bold"/>
+                    <Label Text="{Binding GroomProfile.FullName}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+                
+                <Border Grid.Column="1" BackgroundColor="{StaticResource Success}" WidthRequest="80" HeightRequest="80" StrokeShape="RoundRectangle 40" StrokeThickness="0" Padding="0">
+                    <Label Text="{Binding CurrentMatch.CompatibilityScore, StringFormat='{0}%'}" TextColor="White" FontAttributes="Bold" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center"/>
+                </Border>
+                
+                <VerticalStackLayout Grid.Column="2">
+                    <Label Text="{loc:Translate MatchDetail_Bride}" HorizontalOptions="Center" FontAttributes="Bold"/>
+                    <Label Text="{Binding BrideProfile.FullName}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{loc:Translate MatchDetail_CurrentStatus}" Style="{StaticResource SectionHeader}"/>
+                    <Label Text="{Binding CurrentStatus}" FontAttributes="Bold" HorizontalOptions="Center" FontSize="18" TextColor="{StaticResource Accent}" />
+                    <Button Text="{loc:Translate MatchDetail_UpdateStatus}" Style="{StaticResource SecondaryButton}" Command="{Binding UpdateStatusCommand}"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{loc:Translate MatchDetail_BrokerNotes}" Style="{StaticResource SectionHeader}"/>
+                    <Editor Text="{Binding EditableNotes}" HeightRequest="100"/>
+                    <Button Text="{loc:Translate MatchDetail_SaveNotes}" Style="{StaticResource SecondaryButton}" Command="{Binding SaveNotesCommand}"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{loc:Translate MatchDetail_Meetings}" Style="{StaticResource SectionHeader}"/>
+                    <CollectionView ItemsSource="{Binding Meetings}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Label Text="{Binding Location}" Margin="0,5" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Button Text="{loc:Translate MatchDetail_AddMeeting}" Style="{StaticResource SecondaryButton}" Command="{Binding AddMeetingCommand}"/>
+                </VerticalStackLayout>
+            </Border>
+            
+            <Button Text="{loc:Translate MatchDetail_FinalizeMarriage}" Style="{StaticResource PrimaryButton}" Command="{Binding FinalizeMarriageCommand}" />
+            <Button Text="{loc:Translate MatchDetail_DeleteMatch}" Style="{StaticResource DangerButton}" Command="{Binding DeleteMatchCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

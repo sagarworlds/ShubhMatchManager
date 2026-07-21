@@ -1,0 +1,71 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ShubhMatchManager.Models;
+using ShubhMatchManager.Services;
+using System.Collections.ObjectModel;
+
+namespace ShubhMatchManager.Features.Search;
+
+public partial class MatchResultsViewModel : ObservableObject
+{
+    private readonly IMatchService _matchService;
+    private readonly IProfileService _profileService;
+
+    public static List<Profile>? CachedResults { get; set; }
+    public static Profile? CachedBaseProfile { get; set; }
+
+        [ObservableProperty] private Profile? baseProfile;
+        [ObservableProperty] private bool isLoading;
+
+    public ObservableCollection<MatchResultItem> MatchResults { get; } = new();
+
+    public MatchResultsViewModel(IMatchService matchService, IProfileService profileService)
+    {
+        _matchService = matchService;
+        _profileService = profileService;
+    }
+
+    [RelayCommand]
+    private async Task LoadResultsAsync()
+    {
+        IsLoading = true;
+        BaseProfile = CachedBaseProfile;
+        MatchResults.Clear();
+
+        if (CachedResults != null)
+        {
+            foreach (var p in CachedResults)
+            {
+                // In a real app, use MatchCompatibilityCalculator here
+                int score = 85; 
+                MatchResults.Add(new MatchResultItem { Profile = p, CompatibilityScore = score, Breakdown = new() });
+            }
+        }
+        
+        IsLoading = false;
+        await Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private async Task CreateMatchAsync(Profile candidate)
+    {
+        if (BaseProfile != null)
+        {
+            await _matchService.CreateManualMatchAsync(BaseProfile.Id, candidate.Id);
+            await Shell.Current.DisplayAlertAsync("Success", "Match created!", "OK");
+        }
+    }
+
+    [RelayCommand]
+    private async Task NavigateToProfileAsync(Profile p)
+    {
+        await Shell.Current.GoToAsync($"profile-detail?id={p.Id}");
+    }
+}
+
+public class MatchResultItem
+{
+    public Profile Profile { get; set; } = null!;
+    public int CompatibilityScore { get; set; }
+    public List<string> Breakdown { get; set; } = new();
+}

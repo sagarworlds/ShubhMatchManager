@@ -1,0 +1,165 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Settings"
+             xmlns:models="clr-namespace:ShubhMatchManager.Models"
+             xmlns:services="clr-namespace:ShubhMatchManager.Services"
+             xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             x:Class="ShubhMatchManager.Features.Settings.SettingsPage"
+             Title="{loc:Translate Settings_Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
+        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Spacing="16" Padding="16">
+
+            <!-- Broker Profile Card -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{loc:Translate Settings_BrokerProfileAgency}" Style="{StaticResource SectionHeader}"/>
+                    
+                    <Label Text="{loc:Translate Settings_BrokerName}" Style="{StaticResource FormLabel}"/>
+                    <Entry Text="{Binding BrokerName}" Placeholder="{loc:Translate Settings_PlaceholderFullName}" />
+                    
+                    <Label Text="{loc:Translate Settings_AgencyName}" Style="{StaticResource FormLabel}"/>
+                    <Entry Text="{Binding BusinessName}" Placeholder="{loc:Translate Settings_PlaceholderAgencyName}" />
+                    
+                    <Label Text="{loc:Translate Settings_MobileNumber}" Style="{StaticResource FormLabel}"/>
+                    <Entry Text="{Binding MobileNumber}" Keyboard="Telephone" Placeholder="{loc:Translate Settings_PlaceholderMobile}" />
+                    
+                    <Button Text="{loc:Translate Settings_SaveBrokerProfile}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveBrokerProfileCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Language Section -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{loc:Translate Settings_PreferredLanguage}" Style="{StaticResource SectionHeader}"/>
+                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="{loc:Translate Settings_LangMarathi}" Command="{Binding ChangeLanguageCommand}" CommandParameter="mr" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+                        <Button Grid.Column="1" Text="{loc:Translate Settings_LangHindi}" Command="{Binding ChangeLanguageCommand}" CommandParameter="hi" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+                        <Button Grid.Column="2" Text="{loc:Translate Settings_LangEnglish}" Command="{Binding ChangeLanguageCommand}" CommandParameter="en" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Appearance Section -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{loc:Translate Settings_ThemeAppearance}" Style="{StaticResource SectionHeader}"/>
+                    <Grid ColumnDefinitions="*, *, *" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="{loc:Translate Settings_ThemeSystem}" Command="{Binding ChangeThemeCommand}" CommandParameter="0" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="12"/>
+                        <Button Grid.Column="1" Text="{loc:Translate Settings_ThemeLight}" Command="{Binding ChangeThemeCommand}" CommandParameter="1" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="12"/>
+                        <Button Grid.Column="2" Text="{loc:Translate Settings_ThemeDark}" Command="{Binding ChangeThemeCommand}" CommandParameter="2" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="12"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Security Section -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{loc:Translate Settings_SecurityAppLock}" Style="{StaticResource SectionHeader}"/>
+                    
+                    <Grid ColumnDefinitions="*, Auto">
+                        <VerticalStackLayout Grid.Column="0">
+                            <Label Text="{loc:Translate Settings_PinLock}" FontAttributes="Bold" FontSize="14"/>
+                            <Label Text="{loc:Translate Settings_RequirePin}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding IsPinEnabled}"/>
+                    </Grid>
+
+                    <Button Text="{loc:Translate Settings_SetupPin}" Style="{StaticResource SecondaryButton}" Command="{Binding SetupPinCommand}" IsVisible="{Binding IsPinEnabled}"/>
+                    
+                    <Grid ColumnDefinitions="*, Auto" IsVisible="{Binding IsBiometricAvailable}">
+                        <VerticalStackLayout Grid.Column="0">
+                            <Label Text="{loc:Translate Settings_BiometricLock}" FontAttributes="Bold" FontSize="14"/>
+                            <Label Text="{loc:Translate Settings_UnlockFingerprint}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding IsBiometricEnabled}"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Fee Categories & Custom Charges Section -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="{loc:Translate Settings_FeeCategories}" Style="{StaticResource SectionHeader}"/>
+                    <Label Text="{loc:Translate Settings_FeeDesc}" FontSize="12" TextColor="{StaticResource SubText}"/>
+
+                    <CollectionView ItemsSource="{Binding FeeCategories}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:FeeCategory">
+                                <Border Style="{StaticResource SmallCard}">
+                                    <Grid ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="8" VerticalOptions="Center">
+                                        <VerticalStackLayout Grid.Column="0">
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{Binding DisplayName}" FontAttributes="Bold" FontSize="14" VerticalOptions="Center"/>
+                                                <Border StrokeShape="RoundRectangle 6" Padding="6,1" BackgroundColor="{StaticResource PrimaryLight}" IsVisible="{Binding IsSystemCategory}">
+                                                    <Label Text="{loc:Translate Settings_Default}" TextColor="White" FontSize="9" FontAttributes="Bold"/>
+                                                </Border>
+                                            </HorizontalStackLayout>
+                                            <Label Text="{Binding Description}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding Description, Converter={StaticResource NullToPlaceholderConverter}, ConverterParameter='False'}"/>
+                                        </VerticalStackLayout>
+
+                                        <Label Grid.Column="1" Text="{Binding DefaultAmount, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="14" VerticalOptions="Center" TextColor="{StaticResource Primary}"/>
+                                        
+                                        <!-- Edit Default Rate Button -->
+                                        <Button Grid.Column="2" Text="{loc:Translate Settings_Rate}" Style="{StaticResource IconButton}" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=EditFeeCategoryDefaultCommand}" CommandParameter="{Binding .}"/>
+                                        
+                                        <!-- Delete Custom Category Button (Only shown if NOT system category) -->
+                                        <Button Grid.Column="3" Text="🗑️" Style="{StaticResource IconButton}" TextColor="{StaticResource Danger}" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=DeleteFeeCategoryCommand}" CommandParameter="{Binding .}" IsVisible="{Binding IsSystemCategory, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <BoxView Style="{StaticResource Divider}"/>
+
+                    <Label Text="{loc:Translate Settings_AddNewFeeType}" Style="{StaticResource SectionHeader}"/>
+                    <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                        <Entry Grid.Column="0" Placeholder="{loc:Translate Settings_PlaceholderChargeTitle}" Text="{Binding NewCategoryName}" />
+                        <Entry Grid.Column="1" Placeholder="{loc:Translate Settings_PlaceholderDefaultRate}" Text="{Binding NewCategoryAmount}" Keyboard="Numeric" WidthRequest="110"/>
+                        <Button Grid.Column="2" Text="{loc:Translate Settings_Add}" Style="{StaticResource PrimaryButton}" Command="{Binding AddFeeCategoryCommand}" WidthRequest="80" HeightRequest="52"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Backup & Restore Section -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{loc:Translate Settings_LocalBackupRestore}" Style="{StaticResource SectionHeader}"/>
+                    <Label Text="{loc:Translate Settings_BackupDesc}" FontSize="12" TextColor="{StaticResource SubText}"/>
+
+                    <Button Text="{loc:Translate Settings_CreateInstantBackup}" Style="{StaticResource PrimaryButton}" Command="{Binding CreateBackupCommand}"/>
+
+                    <Label Text="{loc:Translate Settings_AvailableBackupFiles}" Style="{StaticResource SectionHeader}" Margin="0,8,0,0"/>
+
+                    <CollectionView ItemsSource="{Binding Backups}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="services:BackupItem" xmlns:services="clr-namespace:ShubhMatchManager.Services">
+                                <Border Style="{StaticResource SmallCard}">
+                                    <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
+                                        <VerticalStackLayout Grid.Column="0">
+                                            <Label Text="{Binding FileName}" FontAttributes="Bold" FontSize="13"/>
+                                            <Label Text="{Binding CreatedAt, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}" FontSize="11" TextColor="{StaticResource SubText}"/>
+                                        </VerticalStackLayout>
+
+                                        <Button Grid.Column="1" Text="{loc:Translate Settings_Restore}" Style="{StaticResource SecondaryButton}" HeightRequest="38" FontSize="11" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=RestoreBackupCommand}" CommandParameter="{Binding .}"/>
+                                        <Button Grid.Column="2" Text="🗑️" Style="{StaticResource IconButton}" TextColor="{StaticResource Danger}" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=RemoveBackupCommand}" CommandParameter="{Binding .}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                        <CollectionView.EmptyView>
+                            <Label Text="{loc:Translate Settings_NoBackupFiles}" FontSize="12" TextColor="{StaticResource TextMuted}" HorizontalOptions="Center" Margin="0,8"/>
+                        </CollectionView.EmptyView>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
