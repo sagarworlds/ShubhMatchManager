@@ -24,12 +24,15 @@
             </VerticalStackLayout>
         </Border>
 
-        <HorizontalStackLayout Grid.Row="1" HorizontalOptions="Center" Spacing="15" Margin="0,15">
-            <Button Text="{loc:Translate ProfileDetail_Call}" Command="{Binding CallCommand}" Style="{StaticResource SecondaryButton}"/>
-            <Button Text="{loc:Translate ProfileDetail_WhatsApp}" Command="{Binding OpenWhatsAppCommand}" Style="{StaticResource SecondaryButton}"/>
-            <Button Text="{loc:Translate ProfileDetail_Edit}" Command="{Binding EditProfileCommand}" Style="{StaticResource SecondaryButton}"/>
-            <Button Text="{loc:Translate ProfileDetail_Favorite}" Command="{Binding ToggleFavoriteCommand}" Style="{StaticResource SecondaryButton}"/>
-        </HorizontalStackLayout>
+        <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="10,12">
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                <Button Text="📄 Export &amp; Share PDF" Command="{Binding OpenExportModalCommand}" Style="{StaticResource PrimaryButton}" HeightRequest="44" FontSize="13"/>
+                <Button Text="💬 WhatsApp" Command="{Binding OpenWhatsAppCommand}" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+                <Button Text="{loc:Translate ProfileDetail_Call}" Command="{Binding CallCommand}" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+                <Button Text="{loc:Translate ProfileDetail_Edit}" Command="{Binding EditProfileCommand}" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+                <Button Text="{loc:Translate ProfileDetail_Favorite}" Command="{Binding ToggleFavoriteCommand}" Style="{StaticResource SecondaryButton}" HeightRequest="44" FontSize="13"/>
+            </HorizontalStackLayout>
+        </ScrollView>
         
         <Grid Grid.Row="2" ColumnDefinitions="*, *, *, *" Margin="10,0">
             <Button Grid.Column="0" Text="{loc:Translate ProfileDetail_PersonalTab}" Command="{Binding SwitchTabCommand}" CommandParameter="0"/>
@@ -79,5 +82,61 @@
                 <Button Text="{loc:Translate ProfileDetail_DeleteProfile}" Command="{Binding DeleteProfileCommand}" Style="{StaticResource DangerButton}" Margin="0,20"/>
             </VerticalStackLayout>
         </ScrollView>
+
+        <!-- Export & Share Customization Modal Overlay -->
+        <Grid Grid.RowSpan="4" BackgroundColor="#80000000" IsVisible="{Binding IsExportModalVisible}">
+            <Border Style="{StaticResource Card}" VerticalOptions="Center" HorizontalOptions="Center" WidthRequest="360" Padding="20">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="EXPORT BIO-DATA PDF" Style="{StaticResource SectionHeader}" HorizontalOptions="Center" Margin="0"/>
+                    <Label Text="Select details to include in exported Bio-Data document. Full Name is included by default." FontSize="12" TextColor="{StaticResource SubText}" HorizontalTextAlignment="Center"/>
+
+                    <!-- Fixed Field: Name -->
+                    <Border StrokeShape="RoundRectangle 8" Padding="10" BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#1E293B}">
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="True" IsEnabled="False" VerticalOptions="Center"/>
+                            <Label Text="👤 Full Name &amp; Profile ID (Locked)" FontAttributes="Bold" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <!-- Checkbox Fields -->
+                    <VerticalStackLayout Spacing="4" Margin="4,0">
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="{Binding ExportIncludePhoto}" VerticalOptions="Center"/>
+                            <Label Text="🖼️ Profile Photo" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="{Binding ExportIncludePersonalDetails}" VerticalOptions="Center"/>
+                            <Label Text="🎂 Personal Info (Age, Height, Religion/Caste)" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="{Binding ExportIncludeProfessional}" VerticalOptions="Center"/>
+                            <Label Text="🎓 Education &amp; Occupation" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="{Binding ExportIncludeLocation}" VerticalOptions="Center"/>
+                            <Label Text="📍 Location (City &amp; State)" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="{Binding ExportIncludeContact}" VerticalOptions="Center"/>
+                            <Label Text="📞 Phone Numbers &amp; Address" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                            <CheckBox IsChecked="{Binding ExportIncludeExpectations}" VerticalOptions="Center"/>
+                            <Label Text="💭 Partner Expectations" FontSize="13" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,10,0,0">
+                        <Button Grid.Column="0" Text="Cancel" Command="{Binding CloseExportModalCommand}" Style="{StaticResource SecondaryButton}" HeightRequest="44"/>
+                        <Button Grid.Column="1" Text="📄 Share PDF" Command="{Binding ConfirmExportPdfCommand}" Style="{StaticResource PrimaryButton}" HeightRequest="44"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>

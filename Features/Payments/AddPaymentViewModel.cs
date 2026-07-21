@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ShubhMatchManager.Models;
 using ShubhMatchManager.Services;
@@ -67,7 +67,7 @@ public partial class AddPaymentViewModel : ObservableObject
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(ProfileIdStr) or nameof(SideStr))
-                Task.Run(LoadProfileAndCategoriesAsync);
+                _ = LoadProfileAndCategoriesAsync();
             else if (e.PropertyName is nameof(ChargedAmount) or nameof(Quantity) or nameof(DefaultAmount))
                 UpdateCalculations();
         };
@@ -182,12 +182,16 @@ public partial class AddPaymentViewModel : ObservableObject
                 );
             }
 
-            await Shell.Current.DisplayAlertAsync("Success", $"Payment of ₹{PaidAmount:N0} recorded successfully for {SelectedFeeCategory.Name}!", "OK");
-            await Shell.Current.GoToAsync("..");
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                await Shell.Current.DisplayAlertAsync("Success", $"Payment of ₹{PaidAmount:N0} recorded successfully for {SelectedFeeCategory.Name}!", "OK");
+                await Shell.Current.GoToAsync("..");
+            });
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Error", $"Failed to save payment: {ex.Message}", "OK");
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to save payment: {ex.Message}", "OK"));
         }
         finally
         {

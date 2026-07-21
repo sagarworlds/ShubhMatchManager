@@ -40,20 +40,14 @@ public interface IProfileService
     Task<int> GetCountAsync(Gender? gender = null, bool activeOnly = true);
 }
 
-public class ProfileService : IProfileService
+public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : IProfileService
 {
-    private readonly AppDbContext _db;
-    private readonly IFileStorageService _fileStorage;
-
-    public ProfileService(AppDbContext db, IFileStorageService fileStorage)
-    {
-        _db = db;
-        _fileStorage = fileStorage;
-    }
+    private readonly AppDbContext _db = db;
+    private readonly IFileStorageService _fileStorage = fileStorage;
 
     public Task<List<Profile>> GetAllAsync(Gender? gender = null, bool activeOnly = true)
     {
-        var query = _db.Profiles.Where(p => !p.IsDeleted);
+        var query = _db.Profiles.AsNoTracking().Where(p => !p.IsDeleted);
         if (gender.HasValue) query = query.Where(p => p.Gender == gender);
         if (activeOnly) query = query.Where(p => p.IsActive);
         return query.OrderByDescending(p => p.CreatedAt).ToListAsync();
@@ -61,18 +55,19 @@ public class ProfileService : IProfileService
 
     public Task<Profile?> GetByIdAsync(int id) =>
         _db.Profiles
+           .AsNoTracking()
            .Include(p => p.Payments).ThenInclude(pay => pay.LineItems).ThenInclude(li => li.FeeCategory)
            .Include(p => p.Payments).ThenInclude(pay => pay.History)
            .Include(p => p.Documents)
            .FirstOrDefaultAsync(p => p.Id == id);
 
     public Task<Profile?> GetByProfileIdAsync(string profileId) =>
-        _db.Profiles.FirstOrDefaultAsync(p => p.ProfileId == profileId);
+        _db.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.ProfileId == profileId);
 
     public Task<List<Profile>> SearchAsync(ProfileSearchFilters f)
     {
         var today = DateTime.Today;
-        var query = _db.Profiles.Where(p => !p.IsDeleted);
+        var query = _db.Profiles.AsNoTracking().Where(p => !p.IsDeleted);
 
         if (f.Gender.HasValue) query = query.Where(p => p.Gender == f.Gender);
         if (f.IsActive.HasValue) query = query.Where(p => p.IsActive == f.IsActive);
@@ -200,6 +195,7 @@ public class ProfileService : IProfileService
 
     public Task<List<Profile>> GetRecentAsync(int count = 5) =>
         _db.Profiles
+           .AsNoTracking()
            .Where(p => !p.IsDeleted && p.IsActive)
            .OrderByDescending(p => p.CreatedAt)
            .Take(count)

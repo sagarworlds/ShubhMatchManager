@@ -46,6 +46,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISecurityService, SecurityService>();
         builder.Services.AddSingleton<IBackupService, BackupService>();
         builder.Services.AddSingleton<ICloudBackupService, CloudBackupService>();
+        builder.Services.AddSingleton<IPdfExportService, PdfExportService>();
 
         // ── ViewModels ────────────────────────────────────────────────────
         builder.Services.AddTransient<Features.Onboarding.FirstRunRestoreViewModel>();

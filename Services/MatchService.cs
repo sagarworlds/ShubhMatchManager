@@ -20,15 +20,14 @@ public interface IMatchService
 
 public record CompatibilityResult(int TotalScore, List<MatchCompatibilityCalculator.CriterionScore> Breakdown);
 
-public class MatchService : IMatchService
+public class MatchService(AppDbContext db) : IMatchService
 {
-    private readonly AppDbContext _db;
-
-    public MatchService(AppDbContext db) => _db = db;
+    private readonly AppDbContext _db = db;
 
     public Task<List<MatchRecord>> GetAllAsync(MatchStatus? status = null)
     {
         var q = _db.MatchRecords
+            .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)
@@ -41,6 +40,7 @@ public class MatchService : IMatchService
 
     public Task<List<MatchRecord>> GetByProfileIdAsync(int profileId) =>
         _db.MatchRecords
+            .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)
@@ -50,6 +50,7 @@ public class MatchService : IMatchService
 
     public Task<MatchRecord?> GetByIdAsync(int id) =>
         _db.MatchRecords
+            .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)

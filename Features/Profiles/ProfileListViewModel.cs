@@ -95,7 +95,11 @@ public partial class ProfileListViewModel : ObservableObject
                 p.ProfileId?.ToLowerInvariant().Contains(search) == true);
         }
 
-        FilteredProfiles = new ObservableCollection<Profile>(filtered);
+        FilteredProfiles.Clear();
+        foreach (var p in filtered)
+        {
+            FilteredProfiles.Add(p);
+        }
     }
 
     [RelayCommand]

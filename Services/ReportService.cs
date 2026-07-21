@@ -29,10 +29,9 @@ public interface IReportService
     Task<decimal> GetTotalSurchargeAsync(DateTime from, DateTime to);
 }
 
-public class ReportService : IReportService
+public class ReportService(AppDbContext db) : IReportService
 {
-    private readonly AppDbContext _db;
-    public ReportService(AppDbContext db) => _db = db;
+    private readonly AppDbContext _db = db;
 
     public async Task<DashboardStats> GetDashboardStatsAsync()
     {
@@ -40,19 +39,23 @@ public class ReportService : IReportService
         var monthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var nextWeek = today.AddDays(7);
 
-        var maleCount = await _db.Profiles.CountAsync(p => p.Gender == Gender.Male && p.IsActive);
-        var femaleCount = await _db.Profiles.CountAsync(p => p.Gender == Gender.Female && p.IsActive);
-        var newThisMonth = await _db.Profiles.CountAsync(p => p.CreatedAt >= monthStart);
+        var maleCount = await _db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Male && p.IsActive && !p.IsDeleted);
+        var femaleCount = await _db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Female && p.IsActive && !p.IsDeleted);
+        var newThisMonth = await _db.Profiles.AsNoTracking().CountAsync(p => p.CreatedAt >= monthStart && !p.IsDeleted);
         var autoMatchPending = await _db.MatchRecords
+            .AsNoTracking()
             .CountAsync(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
         var activeMatches = await _db.MatchRecords
+            .AsNoTracking()
             .CountAsync(m => m.Status != MatchStatus.Rejected && m.Status != MatchStatus.Married);
         var upcomingMeetings = await _db.Meetings
+            .AsNoTracking()
             .CountAsync(m => m.MeetingDate >= today && m.MeetingDate <= nextWeek
                           && m.Status == MeetingStatus.Scheduled);
 
         // Pending payments
         var allPayments = await _db.Payments
+            .AsNoTracking()
             .Include(p => p.LineItems)
             .Include(p => p.History)
             .ToListAsync();
@@ -60,10 +63,11 @@ public class ReportService : IReportService
         var pendingCount = pendingPayments.Count;
         var pendingAmount = pendingPayments.Sum(p => p.Balance);
 
-        var marriages = await _db.Marriages.CountAsync(m => m.IsCaseClosed);
+        var marriages = await _db.Marriages.AsNoTracking().CountAsync(m => m.IsCaseClosed);
 
         var incomeThisMonth = await _db.PaymentHistories
-            .Where(h => h.Date >= today.AddDays(-(today.Day - 1)))
+            .AsNoTracking()
+            .Where(h => h.Date >= monthStart)
             .SumAsync(h => (decimal?)h.Amount) ?? 0;
 
         return new DashboardStats(
@@ -84,14 +88,19 @@ public class ReportService : IReportService
         var monthNames = new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
+        var startOfYear = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var endOfYear = new DateTime(year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+
+        var monthlyGrouped = await _db.PaymentHistories
+            .AsNoTracking()
+            .Where(h => h.Date >= startOfYear && h.Date <= endOfYear)
+            .GroupBy(h => h.Date.Month)
+            .Select(g => new { Month = g.Key, Total = g.Sum(h => h.Amount) })
+            .ToDictionaryAsync(x => x.Month, x => x.Total);
+
         for (int m = 1; m <= 12; m++)
         {
-            var from = new DateTime(year, m, 1);
-            var to = from.AddMonths(1).AddDays(-1);
-            var income = await _db.PaymentHistories
-                .Where(h => h.Date >= from && h.Date <= to)
-                .SumAsync(h => (decimal?)h.Amount) ?? 0;
-            result[monthNames[m - 1]] = income;
+            result[monthNames[m - 1]] = monthlyGrouped.TryGetValue(m, out decimal val) ? val : 0m;
         }
         return result;
     }

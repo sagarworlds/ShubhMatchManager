@@ -25,6 +25,7 @@
             <conv:GenderToIconConverter x:Key="GenderToIconConverter" />
             <conv:ActiveFilterConverter x:Key="ActiveFilterConverter" />
             <conv:ActiveFilterTextColorConverter x:Key="ActiveFilterTextColorConverter" />
+            <conv:IndexToBoolConverter x:Key="IndexToBoolConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -36,7 +36,7 @@ public partial class PaymentDetailViewModel : ObservableObject
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(ProfileIdStr) or nameof(SideStr))
-                Task.Run(LoadAsync);
+                _ = LoadAsync();
         };
     }
 
@@ -76,7 +76,8 @@ public partial class PaymentDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Error", $"Failed to load payment details: {ex.Message}", "OK");
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load payment details: {ex.Message}", "OK"));
         }
         finally
         {
@@ -88,5 +89,61 @@ public partial class PaymentDetailViewModel : ObservableObject
     private async Task NavigateToAddPaymentAsync()
     {
         await Shell.Current.GoToAsync($"add-payment?ProfileIdStr={ProfileIdStr}&SideStr={SideStr}");
+    }
+
+    [RelayCommand]
+    private async Task DeleteHistoryAsync(PaymentHistory history)
+    {
+        if (history == null) return;
+
+        bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayAlertAsync("Confirm Delete", $"Are you sure you want to delete this payment transaction of ₹{history.Amount:N0}?", "Delete", "Cancel"));
+
+        if (confirm)
+        {
+            await _paymentService.DeletePaymentHistoryAsync(history.Id);
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task EditHistoryAsync(PaymentHistory history)
+    {
+        if (history == null) return;
+
+        string? result = await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayPromptAsync(
+                "Edit Transaction Amount",
+                $"Enter new amount for payment on {history.Date:dd MMM yyyy}:",
+                initialValue: history.Amount.ToString("F0"),
+                keyboard: Keyboard.Numeric));
+
+        if (!string.IsNullOrWhiteSpace(result) && decimal.TryParse(result, out decimal newAmount) && newAmount > 0)
+        {
+            await _paymentService.UpdatePaymentHistoryAsync(
+                history.Id,
+                newAmount,
+                history.PaymentMode,
+                history.ReceiptNumber,
+                history.Notes,
+                history.Date);
+
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteLineItemAsync(PaymentLineItem item)
+    {
+        if (item == null) return;
+
+        bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayAlertAsync("Confirm Delete", $"Delete fee item '{item.DisplayName}'?", "Delete", "Cancel"));
+
+        if (confirm)
+        {
+            await _paymentService.DeleteLineItemAsync(item.Id);
+            await LoadAsync();
+        }
     }
 }

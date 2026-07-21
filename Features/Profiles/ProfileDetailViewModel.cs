@@ -13,6 +13,7 @@ public partial class ProfileDetailViewModel : ObservableObject
     private readonly IProfileService _profileService;
     private readonly IMatchService _matchService;
     private readonly IPaymentService _paymentService;
+    private readonly IPdfExportService _pdfExportService;
 
         [ObservableProperty] private string profileId;
 
@@ -24,6 +25,15 @@ public partial class ProfileDetailViewModel : ObservableObject
 
         [ObservableProperty] private bool isActive;
 
+        [ObservableProperty] private bool isExportModalVisible;
+        [ObservableProperty] private bool exportIncludePhoto = true;
+        [ObservableProperty] private bool exportIncludePersonalDetails = true;
+        [ObservableProperty] private bool exportIncludeProfessional = true;
+        [ObservableProperty] private bool exportIncludeLocation = true;
+        [ObservableProperty] private bool exportIncludeContact = true;
+        [ObservableProperty] private bool exportIncludeExpectations = true;
+        [ObservableProperty] private int activeTabIndex = 0;
+
     public ObservableCollection<MatchRecord> GroomMatches { get; } = new();
     public ObservableCollection<MatchRecord> BrideMatches { get; } = new();
     public ObservableCollection<Payment> ProfilePayments { get; } = new();
@@ -32,17 +42,21 @@ public partial class ProfileDetailViewModel : ObservableObject
     public ProfileDetailViewModel(
         IProfileService profileService,
         IMatchService matchService,
-        IPaymentService paymentService)
+        IPaymentService paymentService,
+        IPdfExportService pdfExportService)
     {
         ProfileId = string.Empty;
         _profileService = profileService;
         _matchService = matchService;
         _paymentService = paymentService;
-        PropertyChanged += async (_, e) =>
-        {
-            if (e.PropertyName == nameof(ProfileId) && !string.IsNullOrEmpty(ProfileId))
-                await LoadProfileAsync();
-        };
+        _pdfExportService = pdfExportService;
+    }
+
+    [RelayCommand]
+    private void SwitchTab(string tabIndex)
+    {
+        if (int.TryParse(tabIndex, out int idx))
+            ActiveTabIndex = idx;
     }
 
     [RelayCommand]
@@ -108,11 +122,76 @@ public partial class ProfileDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenWhatsAppAsync()
     {
-        if (!string.IsNullOrEmpty(CurrentProfile?.MobileNumber))
+        if (CurrentProfile == null) return;
+
+        string text = $"""
+        *Shubh Match Manager - Matrimonial Profile*
+        -------------------------------------------
+        👤 *Name:* {CurrentProfile.FullName} ({CurrentProfile.ProfileId})
+        🎂 *Age:* {CurrentProfile.Age} yrs | 📍 *City:* {CurrentProfile.City}
+        🎓 *Education:* {CurrentProfile.Education}
+        💼 *Occupation:* {CurrentProfile.Occupation}
+        🕉️ *Religion/Caste:* {CurrentProfile.Religion} - {CurrentProfile.Caste}
+        📞 *Contact:* {CurrentProfile.MobileNumber}
+        -------------------------------------------
+        """;
+
+        try
         {
-            var phone = CurrentProfile.MobileNumber.Replace("+", "").Replace(" ", "").Trim();
-            if (!phone.StartsWith("91") && phone.Length == 10) phone = "91" + phone;
-            await Launcher.OpenAsync($"https://wa.me/{phone}");
+            string url = $"https://wa.me/?text={Uri.EscapeDataString(text)}";
+            await Launcher.Default.OpenAsync(url);
+        }
+        catch (Exception ex)
+        {
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+                await Shell.Current.DisplayAlertAsync("WhatsApp Error", $"Unable to open WhatsApp: {ex.Message}", "OK"));
+        }
+    }
+
+    [RelayCommand]
+    private void OpenExportModal()
+    {
+        IsExportModalVisible = true;
+    }
+
+    [RelayCommand]
+    private void CloseExportModal()
+    {
+        IsExportModalVisible = false;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmExportPdfAsync()
+    {
+        if (CurrentProfile == null) return;
+
+        try
+        {
+            var options = new PdfExportOptions(
+                IncludePhoto: ExportIncludePhoto,
+                IncludePersonalDetails: ExportIncludePersonalDetails,
+                IncludeProfessional: ExportIncludeProfessional,
+                IncludeLocation: ExportIncludeLocation,
+                IncludeContact: ExportIncludeContact,
+                IncludeExpectations: ExportIncludeExpectations
+            );
+
+            var filePath = await _pdfExportService.GenerateProfilePdfAsync(CurrentProfile, options);
+            IsExportModalVisible = false;
+
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                await Share.Default.RequestAsync(new ShareFileRequest
+                {
+                    Title = $"Share Bio-Data - {CurrentProfile.FullName}",
+                    File = new ShareFile(filePath)
+                });
+            });
+        }
+        catch (Exception ex)
+        {
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+                await Shell.Current.DisplayAlertAsync("Export Error", $"Failed to share profile: {ex.Message}", "OK"));
         }
     }
 

@@ -1,29 +1,75 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg width="512" height="512" viewBox="0 0 512 512" version="1.1" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <!-- Gold ring gradient -->
     <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FCD34D"/>
-      <stop offset="50%" stop-color="#F59E0B"/>
-      <stop offset="100%" stop-color="#D97706"/>
+      <stop offset="0%"   stop-color="#FDE68A"/>
+      <stop offset="50%"  stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#EC4899"/>
-      <stop offset="100%" stop-color="#8B5CF6"/>
+    <!-- Rose-pink heart gradient -->
+    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#FCA5A5"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <!-- White shimmer -->
+    <linearGradient id="shimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="rgba(255,255,255,0)"/>
+      <stop offset="50%"  stop-color="rgba(255,255,255,0.35)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
     </linearGradient>
   </defs>
 
-  <!-- Left Ring -->
-  <circle cx="206" cy="266" r="95" fill="none" stroke="url(#gold)" stroke-width="26" />
-  <!-- Right Ring -->
-  <circle cx="306" cy="266" r="95" fill="none" stroke="url(#gold)" stroke-width="26" />
-  
-  <!-- Intersecting Overlap Accent -->
-  <path d="M 256 182 A 95 95 0 0 1 306 266 A 95 95 0 0 1 256 350 A 95 95 0 0 1 206 266 A 95 95 0 0 1 256 182 Z" fill="url(#gold)" opacity="0.25" />
+  <!-- ── Decorative outer mandala petals ── -->
+  <!-- Top -->
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(0   256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(45  256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(90  256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(135 256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(180 256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(225 256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(270 256 256)"/>
+  <ellipse cx="256" cy="82"  rx="18" ry="30" fill="rgba(255,255,255,0.18)" transform="rotate(315 256 256)"/>
 
-  <!-- Heart / Sparkling Gem at Top Center -->
-  <path d="M 256 140 C 240 110, 195 120, 195 155 C 195 190, 256 225, 256 225 C 256 225, 317 190, 317 155 C 317 120, 272 110, 256 140 Z" fill="url(#accent)" />
+  <!-- ── Two interlinked wedding rings ── -->
+  <!-- Left ring -->
+  <circle cx="210" cy="282" r="82" fill="none" stroke="url(#gold)" stroke-width="28" stroke-linecap="round"/>
+  <!-- Right ring -->
+  <circle cx="302" cy="282" r="82" fill="none" stroke="url(#gold)" stroke-width="28" stroke-linecap="round"/>
+  <!-- Gold shimmer highlight on left ring top -->
+  <path d="M 148 248 A 82 82 0 0 1 210 200" fill="none" stroke="url(#shimmer)" stroke-width="12" stroke-linecap="round"/>
+  <!-- Gold shimmer highlight on right ring top -->
+  <path d="M 302 200 A 82 82 0 0 1 364 248" fill="none" stroke="url(#shimmer)" stroke-width="12" stroke-linecap="round"/>
 
-  <!-- Sparkle Stars -->
-  <path d="M 160 140 L 165 155 L 180 160 L 165 165 L 160 180 L 155 165 L 140 160 L 155 155 Z" fill="#FDE047" />
-  <path d="M 352 140 L 357 155 L 372 160 L 357 165 L 352 180 L 347 165 L 332 160 L 347 155 Z" fill="#FDE047" />
+  <!-- ── Heart at top center ── -->
+  <path d="
+    M 256 185
+    C 242 158, 198 160, 198 198
+    C 198 230, 256 268, 256 268
+    C 256 268, 314 230, 314 198
+    C 314 160, 270 158, 256 185 Z"
+    fill="url(#heartGrad)"
+    opacity="0.95"
+  />
+  <!-- Heart inner highlight -->
+  <path d="
+    M 248 194
+    C 240 182, 218 184, 220 200"
+    fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="7" stroke-linecap="round"
+  />
+
+  <!-- ── Sparkle stars ── -->
+  <!-- Large sparkle left -->
+  <path d="M 152 162 L 157 178 L 173 183 L 157 188 L 152 204 L 147 188 L 131 183 L 147 178 Z"
+        fill="#FDE047" opacity="0.95"/>
+  <!-- Large sparkle right -->
+  <path d="M 360 162 L 365 178 L 381 183 L 365 188 L 360 204 L 355 188 L 339 183 L 355 178 Z"
+        fill="#FDE047" opacity="0.95"/>
+  <!-- Small sparkle top center -->
+  <path d="M 256 115 L 259 124 L 268 127 L 259 130 L 256 139 L 253 130 L 244 127 L 253 124 Z"
+        fill="#FDE047" opacity="0.7"/>
+
+  <!-- ── Subtle "S" for Shubh at bottom ── -->
+  <text x="256" y="410" font-family="Georgia, serif" font-size="72" font-weight="bold"
+        text-anchor="middle" fill="rgba(255,255,255,0.55)" letter-spacing="2">शुभ</text>
 </svg>

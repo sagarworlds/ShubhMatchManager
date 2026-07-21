@@ -22,16 +22,19 @@ public interface IPaymentService
         string? description = null, bool supportsQuantity = true, string? icon = null);
     Task UpdateFeeCategoryDefaultAsync(int id, decimal newDefault);
     Task DeleteFeeCategoryAsync(int id);
+    Task UpdatePaymentHistoryAsync(int historyId, decimal amount, PaymentMode mode, string? receiptNumber, string? notes, DateTime date);
+    Task DeletePaymentHistoryAsync(int historyId);
+    Task DeleteLineItemAsync(int lineItemId);
 }
 
-public class PaymentService : IPaymentService
+public class PaymentService(AppDbContext db) : IPaymentService
 {
-    private readonly AppDbContext _db;
-    public PaymentService(AppDbContext db) => _db = db;
+    private readonly AppDbContext _db = db;
 
     public Task<Payment?> GetPaymentAsync(int profileId, PaymentSide side, int? matchRecordId = null)
     {
         return _db.Payments
+            .AsNoTracking()
             .Include(p => p.LineItems).ThenInclude(li => li.FeeCategory)
             .Include(p => p.History)
             .FirstOrDefaultAsync(p => p.ProfileId == profileId && p.Side == side);
@@ -39,6 +42,7 @@ public class PaymentService : IPaymentService
 
     public Task<List<Payment>> GetAllForProfileAsync(int profileId) =>
         _db.Payments
+            .AsNoTracking()
             .Include(p => p.LineItems).ThenInclude(li => li.FeeCategory)
             .Include(p => p.History)
             .Where(p => p.ProfileId == profileId)
@@ -174,6 +178,7 @@ public class PaymentService : IPaymentService
 
     public Task<List<FeeCategory>> GetActiveFeeCategoriesAsync() =>
         _db.FeeCategories
+           .AsNoTracking()
            .Where(fc => fc.IsActive)
            .OrderBy(fc => fc.SortOrder)
            .ThenBy(fc => fc.Name)
@@ -227,6 +232,51 @@ public class PaymentService : IPaymentService
         {
             _db.FeeCategories.Remove(cat);
         }
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task UpdatePaymentHistoryAsync(int historyId, decimal amount, PaymentMode mode, string? receiptNumber, string? notes, DateTime date)
+    {
+        var history = await _db.PaymentHistories.FindAsync(historyId);
+        if (history is null) return;
+
+        history.Amount = amount;
+        history.PaymentMode = mode;
+        history.ReceiptNumber = receiptNumber;
+        history.Notes = notes;
+        history.Date = date;
+
+        var payment = await _db.Payments.FindAsync(history.PaymentId);
+        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task DeletePaymentHistoryAsync(int historyId)
+    {
+        var history = await _db.PaymentHistories.FindAsync(historyId);
+        if (history is null) return;
+
+        int paymentId = history.PaymentId;
+        _db.PaymentHistories.Remove(history);
+
+        var payment = await _db.Payments.FindAsync(paymentId);
+        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task DeleteLineItemAsync(int lineItemId)
+    {
+        var lineItem = await _db.PaymentLineItems.FindAsync(lineItemId);
+        if (lineItem is null) return;
+
+        int paymentId = lineItem.PaymentId;
+        _db.PaymentLineItems.Remove(lineItem);
+
+        var payment = await _db.Payments.FindAsync(paymentId);
+        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
+
         await _db.SaveChangesAsync();
     }
 }

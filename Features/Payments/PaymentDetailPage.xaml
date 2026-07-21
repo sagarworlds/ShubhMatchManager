@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ShubhMatchManager.Features.Payments"
@@ -96,7 +96,7 @@
                         <DataTemplate x:DataType="models:PaymentLineItem">
                             <Border Style="{StaticResource Card}">
                                 <VerticalStackLayout Spacing="8">
-                                    <Grid ColumnDefinitions="*, Auto">
+                                    <Grid ColumnDefinitions="*, Auto, Auto">
                                         <!-- Item Title & Quantity -->
                                         <HorizontalStackLayout Grid.Column="0" Spacing="6">
                                             <Label Text="{Binding DisplayName}" FontAttributes="Bold" FontSize="15"/>
@@ -106,9 +106,15 @@
                                         </HorizontalStackLayout>
 
                                         <!-- Variance Badge -->
-                                        <Border Grid.Column="1" StrokeShape="RoundRectangle 10" Padding="8,2" BackgroundColor="{Binding VarianceType, Converter={StaticResource VarianceToColorConverter}}">
+                                        <Border Grid.Column="1" StrokeShape="RoundRectangle 10" Padding="8,2" BackgroundColor="{Binding VarianceType, Converter={StaticResource VarianceToColorConverter}}" Margin="0,0,6,0">
                                             <Label Text="{Binding VarianceType, Converter={StaticResource VarianceToLabelConverter}}" FontSize="10" TextColor="White" FontAttributes="Bold"/>
                                         </Border>
+
+                                        <!-- Delete Line Item Button -->
+                                        <Button Grid.Column="2" Text="🗑️" FontSize="12" WidthRequest="28" HeightRequest="28" Padding="0"
+                                                BackgroundColor="Transparent"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PaymentDetailViewModel}}, Path=DeleteLineItemCommand}"
+                                                CommandParameter="{Binding .}"/>
                                     </Grid>
 
                                     <!-- Amounts Grid -->
@@ -149,7 +155,7 @@
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="models:PaymentHistory">
                             <Border Style="{StaticResource SmallCard}">
-                                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="Auto, *, Auto, Auto" ColumnSpacing="8">
                                     <Label Grid.Column="0" Text="💳" FontSize="20" VerticalOptions="Center"/>
 
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
@@ -161,7 +167,19 @@
                                         <Label Text="{Binding Notes}" FontSize="11" TextColor="{StaticResource TextMuted}"/>
                                     </VerticalStackLayout>
 
-                                    <Label Grid.Column="2" Text="{Binding Amount, StringFormat='₹{0:N0}'}" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource Success}" VerticalOptions="Center"/>
+                                    <Label Grid.Column="2" Text="{Binding Amount, StringFormat='₹{0:N0}'}" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource Success}" VerticalOptions="Center"/>
+
+                                    <!-- Action Buttons: Edit & Delete Transaction -->
+                                    <HorizontalStackLayout Grid.Column="3" Spacing="2" VerticalOptions="Center">
+                                        <Button Text="✏️" FontSize="12" WidthRequest="28" HeightRequest="28" Padding="0"
+                                                BackgroundColor="Transparent"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PaymentDetailViewModel}}, Path=EditHistoryCommand}"
+                                                CommandParameter="{Binding .}"/>
+                                        <Button Text="🗑️" FontSize="12" WidthRequest="28" HeightRequest="28" Padding="0"
+                                                BackgroundColor="Transparent"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PaymentDetailViewModel}}, Path=DeleteHistoryCommand}"
+                                                CommandParameter="{Binding .}"/>
+                                    </HorizontalStackLayout>
                                 </Grid>
                             </Border>
                         </DataTemplate>

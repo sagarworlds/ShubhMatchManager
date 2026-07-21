@@ -46,7 +46,8 @@ public partial class PaymentListViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Error", $"Failed to load payments: {ex.Message}", "OK");
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load payments: {ex.Message}", "OK"));
         }
         finally
         {
