@@ -132,11 +132,13 @@ public partial class ProfileListViewModel : ObservableObject
     {
         if (profile == null) return;
         
-        bool confirm = await Shell.Current.DisplayAlert(
-            Helpers.LocalizationResourceManager.Instance["Common_Confirm"] ?? "Confirm",
-            "Are you sure you want to delete this profile? Associated records like payments will be preserved.",
-            Helpers.LocalizationResourceManager.Instance["Common_Yes"] ?? "Yes",
-            Helpers.LocalizationResourceManager.Instance["Common_No"] ?? "No");
+        bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayAlertAsync(
+                Helpers.LocalizationResourceManager.Instance["Common_Confirm"] ?? "Confirm",
+                "Are you sure you want to delete this profile? Associated records like payments will be preserved.",
+                Helpers.LocalizationResourceManager.Instance["Common_Yes"] ?? "Yes",
+                Helpers.LocalizationResourceManager.Instance["Common_No"] ?? "No")
+        );
 
         if (confirm)
         {

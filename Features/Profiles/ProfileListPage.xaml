@@ -26,13 +26,13 @@
                    
         <HorizontalStackLayout Grid.Row="1" Spacing="10" Padding="15,0,15,10">
             <Border BackgroundColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='All'}" StrokeShape="RoundRectangle 8" Padding="2">
-                <Button Text="{loc:Translate ProfileList_FilterAll}" Command="{Binding FilterByGenderCommand}" CommandParameter="All" BackgroundColor="Transparent" TextColor="White" />
+                <Button Text="{loc:Translate ProfileList_FilterAll}" Command="{Binding FilterByGenderCommand}" CommandParameter="All" BackgroundColor="Transparent" TextColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterTextColorConverter}, ConverterParameter='All'}" />
             </Border>
             <Border BackgroundColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='Male'}" StrokeShape="RoundRectangle 8" Padding="2">
-                <Button Text="{loc:Translate ProfileList_FilterMale}" Command="{Binding FilterByGenderCommand}" CommandParameter="Male" BackgroundColor="Transparent" TextColor="White" />
+                <Button Text="{loc:Translate ProfileList_FilterMale}" Command="{Binding FilterByGenderCommand}" CommandParameter="Male" BackgroundColor="Transparent" TextColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterTextColorConverter}, ConverterParameter='Male'}" />
             </Border>
             <Border BackgroundColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='Female'}" StrokeShape="RoundRectangle 8" Padding="2">
-                <Button Text="{loc:Translate ProfileList_FilterFemale}" Command="{Binding FilterByGenderCommand}" CommandParameter="Female" BackgroundColor="Transparent" TextColor="White" />
+                <Button Text="{loc:Translate ProfileList_FilterFemale}" Command="{Binding FilterByGenderCommand}" CommandParameter="Female" BackgroundColor="Transparent" TextColor="{Binding GenderFilter, Converter={StaticResource ActiveFilterTextColorConverter}, ConverterParameter='Female'}" />
             </Border>
         </HorizontalStackLayout>
         
@@ -54,7 +54,7 @@
                             </Border>
                             <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
                                 <Label Text="{Binding FullName}" FontAttributes="Bold" />
-                                <Label Text="{Binding ProfileId, StringFormat='{0} | Age: '}" TextColor="Gray" FontSize="12" />
+                                <Label Text="{Binding ProfileSubtitle}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" FontSize="12" />
                                 <Label Text="{Binding Occupation}" FontSize="12" />
                             </VerticalStackLayout>
                             
@@ -75,13 +75,14 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
         
-        <AbsoluteLayout Grid.Row="2" HorizontalOptions="Fill" VerticalOptions="Fill">
+        <AbsoluteLayout Grid.Row="2" HorizontalOptions="Fill" VerticalOptions="Fill" InputTransparent="True">
             <Button Text="+" FontSize="28" WidthRequest="60" HeightRequest="60" CornerRadius="30"
                     BackgroundColor="{StaticResource Primary}" TextColor="White"
                     AbsoluteLayout.LayoutFlags="PositionProportional"
                     AbsoluteLayout.LayoutBounds="1, 1, 60, 60"
                     Margin="0,0,20,20"
                     Shadow="{Shadow Brush=Black, Offset='0,4', Opacity=0.3}"
+                    InputTransparent="False"
                     Command="{Binding NavigateToAddProfileCommand}"
                     CommandParameter="Male" />
         </AbsoluteLayout>

@@ -14,11 +14,13 @@ public partial class GlobalActions : ObservableObject
     [RelayCommand]
     private async Task ShowThemeOptionsAsync()
     {
-        var action = await Shell.Current.DisplayActionSheetAsync(
-            LocalizationResourceManager.Instance["Settings_ThemeAppearance"] ?? "Theme", 
-            LocalizationResourceManager.Instance["Common_Cancel"] ?? "Cancel", 
-            null, 
-            "System", "Light", "Dark");
+        var action = await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayActionSheetAsync(
+                LocalizationResourceManager.Instance["Settings_ThemeAppearance"] ?? "Theme", 
+                LocalizationResourceManager.Instance["Common_Cancel"] ?? "Cancel", 
+                null, 
+                "System", "Light", "Dark")
+        );
 
         if (Enum.TryParse<ThemePreference>(action, out var theme))
         {
@@ -49,11 +51,13 @@ public partial class GlobalActions : ObservableObject
         var hi = "हिन्दी (Hindi)";
         var en = "English";
 
-        var action = await Shell.Current.DisplayActionSheetAsync(
-            LocalizationResourceManager.Instance["Settings_PreferredLanguage"] ?? "Language", 
-            LocalizationResourceManager.Instance["Common_Cancel"] ?? "Cancel", 
-            null, 
-            mr, hi, en);
+        var action = await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayActionSheetAsync(
+                LocalizationResourceManager.Instance["Settings_PreferredLanguage"] ?? "Language", 
+                LocalizationResourceManager.Instance["Common_Cancel"] ?? "Cancel", 
+                null, 
+                mr, hi, en)
+        );
 
         var langCode = action == mr ? "mr" : action == hi ? "hi" : action == en ? "en" : null;
         

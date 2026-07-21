@@ -27,6 +27,7 @@ public partial class ProfileDetailViewModel : ObservableObject
     public ObservableCollection<MatchRecord> GroomMatches { get; } = new();
     public ObservableCollection<MatchRecord> BrideMatches { get; } = new();
     public ObservableCollection<Payment> ProfilePayments { get; } = new();
+    public ObservableCollection<PhotoItem> GalleryPhotos { get; } = new();
 
     public ProfileDetailViewModel(
         IProfileService profileService,
@@ -69,6 +70,17 @@ public partial class ProfileDetailViewModel : ObservableObject
                 {
                     if (m.GroomProfileId == pid) GroomMatches.Add(m);
                     else BrideMatches.Add(m);
+                }
+
+                GalleryPhotos.Clear();
+                var allPhotos = CurrentProfile.AllPhotos;
+                foreach (var path in allPhotos)
+                {
+                    GalleryPhotos.Add(new PhotoItem
+                    {
+                        FilePath = path,
+                        IsDefault = string.Equals(path, CurrentProfile.PhotoPath, StringComparison.OrdinalIgnoreCase)
+                    });
                 }
             }
         }

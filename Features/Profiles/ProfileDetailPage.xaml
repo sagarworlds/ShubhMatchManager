@@ -1,7 +1,8 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Profiles"
              x:Class="ShubhMatchManager.Features.Profiles.ProfileDetailPage"
              Title="{loc:Translate ProfileDetail_Title}">
     <ContentPage.ToolbarItems>
@@ -40,8 +41,28 @@
         <ScrollView Grid.Row="3" Margin="15">
             <VerticalStackLayout>
                 <Grid IsVisible="{Binding ActiveTabIndex, Converter={StaticResource IndexToBoolConverter}, ConverterParameter=0}">
-                    <VerticalStackLayout Spacing="10">
+                    <VerticalStackLayout Spacing="12">
                         <Label Text="{loc:Translate ProfileDetail_PersonalInfo}" FontAttributes="Bold" FontSize="16"/>
+                        
+                        <!-- Candidate Photos Gallery Carousel -->
+                        <Label Text="Candidate Photos" Style="{StaticResource FormLabel}"/>
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding GalleryPhotos}" Spacing="10">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PhotoItem">
+                                        <Border WidthRequest="100" HeightRequest="100" StrokeShape="RoundRectangle 12" Padding="0">
+                                            <Grid>
+                                                <Image Source="{Binding FilePath}" Aspect="AspectFill" />
+                                                <Border BackgroundColor="#AA000000" Padding="4,2" HorizontalOptions="Start" VerticalOptions="Start" IsVisible="{Binding IsDefault}">
+                                                    <Label Text="⭐ Primary" TextColor="White" FontSize="9"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </HorizontalStackLayout>
+                        </ScrollView>
+
                         <Label Text="{Binding CurrentProfile.Religion, StringFormat='Religion: {0}'}"/>
                         <Label Text="{Binding CurrentProfile.Caste, StringFormat='Caste: {0}'}"/>
                     </VerticalStackLayout>

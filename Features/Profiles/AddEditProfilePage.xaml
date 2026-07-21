@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             xmlns:vm="clr-namespace:ShubhMatchManager.Features.Profiles"
              x:Class="ShubhMatchManager.Features.Profiles.AddEditProfilePage"
              Title="{Binding PageTitle}">
     <ContentPage.ToolbarItems>
@@ -13,12 +14,63 @@
         <ScrollView>
             <VerticalStackLayout Padding="16" Spacing="0">
             
-                <Border WidthRequest="80" HeightRequest="80" StrokeShape="RoundRectangle 40" 
-                        HorizontalOptions="Center" Margin="0,0,0,16">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding PickPhotoCommand}"/>
-                    </Border.GestureRecognizers>
-                    <Image Source="{Binding PhotoPath, TargetNullValue='📷'}" Aspect="AspectFill" />
+                <!-- Multi-Photo Gallery Section -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="PROFILE PHOTOS" Style="{StaticResource SectionHeader}" Margin="0"/>
+                        
+                        <Grid ColumnDefinitions="Auto, *" ColumnSpacing="16" VerticalOptions="Center">
+                            <!-- Primary / Default Photo Preview -->
+                            <Grid Grid.Column="0">
+                                <Border WidthRequest="90" HeightRequest="90" StrokeShape="RoundRectangle 45" Stroke="{StaticResource Primary}" StrokeThickness="2">
+                                    <Image Source="{Binding PhotoPath, TargetNullValue='👤'}" Aspect="AspectFill" />
+                                </Border>
+                                <Border BackgroundColor="{StaticResource Accent}" StrokeShape="RoundRectangle 10" Padding="6,2" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,-6">
+                                    <Label Text="⭐ Primary" TextColor="White" FontSize="10" FontAttributes="Bold"/>
+                                </Border>
+                            </Grid>
+                            
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="8">
+                                <Label Text="Upload photos of candidate. Tap any photo below to set as Primary." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
+                                <Button Text="📷 Add / Upload Photos" 
+                                        Command="{Binding PickPhotosCommand}" 
+                                        Style="{StaticResource SecondaryButton}" 
+                                        HeightRequest="40" FontSize="13" HorizontalOptions="Start"/>
+                            </VerticalStackLayout>
+                        </Grid>
+                        
+                        <!-- Uploaded Photo Gallery List -->
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="0,8,0,0">
+                            <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Photos}" Spacing="10">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PhotoItem">
+                                        <Border WidthRequest="70" HeightRequest="70" StrokeShape="RoundRectangle 10"
+                                                Stroke="{Binding IsDefault, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert, TargetNullValue='Gray'}" 
+                                                StrokeThickness="2" Padding="0">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AddEditProfileViewModel}}, Path=SetDefaultPhotoCommand}" CommandParameter="{Binding .}"/>
+                                            </Border.GestureRecognizers>
+                                            <Grid>
+                                                <Image Source="{Binding FilePath}" Aspect="AspectFill"/>
+                                                
+                                                <!-- Primary Star Indicator -->
+                                                <Border BackgroundColor="#CC000000" Padding="4,2" HorizontalOptions="Start" VerticalOptions="Start" IsVisible="{Binding IsDefault}">
+                                                    <Label Text="⭐" FontSize="10"/>
+                                                </Border>
+                                                
+                                                <!-- Delete Thumbnail Button -->
+                                                <Button Text="❌" FontSize="10" WidthRequest="22" HeightRequest="22" Padding="0"
+                                                        BackgroundColor="#99000000" TextColor="White"
+                                                        HorizontalOptions="End" VerticalOptions="Start" Margin="2"
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AddEditProfileViewModel}}, Path=RemovePhotoCommand}"
+                                                        CommandParameter="{Binding .}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </HorizontalStackLayout>
+                        </ScrollView>
+                    </VerticalStackLayout>
                 </Border>
                 
                 <Label Text="{loc:Translate AddEditProfile_BasicInfo}" Style="{StaticResource SectionHeader}"/>

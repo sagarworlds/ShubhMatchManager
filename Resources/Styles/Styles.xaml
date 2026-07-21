@@ -11,6 +11,21 @@
     </Style>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  Implicit Defaults (Theme-Aware: Black in Light Mode, White in Dark)  -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <Style TargetType="Label" ApplyToDerivedTypes="True">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+    </Style>
+
+    <Style TargetType="RadioButton" ApplyToDerivedTypes="True">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+    </Style>
+
+    <Style TargetType="CheckBox" ApplyToDerivedTypes="True">
+        <Setter Property="Color" Value="{StaticResource Primary}" />
+    </Style>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
     <!--  Labels                                                             -->
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <Style x:Key="PageTitle" TargetType="Label">

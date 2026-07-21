@@ -128,6 +128,8 @@ public partial class AddEditProfileViewModel : ObservableObject
 
         [ObservableProperty] private bool isSaving;
 
+    public ObservableCollection<PhotoItem> Photos { get; } = new();
+
     public List<string> Religions => Constants.CommonReligions.ToList();
     public List<string> States => Constants.IndianStates.ToList();
     public List<string> EducationLevels => Constants.CommonEducationLevels.ToList();
@@ -168,6 +170,22 @@ public partial class AddEditProfileViewModel : ObservableObject
             IsActive = profile.IsActive;
             IsFavorite = profile.IsFavorite;
             PhotoPath = profile.PhotoPath;
+
+            Photos.Clear();
+            var all = profile.AllPhotos;
+            foreach (var path in all)
+            {
+                Photos.Add(new PhotoItem
+                {
+                    FilePath = path,
+                    IsDefault = string.Equals(path, profile.PhotoPath, StringComparison.OrdinalIgnoreCase)
+                });
+            }
+            if (Photos.Count > 0 && !Photos.Any(p => p.IsDefault))
+            {
+                Photos[0].IsDefault = true;
+                PhotoPath = Photos[0].FilePath;
+            }
         }
     }
 
@@ -228,7 +246,10 @@ public partial class AddEditProfileViewModel : ObservableObject
             profile.Notes = Notes!;
             profile.IsActive = IsActive;
             profile.IsFavorite = IsFavorite;
-            profile.PhotoPath = PhotoPath!;
+            
+            var defaultPhoto = Photos.FirstOrDefault(p => p.IsDefault)?.FilePath ?? Photos.FirstOrDefault()?.FilePath ?? PhotoPath ?? "";
+            profile.PhotoPath = defaultPhoto;
+            profile.PhotoGalleryJson = System.Text.Json.JsonSerializer.Serialize(Photos.Select(p => p.FilePath).ToList());
 
             if (IsEditMode)
             {
@@ -261,13 +282,62 @@ public partial class AddEditProfileViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task PickPhotoAsync()
+    private async Task PickPhotosAsync()
     {
         var results = await MediaPicker.PickPhotosAsync();
-        var result = results?.FirstOrDefault();
-        if (result != null)
+        if (results != null)
         {
-            PhotoPath = result.FullPath;
+            foreach (var file in results)
+            {
+                if (!string.IsNullOrWhiteSpace(file?.FullPath))
+                {
+                    if (!Photos.Any(p => p.FilePath == file.FullPath))
+                    {
+                        bool isFirst = Photos.Count == 0;
+                        var item = new PhotoItem { FilePath = file.FullPath, IsDefault = isFirst };
+                        Photos.Add(item);
+                        if (isFirst)
+                        {
+                            PhotoPath = file.FullPath;
+                        }
+                    }
+                }
+            }
         }
     }
+
+    [RelayCommand]
+    private void SetDefaultPhoto(PhotoItem item)
+    {
+        if (item == null) return;
+        foreach (var p in Photos)
+        {
+            p.IsDefault = (p == item);
+        }
+        PhotoPath = item.FilePath;
+    }
+
+    [RelayCommand]
+    private void RemovePhoto(PhotoItem item)
+    {
+        if (item == null) return;
+        bool wasDefault = item.IsDefault;
+        Photos.Remove(item);
+
+        if (wasDefault && Photos.Count > 0)
+        {
+            Photos[0].IsDefault = true;
+            PhotoPath = Photos[0].FilePath;
+        }
+        else if (Photos.Count == 0)
+        {
+            PhotoPath = "";
+        }
+    }
+}
+
+public partial class PhotoItem : ObservableObject
+{
+    [ObservableProperty] private string filePath = "";
+    [ObservableProperty] private bool isDefault;
 }

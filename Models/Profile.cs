@@ -77,6 +77,9 @@ public class Profile
     [MaxLength(500)]
     public string? PhotoPath { get; set; }
 
+    [MaxLength(4000)]
+    public string? PhotoGalleryJson { get; set; }
+
     [MaxLength(500)]
     public string? HoroscopePath { get; set; }
 
@@ -110,4 +113,34 @@ public class Profile
 
     [NotMapped]
     public string AgeDisplay => $"{Age} yrs";
+
+    [NotMapped]
+    public string ProfileSubtitle => $"{ProfileId} | Age: {Age} yrs | {City}";
+
+    [NotMapped]
+    public List<string> AllPhotos
+    {
+        get
+        {
+            var list = new List<string>();
+            if (!string.IsNullOrWhiteSpace(PhotoPath)) list.Add(PhotoPath);
+            if (!string.IsNullOrWhiteSpace(PhotoGalleryJson))
+            {
+                try
+                {
+                    var extras = System.Text.Json.JsonSerializer.Deserialize<List<string>>(PhotoGalleryJson);
+                    if (extras != null)
+                    {
+                        foreach (var p in extras)
+                        {
+                            if (!string.IsNullOrWhiteSpace(p) && !list.Contains(p))
+                                list.Add(p);
+                        }
+                    }
+                }
+                catch { }
+            }
+            return list;
+        }
+    }
 }

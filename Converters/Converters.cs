@@ -194,7 +194,26 @@ public class ActiveFilterConverter : IValueConverter
 
         return isActive
             ? Application.Current!.Resources["Primary"]
-            : Colors.Transparent;
+            : Application.Current!.Resources["SurfaceVariant"];
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
+}
+
+// ── Active Filter Text Color Converter ──────────────────────────────────────
+public class ActiveFilterTextColorConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        string currentFilter = value?.ToString() ?? "All";
+        string targetFilter = parameter?.ToString() ?? "All";
+
+        bool isActive = string.Equals(currentFilter, targetFilter, StringComparison.OrdinalIgnoreCase);
+
+        if (isActive)
+            return Colors.White;
+
+        return Application.Current!.Resources["TextSecondary"];
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;

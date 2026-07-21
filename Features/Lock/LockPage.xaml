@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:ShubhMatchManager.Features.Lock"
@@ -19,9 +19,8 @@
 
     <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="15">
         
-        <Label Text="💍" FontSize="48" HorizontalOptions="Center" />
-        <Label Text="{loc:Translate Lock_ShubhMatch}" TextColor="White" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" />
-        <Label Text="{loc:Translate Lock_MatchManager}" TextColor="White" FontSize="14" HorizontalOptions="Center" />
+        <Label Text="💍" FontSize="56" HorizontalOptions="Center" />
+        <Label Text="Shubh Match Manager" TextColor="White" FontSize="30" FontAttributes="Bold" HorizontalOptions="Center" HorizontalTextAlignment="Center" />
         
         <BoxView HeightRequest="40" Color="Transparent" />
         
