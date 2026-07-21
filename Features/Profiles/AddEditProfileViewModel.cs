@@ -6,6 +6,8 @@ using ShubhMatchManager.Services;
 namespace ShubhMatchManager.Features.Profiles;
 
 [QueryProperty(nameof(EditProfileId), "ProfileId")]
+[QueryProperty(nameof(EditProfileId), "EditProfileId")]
+[QueryProperty(nameof(GenderStr), "Gender")]
 public partial class AddEditProfileViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;
@@ -40,9 +42,12 @@ public partial class AddEditProfileViewModel : ObservableObject
         {
             if (e.PropertyName == nameof(EditProfileId) && !string.IsNullOrEmpty(EditProfileId))
                 await LoadProfileAsync(EditProfileId);
+            if (e.PropertyName == nameof(GenderStr) && !string.IsNullOrEmpty(GenderStr))
+                SelectedGenderIndex = GenderStr.Equals("Female", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
         };
     }
 
+        [ObservableProperty] private string genderStr = "";
         [ObservableProperty] private string editProfileId;
 
         [ObservableProperty] private string fullName;
@@ -50,6 +55,30 @@ public partial class AddEditProfileViewModel : ObservableObject
         [ObservableProperty] private DateTime dateOfBirth;
 
         [ObservableProperty] private int selectedGenderIndex;
+
+        partial void OnSelectedGenderIndexChanged(int value)
+        {
+            OnPropertyChanged(nameof(IsMale));
+            OnPropertyChanged(nameof(IsFemale));
+        }
+
+        public bool IsMale
+        {
+            get => SelectedGenderIndex == 0;
+            set
+            {
+                if (value && SelectedGenderIndex != 0) SelectedGenderIndex = 0;
+            }
+        }
+
+        public bool IsFemale
+        {
+            get => SelectedGenderIndex == 1;
+            set
+            {
+                if (value && SelectedGenderIndex != 1) SelectedGenderIndex = 1;
+            }
+        }
 
         [ObservableProperty] private int? heightCm;
 

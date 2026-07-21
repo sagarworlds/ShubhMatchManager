@@ -41,12 +41,18 @@ public partial class App : Application
             // Try querying the Profiles table to ensure the schema is fully applied.
             // If the DB was created in a previous run with a partial schema, this throws.
             _ = _db.Profiles.FirstOrDefault();
+            
+            // Seed dummy data if needed
+            Data.DbSeeder.SeedDummyData(_db);
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
             // Schema mismatch detected (e.g. missing tables). Rebuild for development.
             _db.Database.EnsureDeleted();
             _db.Database.EnsureCreated();
+            
+            // Seed dummy data
+            Data.DbSeeder.SeedDummyData(_db);
         }
         catch
         {

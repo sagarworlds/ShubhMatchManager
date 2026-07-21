@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ShubhMatchManager.Models;
 using ShubhMatchManager.Services;
@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace ShubhMatchManager.Features.Profiles;
 
 [QueryProperty(nameof(ProfileId), "ProfileId")]
+[QueryProperty(nameof(ProfileId), "id")]
 public partial class ProfileDetailViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;

@@ -90,6 +90,7 @@ public class Profile
     // ── Flags ─────────────────────────────────────────────────────────────
     public bool IsActive { get; set; } = true;
     public bool IsFavorite { get; set; } = false;
+    public bool IsDeleted { get; set; } = false;
 
     // ── Audit ─────────────────────────────────────────────────────────────
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

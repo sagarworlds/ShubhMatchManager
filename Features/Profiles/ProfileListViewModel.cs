@@ -28,6 +28,16 @@ public partial class ProfileListViewModel : ObservableObject
     [ObservableProperty] private string searchText;
     [ObservableProperty] private string genderFilter;
     [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private Profile? selectedProfile;
+
+    partial void OnSelectedProfileChanged(Profile? value)
+    {
+        if (value != null)
+        {
+            _ = NavigateToDetailAsync(value);
+            SelectedProfile = null;
+        }
+    }
 
     public ProfileListViewModel(IProfileService profileService)
     {
@@ -58,13 +68,22 @@ public partial class ProfileListViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void FilterByGender(string gender)
+    {
+        if (!string.IsNullOrWhiteSpace(gender))
+        {
+            GenderFilter = gender;
+        }
+    }
+
+    [RelayCommand]
     private void ApplyFilter()
     {
         var filtered = AllProfiles.AsEnumerable();
 
-        if (GenderFilter != "All")
+        if (!string.Equals(GenderFilter, "All", StringComparison.OrdinalIgnoreCase))
         {
-            var gender = GenderFilter == "Male" ? Gender.Male : Gender.Female;
+            var gender = string.Equals(GenderFilter, "Male", StringComparison.OrdinalIgnoreCase) ? Gender.Male : Gender.Female;
             filtered = filtered.Where(p => p.Gender == gender);
         }
 
@@ -83,13 +102,13 @@ public partial class ProfileListViewModel : ObservableObject
     private async Task NavigateToDetailAsync(Profile profile)
     {
         if (profile == null) return;
-        await Shell.Current.GoToAsync($"ProfileDetailPage?ProfileId={profile.Id}");
+        await Shell.Current.GoToAsync($"profile-detail?ProfileId={profile.Id}");
     }
 
     [RelayCommand]
     private async Task NavigateToAddProfileAsync(string gender)
     {
-        await Shell.Current.GoToAsync($"AddEditProfilePage?Gender={gender}");
+        await Shell.Current.GoToAsync($"add-edit-profile?Gender={gender}");
     }
 
     [RelayCommand]
@@ -106,5 +125,24 @@ public partial class ProfileListViewModel : ObservableObject
         if (profile == null) return;
         await _profileService.ToggleActiveAsync(profile.Id);
         profile.IsActive = !profile.IsActive;
+    }
+
+    [RelayCommand]
+    private async Task SoftDeleteAsync(Profile profile)
+    {
+        if (profile == null) return;
+        
+        bool confirm = await Shell.Current.DisplayAlert(
+            Helpers.LocalizationResourceManager.Instance["Common_Confirm"] ?? "Confirm",
+            "Are you sure you want to delete this profile? Associated records like payments will be preserved.",
+            Helpers.LocalizationResourceManager.Instance["Common_Yes"] ?? "Yes",
+            Helpers.LocalizationResourceManager.Instance["Common_No"] ?? "No");
+
+        if (confirm)
+        {
+            await _profileService.SoftDeleteAsync(profile.Id);
+            AllProfiles.Remove(profile);
+            ApplyFilter();
+        }
     }
 }

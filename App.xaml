@@ -23,6 +23,7 @@
             <conv:ScoreToColorConverter x:Key="ScoreToColorConverter" />
             <conv:NullToPlaceholderConverter x:Key="NullToPlaceholderConverter" />
             <conv:GenderToIconConverter x:Key="GenderToIconConverter" />
+            <conv:ActiveFilterConverter x:Key="ActiveFilterConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

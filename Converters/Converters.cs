@@ -181,3 +181,21 @@ public class GenderToIconConverter : IValueConverter
     }
     public object? ConvertBack(object? value, Type t, object? p, CultureInfo c) => null;
 }
+
+// ── Active Filter Background Converter ──────────────────────────────────────
+public class ActiveFilterConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        string currentFilter = value?.ToString() ?? "All";
+        string targetFilter = parameter?.ToString() ?? "All";
+
+        bool isActive = string.Equals(currentFilter, targetFilter, StringComparison.OrdinalIgnoreCase);
+
+        return isActive
+            ? Application.Current!.Resources["Primary"]
+            : Colors.Transparent;
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
+}

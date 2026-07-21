@@ -33,6 +33,7 @@ public interface IProfileService
     Task<Profile> CreateAsync(Profile profile, string? photoSourcePath = null);
     Task<Profile> UpdateAsync(Profile profile, string? photoSourcePath = null);
     Task DeleteAsync(int id);
+    Task SoftDeleteAsync(int id);
     Task ToggleFavoriteAsync(int id);
     Task ToggleActiveAsync(int id);
     Task<List<Profile>> GetRecentAsync(int count = 5);
@@ -52,7 +53,7 @@ public class ProfileService : IProfileService
 
     public Task<List<Profile>> GetAllAsync(Gender? gender = null, bool activeOnly = true)
     {
-        var query = _db.Profiles.AsQueryable();
+        var query = _db.Profiles.Where(p => !p.IsDeleted);
         if (gender.HasValue) query = query.Where(p => p.Gender == gender);
         if (activeOnly) query = query.Where(p => p.IsActive);
         return query.OrderByDescending(p => p.CreatedAt).ToListAsync();
@@ -71,7 +72,7 @@ public class ProfileService : IProfileService
     public Task<List<Profile>> SearchAsync(ProfileSearchFilters f)
     {
         var today = DateTime.Today;
-        var query = _db.Profiles.AsQueryable();
+        var query = _db.Profiles.Where(p => !p.IsDeleted);
 
         if (f.Gender.HasValue) query = query.Where(p => p.Gender == f.Gender);
         if (f.IsActive.HasValue) query = query.Where(p => p.IsActive == f.IsActive);
@@ -170,6 +171,15 @@ public class ProfileService : IProfileService
         await _db.SaveChangesAsync();
     }
 
+    public async Task SoftDeleteAsync(int id)
+    {
+        var profile = await _db.Profiles.FindAsync(id);
+        if (profile is null) return;
+        profile.IsDeleted = true;
+        profile.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task ToggleFavoriteAsync(int id)
     {
         var profile = await _db.Profiles.FindAsync(id);
@@ -190,14 +200,14 @@ public class ProfileService : IProfileService
 
     public Task<List<Profile>> GetRecentAsync(int count = 5) =>
         _db.Profiles
-           .Where(p => p.IsActive)
+           .Where(p => !p.IsDeleted && p.IsActive)
            .OrderByDescending(p => p.CreatedAt)
            .Take(count)
            .ToListAsync();
 
     public Task<int> GetCountAsync(Gender? gender = null, bool activeOnly = true)
     {
-        var query = _db.Profiles.AsQueryable();
+        var query = _db.Profiles.Where(p => !p.IsDeleted);
         if (gender.HasValue) query = query.Where(p => p.Gender == gender);
         if (activeOnly) query = query.Where(p => p.IsActive);
         return query.CountAsync();
