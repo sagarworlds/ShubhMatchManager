@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using ShubhMatchManager.Data;
 using ShubhMatchManager.Services;
 
@@ -9,6 +10,7 @@ public partial class App : Application
     private readonly ICloudBackupService _cloudBackup;
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IServiceProvider _serviceProvider;
+    private bool _dbInitialized;
 
     public App(ISecurityService security, ICloudBackupService cloudBackup, IDbContextFactory<AppDbContext> factory, IServiceProvider serviceProvider, ILocalizationService localizationService)
     {
@@ -33,38 +35,47 @@ public partial class App : Application
         return new Window(rootPage);
     }
 
+    /// <summary>
+    /// Ensures the SQLite schema exists. Runs once per process (not on every resume) so a
+    /// transient SqliteException during a resume can never trigger schema recreation.
+    /// </summary>
     private void EnsureDatabaseInitialized()
     {
+        if (_dbInitialized) return;
+
         using var db = _factory.CreateDbContext();
+        var logger = _serviceProvider.GetService<ILogger<App>>();
         try
         {
             db.Database.EnsureCreated();
-            // Try querying the Profiles table to ensure the schema is fully applied.
-            // If the DB was created in a previous run with a partial schema, this throws.
+            // Touch the Profiles table to verify the schema is fully applied.
             _ = db.Profiles.FirstOrDefault();
-            
-            // Seed dummy data if needed
+
+#if DEBUG
+            // Fake profiles are for development only; never seed a real/restored DB.
             Data.DbSeeder.SeedDummyData(db);
+#endif
+            _dbInitialized = true;
         }
-        catch (Microsoft.Data.Sqlite.SqliteException)
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
-            // Schema mismatch detected (e.g. missing tables). Rebuild for development.
+            // SQLITE_BUSY, I/O errors or an older restored schema are NOT proof the data is
+            // disposable, so release builds only log and keep the user's data untouched.
+            logger?.LogError(ex, "Database initialization failed (SQLite error {Code}).", ex.SqliteErrorCode);
+#if DEBUG
+            // Development convenience only: rebuild the schema (there are no EF migrations yet).
+            logger?.LogWarning("DEBUG build: deleting and recreating the database.");
             db.Database.EnsureDeleted();
             db.Database.EnsureCreated();
-            
-            // Seed dummy data
             Data.DbSeeder.SeedDummyData(db);
-        }
-        catch
-        {
-            // Ignore if DB is already created
+            _dbInitialized = true;
+#endif
         }
     }
 
     protected override async void OnStart()
     {
         base.OnStart();
-        EnsureDatabaseInitialized();
         await ApplyThemeAsync();
 
         bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
@@ -81,7 +92,6 @@ public partial class App : Application
     protected override async void OnResume()
     {
         base.OnResume();
-        EnsureDatabaseInitialized();
 
         // Re-lock the app when resumed if PIN is enabled
         await using var db = _factory.CreateDbContext();
