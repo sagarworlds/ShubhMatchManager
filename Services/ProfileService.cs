@@ -146,6 +146,11 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
                 await db.SaveChangesAsync();
             }
         }
+        else if (await PersistPhotosAsync(profile))
+        {
+            // ProfileId is only known after the first save, so photos are copied afterwards.
+            await db.SaveChangesAsync();
+        }
 
         return profile;
     }
@@ -159,6 +164,10 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
         {
             var savedPath = await _fileStorage.SavePhotoAsync(photoSourcePath, profile.ProfileId);
             if (savedPath != null) profile.PhotoPath = savedPath;
+        }
+        else
+        {
+            await PersistPhotosAsync(profile);
         }
 
         // Load a tracked instance and copy only the Profile's own scalar values onto it.
@@ -177,6 +186,38 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
 
         await db.SaveChangesAsync();
         return existing;
+    }
+
+    /// <summary>
+    /// Copies every photo of the profile (default photo + gallery) that lives outside the
+    /// app's storage into the profile's photos folder, rewrites PhotoPath/PhotoGalleryJson to
+    /// the app-owned paths and deletes stored photos that were removed from the gallery.
+    /// Picker paths are temp/cache locations the OS may delete, so they must not be persisted.
+    /// A photo that fails to copy keeps its original path (logged by the storage service)
+    /// rather than being dropped. Returns true if the profile's photo fields changed.
+    /// </summary>
+    private async Task<bool> PersistPhotosAsync(Profile profile)
+    {
+        var originals = profile.AllPhotos;
+        if (originals.Count == 0 && string.IsNullOrWhiteSpace(profile.PhotoGalleryJson)) return false;
+
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var path in originals)
+        {
+            // A path that no longer exists (e.g. a stale picker path) cannot be imported.
+            var stored = File.Exists(path) ? await _fileStorage.ImportPhotoAsync(path, profile.ProfileId) : null;
+            map[path] = stored ?? path;
+        }
+
+        var newPhotoPath = profile.PhotoPath is { Length: > 0 } pp && map.TryGetValue(pp, out var m) ? m : profile.PhotoPath;
+        var newGallery = System.Text.Json.JsonSerializer.Serialize(originals.Select(p => map[p]).ToList());
+        var changed = newPhotoPath != profile.PhotoPath || newGallery != profile.PhotoGalleryJson;
+
+        profile.PhotoPath = newPhotoPath;
+        profile.PhotoGalleryJson = newGallery;
+
+        await _fileStorage.DeleteUnreferencedPhotosAsync(profile.ProfileId, map.Values);
+        return changed;
     }
 
     public async Task DeleteAsync(int id)
