@@ -13,6 +13,9 @@ public partial class AddEditProfileViewModel : ObservableObject
     private readonly IProfileService _profileService;
     private readonly IMatchService _matchService;
 
+    private static readonly System.Text.RegularExpressions.Regex MobileNumberRegex = new(@"^[6-9][0-9]{9}$");
+    private static readonly DateTime MinDateOfBirth = new(1900, 1, 1);
+
     public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService)
     {
         EditProfileId = "";
@@ -197,14 +200,22 @@ public partial class AddEditProfileViewModel : ObservableObject
             await Shell.Current.DisplayAlertAsync("Validation", "Full Name is required.", "OK");
             return;
         }
-        if (string.IsNullOrWhiteSpace(MobileNumber) || MobileNumber.Length != 10)
+        // Indian mobile numbers: exactly 10 digits starting with 6-9 (rejects letters/spaces).
+        var mobile = MobileNumber?.Trim() ?? "";
+        if (!MobileNumberRegex.IsMatch(mobile))
         {
-            await Shell.Current.DisplayAlertAsync("Validation", "Valid 10-digit Mobile Number is required.", "OK");
+            await Shell.Current.DisplayAlertAsync("Validation", "Valid 10-digit Mobile Number (starting with 6-9) is required.", "OK");
             return;
         }
         if (DateOfBirth > DateTime.Now)
         {
             await Shell.Current.DisplayAlertAsync("Validation", "Date of Birth cannot be in the future.", "OK");
+            return;
+        }
+        // Without a lower bound a year-0001 date produces an absurd Age and breaks age filters.
+        if (DateOfBirth < MinDateOfBirth)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation", $"Date of Birth cannot be before {MinDateOfBirth:yyyy}.", "OK");
             return;
         }
 
@@ -215,35 +226,59 @@ public partial class AddEditProfileViewModel : ObservableObject
             Profile profile;
             if (IsEditMode && int.TryParse(EditProfileId, out int editId))
             {
-                profile = (await _profileService.GetByIdAsync(editId))!;
+                var existing = await _profileService.GetByIdAsync(editId);
+                if (existing is null)
+                {
+                    // Deleted (e.g. from another screen) while the edit form was open.
+                    await Shell.Current.DisplayAlertAsync("Error", "This profile no longer exists.", "OK");
+                    await Shell.Current.GoToAsync("..");
+                    return;
+                }
+                profile = existing;
+
+                // Roles/ProfileId (SM-M-/SM-F-) are derived from gender; changing it once matches
+                // exist would leave those records inconsistent.
+                if (profile.Gender != (Gender)SelectedGenderIndex)
+                {
+                    var matches = await _matchService.GetByProfileIdAsync(editId);
+                    if (matches.Count > 0)
+                    {
+                        SelectedGenderIndex = (int)profile.Gender;
+                        await Shell.Current.DisplayAlertAsync("Validation",
+                            "Gender cannot be changed because this profile already has matches.", "OK");
+                        return;
+                    }
+                }
             }
             else
             {
                 profile = new Profile();
             }
 
-            profile.FullName = FullName!;
+            profile.FullName = FullName.Trim();
             profile.DateOfBirth = DateOfBirth;
             profile.Gender = (Gender)SelectedGenderIndex;
-            profile.HeightCm = HeightCm ?? 0;
-            profile.WeightKg = WeightKg ?? 0;
+            // Not provided stays null (shown as "-"/"Undisclosed"); 0 would be treated as a real
+            // value by salary filters and search.
+            profile.HeightCm = HeightCm;
+            profile.WeightKg = WeightKg;
             if (Enum.TryParse<MaritalStatus>(SelectedMaritalStatus, out var mStatus))
                 profile.MaritalStatus = mStatus;
-            profile.Religion = Religion!;
-            profile.Caste = Caste!;
-            profile.SubCaste = SubCaste!;
-            profile.MotherTongue = MotherTongue!;
-            profile.Education = Education!;
-            profile.Occupation = Occupation!;
-            profile.AnnualSalary = AnnualSalary ?? 0;
-            profile.BusinessDetails = BusinessDetails!;
-            profile.City = City!;
-            profile.State = State!;
-            profile.Address = Address!;
-            profile.MobileNumber = MobileNumber!;
-            profile.ParentContact = ParentContact!;
-            profile.Expectations = Expectations!;
-            profile.Notes = Notes!;
+            profile.Religion = Trim(Religion);
+            profile.Caste = Trim(Caste);
+            profile.SubCaste = Trim(SubCaste);
+            profile.MotherTongue = Trim(MotherTongue);
+            profile.Education = Trim(Education);
+            profile.Occupation = Trim(Occupation);
+            profile.AnnualSalary = AnnualSalary;
+            profile.BusinessDetails = Trim(BusinessDetails);
+            profile.City = Trim(City);
+            profile.State = Trim(State);
+            profile.Address = Trim(Address);
+            profile.MobileNumber = mobile;
+            profile.ParentContact = Trim(ParentContact);
+            profile.Expectations = Trim(Expectations);
+            profile.Notes = Trim(Notes);
             profile.IsActive = IsActive;
             profile.IsFavorite = IsFavorite;
             
@@ -260,14 +295,26 @@ public partial class AddEditProfileViewModel : ObservableObject
                 await _profileService.CreateAsync(profile);
             }
 
-            await _matchService.RunAutoMatchForProfileAsync(profile.Id);
+            // The profile is already saved at this point; a matching failure must not make the
+            // save look failed. Inactive profiles are not matched.
+            if (profile.IsActive)
+            {
+                try
+                {
+                    await _matchService.RunAutoMatchForProfileAsync(profile.Id);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Auto-match failed for profile {profile.Id}: {ex}");
+                }
+            }
 
             await Shell.Current.DisplayAlertAsync("Success", "Profile saved successfully.", "OK");
             await Shell.Current.GoToAsync("..");
         }
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
-            // Surface the failure instead of letting it escape the async command unhandled.
+            // e.g. unique ProfileId race or a locked database: report instead of crashing the command.
             System.Diagnostics.Debug.WriteLine($"SaveAsync failed for profile '{EditProfileId}': {ex}");
             await Shell.Current.DisplayAlertAsync("Error", $"Could not save the profile: {ex.Message}", "OK");
         }
@@ -276,6 +323,8 @@ public partial class AddEditProfileViewModel : ObservableObject
             IsSaving = false;
         }
     }
+
+    private static string Trim(string? value) => value?.Trim() ?? string.Empty;
 
     [RelayCommand]
     private async Task CancelAsync()
