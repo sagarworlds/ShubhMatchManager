@@ -154,33 +154,47 @@ public partial class AddPaymentViewModel : ObservableObject
             side = PaymentSide.Groom;
         }
 
+        // Validate up front so the broker gets a clear message (the service enforces the same rules).
+        if (ChargedAmount < 0)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation Error", "Charged amount cannot be negative.", "OK");
+            return;
+        }
+        if (Quantity < 1)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation Error", "Quantity must be at least 1.", "OK");
+            return;
+        }
+        if (PaidAmount < 0)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation Error", "Paid amount cannot be negative.", "OK");
+            return;
+        }
+        if (PaidAmount > ChargedAmount * Quantity)
+        {
+            await Shell.Current.DisplayAlertAsync("Validation Error", "Paid amount cannot exceed the total charged.", "OK");
+            return;
+        }
+
         IsSaving = true;
 
         try
         {
             var payment = await _paymentService.GetOrCreatePaymentAsync(profileId, side);
 
-            await _paymentService.UpsertLineItemAsync(
+            // Line item + payment history are written together in one transaction.
+            await _paymentService.RecordPaymentAsync(
                 payment.Id,
                 SelectedFeeCategory.Id,
                 ChargedAmount,
                 Quantity,
                 PaidAmount,
                 Notes,
-                string.IsNullOrWhiteSpace(CustomTitle) ? null : CustomTitle
+                string.IsNullOrWhiteSpace(CustomTitle) ? null : CustomTitle,
+                SelectedPaymentMode,
+                ReceiptNumber,
+                PaymentDate
             );
-
-            if (PaidAmount > 0)
-            {
-                await _paymentService.AddPaymentHistoryAsync(
-                    payment.Id,
-                    PaidAmount,
-                    SelectedPaymentMode,
-                    ReceiptNumber,
-                    Notes,
-                    PaymentDate
-                );
-            }
 
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
@@ -188,8 +202,9 @@ public partial class AddPaymentViewModel : ObservableObject
                 await Shell.Current.GoToAsync("..");
             });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
         {
+            System.Diagnostics.Debug.WriteLine($"Failed to save payment for profile {profileId}: {ex}");
             await MainThread.InvokeOnMainThreadAsync(async () =>
                 await Shell.Current.DisplayAlertAsync("Error", $"Failed to save payment: {ex.Message}", "OK"));
         }
