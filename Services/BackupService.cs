@@ -16,10 +16,10 @@ public interface IBackupService
 
 public class BackupService : IBackupService
 {
-    private readonly AppDbContext _db;
+    private readonly IDbContextFactory<AppDbContext> _factory;
     private static readonly string BackupsFolder = Path.Combine(FileSystem.AppDataDirectory, "backups");
 
-    public BackupService(AppDbContext db) => _db = db;
+    public BackupService(IDbContextFactory<AppDbContext> factory) => _factory = factory;
 
     public async Task<BackupItem?> CreateBackupAsync()
     {
@@ -38,16 +38,17 @@ public class BackupService : IBackupService
             // A raw File.Copy of the live file can capture a torn file if a write lands
             // mid-copy. The path is passed as a parameter (VACUUM INTO accepts an expression).
             if (File.Exists(destPath)) File.Delete(destPath); // VACUUM INTO refuses to overwrite
-            await _db.Database.ExecuteSqlAsync($"VACUUM INTO {destPath}");
+            await using var db = _factory.CreateDbContext();
+            await db.Database.ExecuteSqlAsync($"VACUUM INTO {destPath}");
 
             var fi = new FileInfo(destPath);
             
             // Update last backup date in AppSettings
-            var settings = await _db.AppSettings.FindAsync(1);
+            var settings = await db.AppSettings.FindAsync(1);
             if (settings != null)
             {
                 settings.LastBackupDate = DateTime.UtcNow;
-                await _db.SaveChangesAsync();
+                await db.SaveChangesAsync();
             }
 
             return new BackupItem(fi.Name, fi.FullName, fi.Length, fi.CreationTime);
@@ -96,10 +97,8 @@ public class BackupService : IBackupService
                 return false;
             }
 
-            // Release every handle on the live DB: close this context's connection, drop
-            // stale tracked entities, and clear the pool so no connection keeps the old file.
-            await _db.Database.CloseConnectionAsync();
-            _db.ChangeTracker.Clear();
+            // Release every handle on the live DB. Contexts are created per operation and
+            // disposed, so no tracked state remains; clearing the pool drops idle connections.
             SqliteConnection.ClearAllPools();
 
             // The old -wal/-shm belong to the OLD database. Leaving them would let SQLite
