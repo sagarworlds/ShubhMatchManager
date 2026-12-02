@@ -296,7 +296,7 @@ public partial class SettingsViewModel : ObservableObject
             bool success = await _backupService.RestoreBackupAsync(item.FilePath);
             if (success)
             {
-                await Shell.Current.DisplayAlertAsync("Success", "Database restored successfully!", "OK");
+                await Shell.Current.DisplayAlertAsync("Success", "Database restored successfully! Please restart the app so all screens reload the restored data.", "OK");
             }
             else
             {
