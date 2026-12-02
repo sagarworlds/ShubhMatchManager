@@ -20,8 +20,23 @@ public class Profile
 
     public DateTime DateOfBirth { get; set; }
 
+    /// <summary>Age in completed calendar years as of today.</summary>
     [NotMapped]
-    public int Age => (int)((DateTime.Today - DateOfBirth).TotalDays / 365.25);
+    public int Age => CalculateAge(DateOfBirth, DateTime.Today);
+
+    /// <summary>
+    /// Calendar age: year difference, minus one if the birthday has not occurred yet in
+    /// <paramref name="today"/>'s year. Unlike dividing days by 365.25 this is exact around
+    /// birthdays and leap years, and matches the <c>today.AddYears(-n)</c> bounds used by the
+    /// search age filter.
+    /// </summary>
+    public static int CalculateAge(DateTime dateOfBirth, DateTime today)
+    {
+        var age = today.Year - dateOfBirth.Year;
+        // AddYears maps Feb 29 to Feb 28 in non-leap years, consistent with the search filter.
+        if (dateOfBirth.Date > today.Date.AddYears(-age)) age--;
+        return age;
+    }
 
     /// <summary>Height in cm</summary>
     public int? HeightCm { get; set; }
