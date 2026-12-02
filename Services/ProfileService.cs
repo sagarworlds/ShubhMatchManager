@@ -40,34 +40,42 @@ public interface IProfileService
     Task<int> GetCountAsync(Gender? gender = null, bool activeOnly = true);
 }
 
-public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : IProfileService
+public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorageService fileStorage) : IProfileService
 {
-    private readonly AppDbContext _db = db;
+    private readonly IDbContextFactory<AppDbContext> _factory = factory;
     private readonly IFileStorageService _fileStorage = fileStorage;
 
-    public Task<List<Profile>> GetAllAsync(Gender? gender = null, bool activeOnly = true)
+    public async Task<List<Profile>> GetAllAsync(Gender? gender = null, bool activeOnly = true)
     {
-        var query = _db.Profiles.AsNoTracking().Where(p => !p.IsDeleted);
+        await using var db = _factory.CreateDbContext();
+        var query = db.Profiles.AsNoTracking().Where(p => !p.IsDeleted);
         if (gender.HasValue) query = query.Where(p => p.Gender == gender);
         if (activeOnly) query = query.Where(p => p.IsActive);
-        return query.OrderByDescending(p => p.CreatedAt).ToListAsync();
+        return await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
     }
 
-    public Task<Profile?> GetByIdAsync(int id) =>
-        _db.Profiles
+    public async Task<Profile?> GetByIdAsync(int id)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.Profiles
            .AsNoTracking()
            .Include(p => p.Payments).ThenInclude(pay => pay.LineItems).ThenInclude(li => li.FeeCategory)
            .Include(p => p.Payments).ThenInclude(pay => pay.History)
            .Include(p => p.Documents)
            .FirstOrDefaultAsync(p => p.Id == id);
+    }
 
-    public Task<Profile?> GetByProfileIdAsync(string profileId) =>
-        _db.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.ProfileId == profileId);
-
-    public Task<List<Profile>> SearchAsync(ProfileSearchFilters f)
+    public async Task<Profile?> GetByProfileIdAsync(string profileId)
     {
+        await using var db = _factory.CreateDbContext();
+        return await db.Profiles.AsNoTracking().FirstOrDefaultAsync(p => p.ProfileId == profileId);
+    }
+
+    public async Task<List<Profile>> SearchAsync(ProfileSearchFilters f)
+    {
+        await using var db = _factory.CreateDbContext();
         var today = DateTime.Today;
-        var query = _db.Profiles.AsNoTracking().Where(p => !p.IsDeleted);
+        var query = db.Profiles.AsNoTracking().Where(p => !p.IsDeleted);
 
         if (f.Gender.HasValue) query = query.Where(p => p.Gender == f.Gender);
         if (f.IsActive.HasValue) query = query.Where(p => p.IsActive == f.IsActive);
@@ -116,17 +124,18 @@ public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : 
             query = query.Where(p => p.DateOfBirth >= minDob);
         }
 
-        return query.OrderBy(p => p.FullName).ToListAsync();
+        return await query.OrderBy(p => p.FullName).ToListAsync();
     }
 
     public async Task<Profile> CreateAsync(Profile profile, string? photoSourcePath = null)
     {
-        profile.ProfileId = await ProfileIdGenerator.GenerateAsync(_db, profile.Gender);
+        await using var db = _factory.CreateDbContext();
+        profile.ProfileId = await ProfileIdGenerator.GenerateAsync(db, profile.Gender);
         profile.CreatedAt = DateTime.UtcNow;
         profile.UpdatedAt = DateTime.UtcNow;
 
-        _db.Profiles.Add(profile);
-        await _db.SaveChangesAsync();
+        db.Profiles.Add(profile);
+        await db.SaveChangesAsync();
 
         if (!string.IsNullOrWhiteSpace(photoSourcePath))
         {
@@ -134,7 +143,7 @@ public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : 
             if (savedPath != null)
             {
                 profile.PhotoPath = savedPath;
-                await _db.SaveChangesAsync();
+                await db.SaveChangesAsync();
             }
         }
 
@@ -143,6 +152,7 @@ public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : 
 
     public async Task<Profile> UpdateAsync(Profile profile, string? photoSourcePath = null)
     {
+        await using var db = _factory.CreateDbContext();
         profile.UpdatedAt = DateTime.UtcNow;
 
         if (!string.IsNullOrWhiteSpace(photoSourcePath))
@@ -151,27 +161,28 @@ public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : 
             if (savedPath != null) profile.PhotoPath = savedPath;
         }
 
-        _db.Profiles.Update(profile);
-        await _db.SaveChangesAsync();
+        db.Profiles.Update(profile);
+        await db.SaveChangesAsync();
         return profile;
     }
 
     public async Task DeleteAsync(int id)
     {
-        var profile = await _db.Profiles.FindAsync(id);
+        await using var db = _factory.CreateDbContext();
+        var profile = await db.Profiles.FindAsync(id);
         if (profile is null) return;
 
         // Remove the DB row FIRST. MatchRecord -> Groom/Bride FKs are Restrict, so this
         // throws for profiles that have matches; deleting files beforehand would leave the
         // surviving profile with broken photo/document paths.
-        _db.Profiles.Remove(profile);
+        db.Profiles.Remove(profile);
         try
         {
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
         catch (DbUpdateException ex)
         {
-            _db.Entry(profile).State = EntityState.Unchanged; // keep the context usable
+            db.Entry(profile).State = EntityState.Unchanged; // keep the context usable
             System.Diagnostics.Debug.WriteLine(
                 $"DeleteAsync failed for profile {id} ({profile.ProfileId}): {ex}");
             throw new InvalidOperationException(
@@ -193,44 +204,51 @@ public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : 
 
     public async Task SoftDeleteAsync(int id)
     {
-        var profile = await _db.Profiles.FindAsync(id);
+        await using var db = _factory.CreateDbContext();
+        var profile = await db.Profiles.FindAsync(id);
         if (profile is null) return;
         profile.IsDeleted = true;
         profile.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     public async Task ToggleFavoriteAsync(int id)
     {
-        var profile = await _db.Profiles.FindAsync(id);
+        await using var db = _factory.CreateDbContext();
+        var profile = await db.Profiles.FindAsync(id);
         if (profile is null) return;
         profile.IsFavorite = !profile.IsFavorite;
         profile.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     public async Task ToggleActiveAsync(int id)
     {
-        var profile = await _db.Profiles.FindAsync(id);
+        await using var db = _factory.CreateDbContext();
+        var profile = await db.Profiles.FindAsync(id);
         if (profile is null) return;
         profile.IsActive = !profile.IsActive;
         profile.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
-    public Task<List<Profile>> GetRecentAsync(int count = 5) =>
-        _db.Profiles
+    public async Task<List<Profile>> GetRecentAsync(int count = 5)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.Profiles
            .AsNoTracking()
            .Where(p => !p.IsDeleted && p.IsActive)
            .OrderByDescending(p => p.CreatedAt)
            .Take(count)
            .ToListAsync();
+    }
 
-    public Task<int> GetCountAsync(Gender? gender = null, bool activeOnly = true)
+    public async Task<int> GetCountAsync(Gender? gender = null, bool activeOnly = true)
     {
-        var query = _db.Profiles.Where(p => !p.IsDeleted);
+        await using var db = _factory.CreateDbContext();
+        var query = db.Profiles.Where(p => !p.IsDeleted);
         if (gender.HasValue) query = query.Where(p => p.Gender == gender);
         if (activeOnly) query = query.Where(p => p.IsActive);
-        return query.CountAsync();
+        return await query.CountAsync();
     }
 }

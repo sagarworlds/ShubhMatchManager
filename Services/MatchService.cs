@@ -20,13 +20,14 @@ public interface IMatchService
 
 public record CompatibilityResult(int TotalScore, List<MatchCompatibilityCalculator.CriterionScore> Breakdown);
 
-public class MatchService(AppDbContext db) : IMatchService
+public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchService
 {
-    private readonly AppDbContext _db = db;
+    private readonly IDbContextFactory<AppDbContext> _factory = factory;
 
-    public Task<List<MatchRecord>> GetAllAsync(MatchStatus? status = null)
+    public async Task<List<MatchRecord>> GetAllAsync(MatchStatus? status = null)
     {
-        var q = _db.MatchRecords
+        await using var db = _factory.CreateDbContext();
+        var q = db.MatchRecords
             .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
@@ -35,11 +36,13 @@ public class MatchService(AppDbContext db) : IMatchService
             .AsQueryable();
 
         if (status.HasValue) q = q.Where(m => m.Status == status.Value);
-        return q.OrderByDescending(m => m.CreatedAt).ToListAsync();
+        return await q.OrderByDescending(m => m.CreatedAt).ToListAsync();
     }
 
-    public Task<List<MatchRecord>> GetByProfileIdAsync(int profileId) =>
-        _db.MatchRecords
+    public async Task<List<MatchRecord>> GetByProfileIdAsync(int profileId)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.MatchRecords
             .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
@@ -47,24 +50,29 @@ public class MatchService(AppDbContext db) : IMatchService
             .Where(m => m.GroomProfileId == profileId || m.BrideProfileId == profileId)
             .OrderByDescending(m => m.CreatedAt)
             .ToListAsync();
+    }
 
-    public Task<MatchRecord?> GetByIdAsync(int id) =>
-        _db.MatchRecords
+    public async Task<MatchRecord?> GetByIdAsync(int id)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.MatchRecords
             .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)
             .Include(m => m.Marriage)
             .FirstOrDefaultAsync(m => m.Id == id);
+    }
 
     public async Task<MatchRecord> CreateManualMatchAsync(int groomProfileId, int brideProfileId, string notes = "")
     {
+        await using var db = _factory.CreateDbContext();
         // Soft-deleted profiles are treated as non-existent (they only have IsDeleted set,
         // IsActive stays true), so they must not be matched.
-        var groom = await _db.Profiles.FindAsync(groomProfileId);
+        var groom = await db.Profiles.FindAsync(groomProfileId);
         if (groom is null || groom.IsDeleted)
             throw new InvalidOperationException("Groom profile not found");
-        var bride = await _db.Profiles.FindAsync(brideProfileId);
+        var bride = await db.Profiles.FindAsync(brideProfileId);
         if (bride is null || bride.IsDeleted)
             throw new InvalidOperationException("Bride profile not found");
 
@@ -76,7 +84,7 @@ public class MatchService(AppDbContext db) : IMatchService
                 "A match requires a male groom profile and a female bride profile");
 
         // Check if match already exists
-        var existing = await _db.MatchRecords.FirstOrDefaultAsync(m =>
+        var existing = await db.MatchRecords.FirstOrDefaultAsync(m =>
             m.GroomProfileId == groomProfileId && m.BrideProfileId == brideProfileId);
         if (existing is not null) return existing;
 
@@ -96,14 +104,15 @@ public class MatchService(AppDbContext db) : IMatchService
             UpdatedAt = DateTime.UtcNow
         };
 
-        _db.MatchRecords.Add(match);
-        await _db.SaveChangesAsync();
+        db.MatchRecords.Add(match);
+        await db.SaveChangesAsync();
         return match;
     }
 
     public async Task UpdateStatusAsync(int id, MatchStatus newStatus, string? notes = null)
     {
-        var match = await _db.MatchRecords.FindAsync(id)
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords.FindAsync(id)
             ?? throw new InvalidOperationException("Match not found");
 
         match.Status = newStatus;
@@ -112,23 +121,27 @@ public class MatchService(AppDbContext db) : IMatchService
         if (!string.IsNullOrWhiteSpace(notes))
             match.BrokerNotes = notes;
 
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     public async Task<string> DeleteAsync(int id)
     {
-        var match = await _db.MatchRecords.FindAsync(id);
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords.FindAsync(id);
         if (match is null) return "Match not found";
-        _db.MatchRecords.Remove(match);
-        await _db.SaveChangesAsync();
+        db.MatchRecords.Remove(match);
+        await db.SaveChangesAsync();
         return "Deleted";
     }
 
     /// <summary>Count of auto-matches with Suggested status (pending broker review)</summary>
-    public Task<int> GetAutoMatchPendingCountAsync() =>
-        _db.MatchRecords
+    public async Task<int> GetAutoMatchPendingCountAsync()
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.MatchRecords
             .Where(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested)
             .CountAsync();
+    }
 
     /// <summary>
     /// Runs auto-match for a given profile against all active profiles of the opposite gender.
@@ -136,11 +149,12 @@ public class MatchService(AppDbContext db) : IMatchService
     /// </summary>
     public async Task RunAutoMatchForProfileAsync(int profileId)
     {
-        var profile = await _db.Profiles.FindAsync(profileId);
+        await using var db = _factory.CreateDbContext();
+        var profile = await db.Profiles.FindAsync(profileId);
         if (profile is null || !profile.IsActive || profile.IsDeleted) return;
 
         var oppositeGender = profile.Gender == Gender.Male ? Gender.Female : Gender.Male;
-        var candidates = await _db.Profiles
+        var candidates = await db.Profiles
             .Where(p => p.Gender == oppositeGender && p.IsActive && !p.IsDeleted)
             .ToListAsync();
 
@@ -151,7 +165,7 @@ public class MatchService(AppDbContext db) : IMatchService
             var brideProfile = profile.Gender == Gender.Female ? profile : candidate;
 
             // Skip if already a non-auto match exists
-            var existing = await _db.MatchRecords.FirstOrDefaultAsync(m =>
+            var existing = await db.MatchRecords.FirstOrDefaultAsync(m =>
                 m.GroomProfileId == groomProfile.Id && m.BrideProfileId == brideProfile.Id);
 
             if (existing is not null && !existing.IsAutoMatch) continue;
@@ -168,7 +182,7 @@ public class MatchService(AppDbContext db) : IMatchService
             }
             else if (result.TotalScore >= Constants.AutoMatchMinScore)
             {
-                _db.MatchRecords.Add(new MatchRecord
+                db.MatchRecords.Add(new MatchRecord
                 {
                     GroomProfileId = groomProfile.Id,
                     BrideProfileId = brideProfile.Id,
@@ -182,17 +196,18 @@ public class MatchService(AppDbContext db) : IMatchService
             }
         }
 
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     /// <summary>Returns ranked match candidates for a given profile with compatibility scores</summary>
     public async Task<List<(Profile Candidate, CompatibilityResult Score)>> FindMatchesForProfileAsync(int profileId)
     {
-        var profile = await _db.Profiles.FindAsync(profileId);
+        await using var db = _factory.CreateDbContext();
+        var profile = await db.Profiles.FindAsync(profileId);
         if (profile is null || profile.IsDeleted) return [];
 
         var oppositeGender = profile.Gender == Gender.Male ? Gender.Female : Gender.Male;
-        var candidates = await _db.Profiles
+        var candidates = await db.Profiles
             .Where(p => p.Gender == oppositeGender && p.IsActive && !p.IsDeleted)
             .ToListAsync();
 
