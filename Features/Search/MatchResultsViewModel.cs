@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ShubhMatchManager.Helpers;
 using ShubhMatchManager.Models;
 using ShubhMatchManager.Services;
 using System.Collections.ObjectModel;
@@ -25,6 +26,29 @@ public partial class MatchResultsViewModel : ObservableObject
         _profileService = profileService;
     }
 
+    /// <summary>
+    /// Builds a result row, scoring the candidate against the base profile with
+    /// <see cref="MatchCompatibilityCalculator"/>. The calculator is directional
+    /// (groom, bride), so the groom/bride roles are chosen from each profile's gender.
+    /// Candidates of the same gender as the base profile cannot be matched and score 0.
+    /// </summary>
+    private static MatchResultItem BuildResultItem(Profile? baseProfile, Profile candidate)
+    {
+        var item = new MatchResultItem { Profile = candidate };
+        if (baseProfile == null || baseProfile.Gender == candidate.Gender)
+            return item;
+
+        var groom = baseProfile.Gender == Gender.Male ? baseProfile : candidate;
+        var bride = baseProfile.Gender == Gender.Male ? candidate : baseProfile;
+        var result = MatchCompatibilityCalculator.Calculate(groom, bride);
+
+        item.CompatibilityScore = result.TotalScore;
+        item.Breakdown = result.Breakdown
+            .Select(c => $"{c.Criterion}: {c.Score}/{c.MaxScore} - {c.Reason}")
+            .ToList();
+        return item;
+    }
+
     [RelayCommand]
     private async Task LoadResultsAsync()
     {
@@ -34,14 +58,17 @@ public partial class MatchResultsViewModel : ObservableObject
 
         if (CachedResults != null)
         {
-            foreach (var p in CachedResults)
-            {
-                // In a real app, use MatchCompatibilityCalculator here
-                int score = 85; 
-                MatchResults.Add(new MatchResultItem { Profile = p, CompatibilityScore = score, Breakdown = new() });
-            }
+            var items = CachedResults.Select(p => BuildResultItem(BaseProfile, p));
+
+            // Without a base profile there is nothing to score against, so keep the
+            // original search order; otherwise show the best matches first.
+            if (BaseProfile != null)
+                items = items.OrderByDescending(i => i.CompatibilityScore);
+
+            foreach (var item in items)
+                MatchResults.Add(item);
         }
-        
+
         IsLoading = false;
         await Task.CompletedTask;
     }
