@@ -62,7 +62,13 @@ public class LocalizationService : ILocalizationService
 public interface ISecurityService
 {
     Task<bool> SetPinAsync(string pin);
+    /// <summary>
+    /// Validates the PIN. Returns false (without checking) while the account is locked out
+    /// after repeated failures; see <see cref="GetLockoutRemaining"/>.
+    /// </summary>
     Task<bool> ValidatePinAsync(string pin);
+    /// <summary>Time left before PIN attempts are accepted again; <see cref="TimeSpan.Zero"/> if not locked.</summary>
+    TimeSpan GetLockoutRemaining();
     Task<bool> IsBiometricAvailableAsync();
     Task<bool> AuthenticateWithBiometricAsync(string reason);
     bool IsSessionAuthenticated { get; }
@@ -77,7 +83,48 @@ public class SecurityService : ISecurityService
 
     public event EventHandler<bool>? AuthenticationChanged;
 
+    // PBKDF2 parameters. Stored as "v2$<iterations>$<hex hash>" in PinHash so the cost can
+    // be raised later; legacy single-pass SHA-256 hashes (no '$') are still accepted once
+    // and transparently upgraded on the next successful login.
+    private const int Pbkdf2Iterations = 210_000;
+    private const int HashBytes = 32;
+    private const string HashPrefix = "v2";
+
+    // Lockout policy: free attempts, then exponentially growing delay (capped).
+    private const int FreeAttempts = 5;
+    private static readonly TimeSpan BaseLockout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MaxLockout = TimeSpan.FromHours(1);
+    private const string FailedAttemptsKey = "PinFailedAttempts";
+    private const string LockoutUntilKey = "PinLockoutUntilUtcTicks";
+
     public SecurityService(AppDbContext db) => _db = db;
+
+    public TimeSpan GetLockoutRemaining()
+    {
+        var until = new DateTime(Preferences.Get(LockoutUntilKey, 0L), DateTimeKind.Utc);
+        var remaining = until - DateTime.UtcNow;
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
+    private static void RegisterFailure()
+    {
+        // Counter and lockout live in Preferences (not the DB) so they need no schema change.
+        // NOTE: they are local to the device; they slow on-device guessing but cannot stop
+        // offline cracking of a copied DB - that is what the PBKDF2 cost is for.
+        var failures = Preferences.Get(FailedAttemptsKey, 0) + 1;
+        Preferences.Set(FailedAttemptsKey, failures);
+        if (failures < FreeAttempts) return;
+
+        var exponent = Math.Min(failures - FreeAttempts, 16); // avoid overflow before the cap
+        var delay = TimeSpan.FromTicks(Math.Min(BaseLockout.Ticks << exponent, MaxLockout.Ticks));
+        Preferences.Set(LockoutUntilKey, (DateTime.UtcNow + delay).Ticks);
+    }
+
+    private static void ResetFailures()
+    {
+        Preferences.Remove(FailedAttemptsKey);
+        Preferences.Remove(LockoutUntilKey);
+    }
 
     public bool IsSessionAuthenticated => _isAuthenticated;
 
@@ -93,6 +140,7 @@ public class SecurityService : ISecurityService
 
         var salt = Guid.NewGuid().ToString("N");
         var hash = ComputeHash(pin, salt);
+        ResetFailures();
 
         var settings = await _db.AppSettings.FindAsync(1);
         if (settings is null) return false;
@@ -110,8 +158,25 @@ public class SecurityService : ISecurityService
         var settings = await _db.AppSettings.FindAsync(1);
         if (settings?.PinHash is null || settings.PinSalt is null) return false;
 
-        var hash = ComputeHash(pin, settings.PinSalt);
-        return hash == settings.PinHash;
+        if (GetLockoutRemaining() > TimeSpan.Zero) return false;
+
+        var valid = await Task.Run(() => VerifyHash(pin, settings.PinSalt, settings.PinHash));
+        if (!valid)
+        {
+            RegisterFailure();
+            return false;
+        }
+
+        ResetFailures();
+
+        // Upgrade legacy SHA-256 hashes now that we hold the correct plaintext PIN.
+        if (!settings.PinHash.StartsWith(HashPrefix + "$", StringComparison.Ordinal))
+        {
+            settings.PinHash = await Task.Run(() => ComputeHash(pin, settings.PinSalt));
+            settings.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync();
+        }
+        return true;
     }
 
     public Task<bool> IsBiometricAvailableAsync()
@@ -144,8 +209,39 @@ public class SecurityService : ISecurityService
 
     private static string ComputeHash(string pin, string salt)
     {
-        var combined = Encoding.UTF8.GetBytes(pin + salt);
-        var hash = SHA256.HashData(combined);
-        return Convert.ToHexString(hash);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(
+            Encoding.UTF8.GetBytes(pin), Encoding.UTF8.GetBytes(salt),
+            Pbkdf2Iterations, HashAlgorithmName.SHA256, HashBytes);
+        return $"{HashPrefix}${Pbkdf2Iterations}${Convert.ToHexString(hash)}";
+    }
+
+    private static bool VerifyHash(string pin, string salt, string stored)
+    {
+        byte[] expected;
+        byte[] actual;
+        try
+        {
+            var parts = stored.Split('$');
+            if (parts.Length == 3 && parts[0] == HashPrefix && int.TryParse(parts[1], out var iterations))
+            {
+                expected = Convert.FromHexString(parts[2]);
+                actual = Rfc2898DeriveBytes.Pbkdf2(
+                    Encoding.UTF8.GetBytes(pin), Encoding.UTF8.GetBytes(salt),
+                    iterations, HashAlgorithmName.SHA256, expected.Length);
+            }
+            else
+            {
+                // Legacy format: single salted SHA-256, hex encoded.
+                expected = Convert.FromHexString(stored);
+                actual = SHA256.HashData(Encoding.UTF8.GetBytes(pin + salt));
+            }
+        }
+        catch (FormatException ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Stored PIN hash is malformed: {ex.Message}");
+            return false;
+        }
+        // Constant-time comparison so timing does not leak how many bytes matched.
+        return CryptographicOperations.FixedTimeEquals(expected, actual);
     }
 }
