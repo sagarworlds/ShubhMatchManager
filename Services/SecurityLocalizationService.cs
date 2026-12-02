@@ -78,7 +78,7 @@ public interface ISecurityService
 
 public class SecurityService : ISecurityService
 {
-    private readonly AppDbContext _db;
+    private readonly IDbContextFactory<AppDbContext> _factory;
     private bool _isAuthenticated = false;
 
     public event EventHandler<bool>? AuthenticationChanged;
@@ -97,7 +97,7 @@ public class SecurityService : ISecurityService
     private const string FailedAttemptsKey = "PinFailedAttempts";
     private const string LockoutUntilKey = "PinLockoutUntilUtcTicks";
 
-    public SecurityService(AppDbContext db) => _db = db;
+    public SecurityService(IDbContextFactory<AppDbContext> factory) => _factory = factory;
 
     public TimeSpan GetLockoutRemaining()
     {
@@ -142,20 +142,22 @@ public class SecurityService : ISecurityService
         var hash = ComputeHash(pin, salt);
         ResetFailures();
 
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings is null) return false;
 
         settings.PinHash = hash;
         settings.PinSalt = salt;
         settings.IsPinEnabled = true;
         settings.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
         return true;
     }
 
     public async Task<bool> ValidatePinAsync(string pin)
     {
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings?.PinHash is null || settings.PinSalt is null) return false;
 
         if (GetLockoutRemaining() > TimeSpan.Zero) return false;
@@ -174,7 +176,7 @@ public class SecurityService : ISecurityService
         {
             settings.PinHash = await Task.Run(() => ComputeHash(pin, settings.PinSalt));
             settings.UpdatedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
         return true;
     }
