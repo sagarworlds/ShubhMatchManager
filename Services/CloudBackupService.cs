@@ -16,12 +16,10 @@ public interface ICloudBackupService
 
 public class CloudBackupService : ICloudBackupService
 {
-    private readonly AppDbContext _db;
     private readonly IBackupService _localBackupService;
 
-    public CloudBackupService(AppDbContext db, IBackupService localBackupService)
+    public CloudBackupService(IBackupService localBackupService)
     {
-        _db = db;
         _localBackupService = localBackupService;
     }
 
