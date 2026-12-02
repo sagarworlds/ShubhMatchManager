@@ -161,9 +161,22 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
             if (savedPath != null) profile.PhotoPath = savedPath;
         }
 
-        db.Profiles.Update(profile);
+        // Load a tracked instance and copy only the Profile's own scalar values onto it.
+        // Calling Update(profile) on the detached graph (loaded AsNoTracking with Payments,
+        // Documents, ...) would mark every child row Modified and throw if another instance
+        // with the same key is already tracked by this context.
+        var existing = await db.Profiles.FindAsync(profile.Id)
+            ?? throw new InvalidOperationException($"Profile {profile.Id} no longer exists.");
+
+        var createdAt = existing.CreatedAt;
+        var profileId = existing.ProfileId;
+        db.Entry(existing).CurrentValues.SetValues(profile);
+        // Immutable once created; never let a stale detached copy change them.
+        existing.CreatedAt = createdAt;
+        existing.ProfileId = profileId;
+
         await db.SaveChangesAsync();
-        return profile;
+        return existing;
     }
 
     public async Task DeleteAsync(int id)
