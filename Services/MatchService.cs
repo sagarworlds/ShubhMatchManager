@@ -64,6 +64,13 @@ public class MatchService(AppDbContext db) : IMatchService
         var bride = await _db.Profiles.FindAsync(brideProfileId)
             ?? throw new InvalidOperationException("Bride profile not found");
 
+        // Roles are directional: scoring and the unique (Groom, Bride) index assume
+        // groom is Male and bride is Female. Reject swapped/same-gender pairs instead of
+        // storing a record that auto-match could later duplicate in reverse.
+        if (groom.Gender != Gender.Male || bride.Gender != Gender.Female)
+            throw new InvalidOperationException(
+                "A match requires a male groom profile and a female bride profile");
+
         // Check if match already exists
         var existing = await _db.MatchRecords.FirstOrDefaultAsync(m =>
             m.GroomProfileId == groomProfileId && m.BrideProfileId == brideProfileId);
