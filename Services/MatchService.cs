@@ -59,10 +59,14 @@ public class MatchService(AppDbContext db) : IMatchService
 
     public async Task<MatchRecord> CreateManualMatchAsync(int groomProfileId, int brideProfileId, string notes = "")
     {
-        var groom = await _db.Profiles.FindAsync(groomProfileId)
-            ?? throw new InvalidOperationException("Groom profile not found");
-        var bride = await _db.Profiles.FindAsync(brideProfileId)
-            ?? throw new InvalidOperationException("Bride profile not found");
+        // Soft-deleted profiles are treated as non-existent (they only have IsDeleted set,
+        // IsActive stays true), so they must not be matched.
+        var groom = await _db.Profiles.FindAsync(groomProfileId);
+        if (groom is null || groom.IsDeleted)
+            throw new InvalidOperationException("Groom profile not found");
+        var bride = await _db.Profiles.FindAsync(brideProfileId);
+        if (bride is null || bride.IsDeleted)
+            throw new InvalidOperationException("Bride profile not found");
 
         // Roles are directional: scoring and the unique (Groom, Bride) index assume
         // groom is Male and bride is Female. Reject swapped/same-gender pairs instead of
@@ -133,11 +137,11 @@ public class MatchService(AppDbContext db) : IMatchService
     public async Task RunAutoMatchForProfileAsync(int profileId)
     {
         var profile = await _db.Profiles.FindAsync(profileId);
-        if (profile is null || !profile.IsActive) return;
+        if (profile is null || !profile.IsActive || profile.IsDeleted) return;
 
         var oppositeGender = profile.Gender == Gender.Male ? Gender.Female : Gender.Male;
         var candidates = await _db.Profiles
-            .Where(p => p.Gender == oppositeGender && p.IsActive)
+            .Where(p => p.Gender == oppositeGender && p.IsActive && !p.IsDeleted)
             .ToListAsync();
 
         foreach (var candidate in candidates)
@@ -185,11 +189,11 @@ public class MatchService(AppDbContext db) : IMatchService
     public async Task<List<(Profile Candidate, CompatibilityResult Score)>> FindMatchesForProfileAsync(int profileId)
     {
         var profile = await _db.Profiles.FindAsync(profileId);
-        if (profile is null) return [];
+        if (profile is null || profile.IsDeleted) return [];
 
         var oppositeGender = profile.Gender == Gender.Male ? Gender.Female : Gender.Male;
         var candidates = await _db.Profiles
-            .Where(p => p.Gender == oppositeGender && p.IsActive)
+            .Where(p => p.Gender == oppositeGender && p.IsActive && !p.IsDeleted)
             .ToListAsync();
 
         var results = candidates

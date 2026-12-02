@@ -133,6 +133,7 @@ public class PaymentService(AppDbContext db) : IPaymentService
             .Include(p => p.Profile)
             .Include(p => p.LineItems)
             .Include(p => p.History)
+            .Where(p => !p.Profile.IsDeleted)
             .ToListAsync();
 
         return payments
@@ -147,6 +148,7 @@ public class PaymentService(AppDbContext db) : IPaymentService
         var payments = await _db.Payments
             .Include(p => p.LineItems)
             .Include(p => p.History)
+            .Where(p => !p.Profile.IsDeleted)
             .ToListAsync();
         return payments.Sum(p => p.Balance);
     }
