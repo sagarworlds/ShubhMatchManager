@@ -9,4 +9,12 @@ public partial class ReportsPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        // Nothing triggered the load before, so the page only ever showed defaults/mock data.
+        if (BindingContext is ReportsViewModel vm)
+            await vm.LoadCommand.ExecuteAsync(null);
+    }
 }
