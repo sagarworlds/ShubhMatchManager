@@ -37,12 +37,16 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
     {
         await using var db = _factory.CreateDbContext();
         var today = DateTime.Today;
-        var monthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        // Timestamps are stored as UTC, so month boundaries are built from UtcNow (not the
+        // local DateTime.Today) and bounded half-open: [monthStart, nextMonthStart).
+        var utcNow = DateTime.UtcNow;
+        var monthStart = new DateTime(utcNow.Year, utcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var nextMonthStart = monthStart.AddMonths(1);
         var nextWeek = today.AddDays(7);
 
         var maleCount = await db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Male && p.IsActive && !p.IsDeleted);
         var femaleCount = await db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Female && p.IsActive && !p.IsDeleted);
-        var newThisMonth = await db.Profiles.AsNoTracking().CountAsync(p => p.CreatedAt >= monthStart && !p.IsDeleted);
+        var newThisMonth = await db.Profiles.AsNoTracking().CountAsync(p => p.CreatedAt >= monthStart && p.CreatedAt < nextMonthStart && !p.IsDeleted);
         var autoMatchPending = await db.MatchRecords
             .AsNoTracking()
             .CountAsync(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
@@ -66,10 +70,7 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
 
         var marriages = await db.Marriages.AsNoTracking().CountAsync(m => m.IsCaseClosed);
 
-        var incomeThisMonth = await db.PaymentHistories
-            .AsNoTracking()
-            .Where(h => h.Date >= monthStart)
-            .SumAsync(h => (decimal?)h.Amount) ?? 0;
+        var incomeThisMonth = await SumAmountsAsync(db, monthStart, nextMonthStart);
 
         return new DashboardStats(
             maleCount, femaleCount, newThisMonth,
@@ -77,15 +78,20 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
             pendingCount, pendingAmount, marriages, incomeThisMonth);
     }
 
+    /// <summary>
+    /// Total payment income with <c>from &lt;= Date &lt;= to</c> (both inclusive, as callers pass
+    /// an end-of-period instant). Summed client-side; see <see cref="SumAmountsAsync"/>.
+    /// </summary>
     public async Task<decimal> GetIncomeAsync(DateTime from, DateTime to)
     {
         await using var db = _factory.CreateDbContext();
-        return await db.PaymentHistories
-           .Where(h => h.Date >= from && h.Date <= to)
-           .SumAsync(h => (decimal?)h.Amount)
-           .ContinueWith(t => t.Result ?? 0);
+        // Convert the inclusive upper bound to an exclusive one; a tick-precision bound
+        // never drops the final moment of the period the way "23:59:59" did.
+        var exclusiveEnd = to == DateTime.MaxValue ? to : to.AddTicks(1);
+        return await SumAmountsAsync(db, from, exclusiveEnd);
     }
 
+    /// <summary>Income per month ("Jan".."Dec") for <paramref name="year"/> (UTC calendar year).</summary>
     public async Task<Dictionary<string, decimal>> GetMonthlyIncomeAsync(int year)
     {
         await using var db = _factory.CreateDbContext();
@@ -93,21 +99,41 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
         var monthNames = new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
+        // Half-open [startOfYear, startOfNextYear): includes every instant of Dec 31.
         var startOfYear = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var endOfYear = new DateTime(year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
+        var startOfNextYear = startOfYear.AddYears(1);
 
-        var monthlyGrouped = await db.PaymentHistories
+        // EF Core's SQLite provider cannot translate SUM over decimal (stored as TEXT), so
+        // project just date+amount, materialize, and group/sum on the client.
+        var rows = await db.PaymentHistories
             .AsNoTracking()
-            .Where(h => h.Date >= startOfYear && h.Date <= endOfYear)
-            .GroupBy(h => h.Date.Month)
-            .Select(g => new { Month = g.Key, Total = g.Sum(h => h.Amount) })
-            .ToDictionaryAsync(x => x.Month, x => x.Total);
+            .Where(h => h.Date >= startOfYear && h.Date < startOfNextYear)
+            .Select(h => new { h.Date, h.Amount })
+            .ToListAsync();
+        var monthlyGrouped = rows
+            .GroupBy(r => r.Date.Month)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
 
         for (int m = 1; m <= 12; m++)
         {
             result[monthNames[m - 1]] = monthlyGrouped.TryGetValue(m, out decimal val) ? val : 0m;
         }
         return result;
+    }
+
+    /// <summary>
+    /// Sums payment amounts in the half-open range [start, endExclusive). EF Core's SQLite
+    /// provider throws on server-side decimal SUM, so only the Amount column is loaded and
+    /// summed in memory (payment history volumes are small).
+    /// </summary>
+    private static async Task<decimal> SumAmountsAsync(AppDbContext db, DateTime start, DateTime endExclusive)
+    {
+        var amounts = await db.PaymentHistories
+            .AsNoTracking()
+            .Where(h => h.Date >= start && h.Date < endExclusive)
+            .Select(h => h.Amount)
+            .ToListAsync();
+        return amounts.Sum();
     }
 
     public async Task<int> GetActiveProfileCountAsync()
