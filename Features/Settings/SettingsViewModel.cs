@@ -164,6 +164,13 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task DisablePinAsync()
     {
+        var lockout = _securityService.GetLockoutRemaining();
+        if (lockout > TimeSpan.Zero)
+        {
+            await Shell.Current.DisplayAlertAsync("Locked", $"Too many incorrect attempts. Try again in {Math.Ceiling(lockout.TotalSeconds)} seconds.", "OK");
+            return;
+        }
+
         var pin = await Shell.Current.DisplayPromptAsync("Disable PIN", "Enter current 6-digit PIN", maxLength: 6, keyboard: Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(pin)) return;
 

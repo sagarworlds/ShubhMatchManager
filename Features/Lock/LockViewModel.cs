@@ -29,6 +29,10 @@ public partial class LockViewModel : ObservableObject
     [RelayCommand]
     private async Task DigitPressedAsync(string digit)
     {
+        // Ignore taps while a validation is running; otherwise digits typed during the
+        // async check would be appended to the NEXT attempt.
+        if (IsLoading) return;
+
         if (_enteredPin.Length < 6)
         {
             _enteredPin += digit;
@@ -65,8 +69,15 @@ public partial class LockViewModel : ObservableObject
     private async Task ValidatePinAsync()
     {
         IsLoading = true;
-        bool isValid = await _securityService.ValidatePinAsync(_enteredPin);
-        IsLoading = false;
+        bool isValid;
+        try
+        {
+            isValid = await _securityService.ValidatePinAsync(_enteredPin);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
 
         if (isValid)
         {
@@ -75,7 +86,11 @@ public partial class LockViewModel : ObservableObject
         }
         else
         {
-            await Microsoft.Maui.Controls.Shell.Current.DisplayAlertAsync("Error", "Invalid PIN", "OK");
+            var lockout = _securityService.GetLockoutRemaining();
+            var message = lockout > TimeSpan.Zero
+                ? $"Too many incorrect attempts. Try again in {Math.Ceiling(lockout.TotalSeconds)} seconds."
+                : "Invalid PIN";
+            await Microsoft.Maui.Controls.Shell.Current.DisplayAlertAsync("Error", message, "OK");
             _enteredPin = "";
             UpdatePinDots();
         }
