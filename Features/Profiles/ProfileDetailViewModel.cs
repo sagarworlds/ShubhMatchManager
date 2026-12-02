@@ -223,7 +223,17 @@ public partial class ProfileDetailViewModel : ObservableObject
         bool confirm = await Shell.Current.DisplayAlertAsync("Delete Profile", "Are you sure you want to delete this profile? All related records will also be removed.", "Yes", "No");
         if (confirm)
         {
-            await _profileService.DeleteAsync(pid);
+            try
+            {
+                await _profileService.DeleteAsync(pid);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Raised by the service when related records (matches) block the delete.
+                System.Diagnostics.Debug.WriteLine($"DeleteProfileAsync failed for {pid}: {ex.Message}");
+                await Shell.Current.DisplayAlertAsync("Cannot delete profile", ex.Message, "OK");
+                return;
+            }
             await Shell.Current.GoToAsync("..");
         }
     }

@@ -161,9 +161,34 @@ public class ProfileService(AppDbContext db, IFileStorageService fileStorage) : 
         var profile = await _db.Profiles.FindAsync(id);
         if (profile is null) return;
 
-        await _fileStorage.DeleteProfileFilesAsync(profile.ProfileId);
+        // Remove the DB row FIRST. MatchRecord -> Groom/Bride FKs are Restrict, so this
+        // throws for profiles that have matches; deleting files beforehand would leave the
+        // surviving profile with broken photo/document paths.
         _db.Profiles.Remove(profile);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _db.Entry(profile).State = EntityState.Unchanged; // keep the context usable
+            System.Diagnostics.Debug.WriteLine(
+                $"DeleteAsync failed for profile {id} ({profile.ProfileId}): {ex}");
+            throw new InvalidOperationException(
+                "This profile cannot be deleted because it has related matches. Delete the matches first, or archive the profile instead.", ex);
+        }
+
+        // Files go last and only after the DB delete succeeded. A failure here must not
+        // surface as a failed delete (the row is already gone); orphaned files are logged.
+        try
+        {
+            await _fileStorage.DeleteProfileFilesAsync(profile.ProfileId);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Profile {id} deleted but its files could not be removed: {ex}");
+        }
     }
 
     public async Task SoftDeleteAsync(int id)
