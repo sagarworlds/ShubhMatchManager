@@ -32,9 +32,11 @@ public static class MauiProgram
 
         // ── Database ──────────────────────────────────────────────────────
         var dbPath = Constants.GetDbPath();
-        builder.Services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlite($"Data Source={dbPath}"),
-            ServiceLifetime.Singleton);
+        // DbContext is NOT thread-safe, so we register a factory and every operation creates
+        // (and disposes) its own short-lived context. A single shared singleton context was
+        // used concurrently by the UI and background backup tasks.
+        builder.Services.AddDbContextFactory<AppDbContext>(options =>
+            options.UseSqlite($"Data Source={dbPath}"));
 
         // ── Services ──────────────────────────────────────────────────────
         builder.Services.AddSingleton<IFileStorageService, FileStorageService>();
@@ -94,9 +96,9 @@ public static class MauiProgram
         var app = builder.Build();
 
         // Run EF Core migrations at startup
-        using (var scope = app.Services.CreateScope())
+        var dbFactory = app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
+        using (var db = dbFactory.CreateDbContext())
         {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.Database.MigrateAsync().GetAwaiter().GetResult();
         }
 

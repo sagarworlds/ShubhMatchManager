@@ -11,7 +11,7 @@ public partial class DashboardViewModel : ObservableObject
 {
     private readonly IReportService _reportService;
     private readonly IProfileService _profileService;
-    private readonly AppDbContext _db;
+    private readonly IDbContextFactory<AppDbContext> _factory;
 
         [ObservableProperty] private int totalMale;
         [ObservableProperty] private int totalFemale;
@@ -32,14 +32,14 @@ public partial class DashboardViewModel : ObservableObject
 
         [ObservableProperty] private bool isLoading;
 
-    public DashboardViewModel(IReportService reportService, IProfileService profileService, AppDbContext db)
+    public DashboardViewModel(IReportService reportService, IProfileService profileService, IDbContextFactory<AppDbContext> factory)
     {
         RecentProfiles = new();
         GreetingText = string.Empty;
         BrokerName = "Broker";
         _reportService = reportService;
         _profileService = profileService;
-        _db = db;
+        _factory = factory;
 
         SetGreetingText();
     }
@@ -60,7 +60,8 @@ public partial class DashboardViewModel : ObservableObject
         try
         {
             // Load broker name from settings
-            var settings = await _db.AppSettings.FindAsync(1);
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
             if (settings is not null && !string.IsNullOrWhiteSpace(settings.BrokerName))
             {
                 BrokerName = settings.BrokerName;

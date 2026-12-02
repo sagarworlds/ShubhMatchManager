@@ -9,7 +9,6 @@ namespace ShubhMatchManager.Features.Lock;
 public partial class LockViewModel : ObservableObject
 {
     private readonly ISecurityService _securityService;
-    private readonly AppDbContext _db; // Placeholder for AppDbContext
 
         [ObservableProperty] private string pinDots;
 
@@ -19,11 +18,10 @@ public partial class LockViewModel : ObservableObject
 
     private string _enteredPin = "";
 
-    public LockViewModel(ISecurityService securityService, AppDbContext db)
+    public LockViewModel(ISecurityService securityService)
     {
         PinDots = "";
         _securityService = securityService;
-        _db = db;
     }
 
     [RelayCommand]
