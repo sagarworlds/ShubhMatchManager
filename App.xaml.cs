@@ -7,16 +7,16 @@ public partial class App : Application
 {
     private readonly ISecurityService _security;
     private readonly ICloudBackupService _cloudBackup;
-    private readonly AppDbContext _db;
+    private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IServiceProvider _serviceProvider;
 
-    public App(ISecurityService security, ICloudBackupService cloudBackup, AppDbContext db, IServiceProvider serviceProvider, ILocalizationService localizationService)
+    public App(ISecurityService security, ICloudBackupService cloudBackup, IDbContextFactory<AppDbContext> factory, IServiceProvider serviceProvider, ILocalizationService localizationService)
     {
         InitializeComponent();
         Helpers.LocalizationResourceManager.Instance.Init(localizationService);
         _security = security;
         _cloudBackup = cloudBackup;
-        _db = db;
+        _factory = factory;
         _serviceProvider = serviceProvider;
 
         // Ensure SQLite database & tables exist before setting up UI bindings
@@ -35,24 +35,25 @@ public partial class App : Application
 
     private void EnsureDatabaseInitialized()
     {
+        using var db = _factory.CreateDbContext();
         try
         {
-            _db.Database.EnsureCreated();
+            db.Database.EnsureCreated();
             // Try querying the Profiles table to ensure the schema is fully applied.
             // If the DB was created in a previous run with a partial schema, this throws.
-            _ = _db.Profiles.FirstOrDefault();
+            _ = db.Profiles.FirstOrDefault();
             
             // Seed dummy data if needed
-            Data.DbSeeder.SeedDummyData(_db);
+            Data.DbSeeder.SeedDummyData(db);
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
             // Schema mismatch detected (e.g. missing tables). Rebuild for development.
-            _db.Database.EnsureDeleted();
-            _db.Database.EnsureCreated();
+            db.Database.EnsureDeleted();
+            db.Database.EnsureCreated();
             
             // Seed dummy data
-            Data.DbSeeder.SeedDummyData(_db);
+            Data.DbSeeder.SeedDummyData(db);
         }
         catch
         {
@@ -83,7 +84,8 @@ public partial class App : Application
         EnsureDatabaseInitialized();
 
         // Re-lock the app when resumed if PIN is enabled
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings?.IsPinEnabled == true && !_security.IsSessionAuthenticated)
         {
             if (Application.Current?.Windows.Count > 0)
@@ -103,7 +105,8 @@ public partial class App : Application
     {
         try
         {
-            var settings = await _db.AppSettings.FindAsync(1);
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
             if (settings is null) return;
 
             UserAppTheme = settings.ThemePreference switch

@@ -24,9 +24,10 @@ public partial class GlobalActions : ObservableObject
 
         if (Enum.TryParse<ThemePreference>(action, out var theme))
         {
-            var db = IPlatformApplication.Current?.Services.GetService<Data.AppDbContext>();
-            if (db != null)
+            var factory = IPlatformApplication.Current?.Services.GetService<IDbContextFactory<Data.AppDbContext>>();
+            if (factory != null)
             {
+                await using var db = factory.CreateDbContext();
                 var settings = await db.AppSettings.FindAsync(1);
                 if (settings != null)
                 {

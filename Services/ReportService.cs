@@ -29,32 +29,33 @@ public interface IReportService
     Task<decimal> GetTotalSurchargeAsync(DateTime from, DateTime to);
 }
 
-public class ReportService(AppDbContext db) : IReportService
+public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportService
 {
-    private readonly AppDbContext _db = db;
+    private readonly IDbContextFactory<AppDbContext> _factory = factory;
 
     public async Task<DashboardStats> GetDashboardStatsAsync()
     {
+        await using var db = _factory.CreateDbContext();
         var today = DateTime.Today;
         var monthStart = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var nextWeek = today.AddDays(7);
 
-        var maleCount = await _db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Male && p.IsActive && !p.IsDeleted);
-        var femaleCount = await _db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Female && p.IsActive && !p.IsDeleted);
-        var newThisMonth = await _db.Profiles.AsNoTracking().CountAsync(p => p.CreatedAt >= monthStart && !p.IsDeleted);
-        var autoMatchPending = await _db.MatchRecords
+        var maleCount = await db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Male && p.IsActive && !p.IsDeleted);
+        var femaleCount = await db.Profiles.AsNoTracking().CountAsync(p => p.Gender == Gender.Female && p.IsActive && !p.IsDeleted);
+        var newThisMonth = await db.Profiles.AsNoTracking().CountAsync(p => p.CreatedAt >= monthStart && !p.IsDeleted);
+        var autoMatchPending = await db.MatchRecords
             .AsNoTracking()
             .CountAsync(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
-        var activeMatches = await _db.MatchRecords
+        var activeMatches = await db.MatchRecords
             .AsNoTracking()
             .CountAsync(m => m.Status != MatchStatus.Rejected && m.Status != MatchStatus.Married);
-        var upcomingMeetings = await _db.Meetings
+        var upcomingMeetings = await db.Meetings
             .AsNoTracking()
             .CountAsync(m => m.MeetingDate >= today && m.MeetingDate <= nextWeek
                           && m.Status == MeetingStatus.Scheduled);
 
         // Pending payments
-        var allPayments = await _db.Payments
+        var allPayments = await db.Payments
             .AsNoTracking()
             .Include(p => p.LineItems)
             .Include(p => p.History)
@@ -63,9 +64,9 @@ public class ReportService(AppDbContext db) : IReportService
         var pendingCount = pendingPayments.Count;
         var pendingAmount = pendingPayments.Sum(p => p.Balance);
 
-        var marriages = await _db.Marriages.AsNoTracking().CountAsync(m => m.IsCaseClosed);
+        var marriages = await db.Marriages.AsNoTracking().CountAsync(m => m.IsCaseClosed);
 
-        var incomeThisMonth = await _db.PaymentHistories
+        var incomeThisMonth = await db.PaymentHistories
             .AsNoTracking()
             .Where(h => h.Date >= monthStart)
             .SumAsync(h => (decimal?)h.Amount) ?? 0;
@@ -76,14 +77,18 @@ public class ReportService(AppDbContext db) : IReportService
             pendingCount, pendingAmount, marriages, incomeThisMonth);
     }
 
-    public Task<decimal> GetIncomeAsync(DateTime from, DateTime to) =>
-        _db.PaymentHistories
+    public async Task<decimal> GetIncomeAsync(DateTime from, DateTime to)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.PaymentHistories
            .Where(h => h.Date >= from && h.Date <= to)
            .SumAsync(h => (decimal?)h.Amount)
            .ContinueWith(t => t.Result ?? 0);
+    }
 
     public async Task<Dictionary<string, decimal>> GetMonthlyIncomeAsync(int year)
     {
+        await using var db = _factory.CreateDbContext();
         var result = new Dictionary<string, decimal>();
         var monthNames = new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
@@ -91,7 +96,7 @@ public class ReportService(AppDbContext db) : IReportService
         var startOfYear = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var endOfYear = new DateTime(year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
 
-        var monthlyGrouped = await _db.PaymentHistories
+        var monthlyGrouped = await db.PaymentHistories
             .AsNoTracking()
             .Where(h => h.Date >= startOfYear && h.Date <= endOfYear)
             .GroupBy(h => h.Date.Month)
@@ -105,18 +110,28 @@ public class ReportService(AppDbContext db) : IReportService
         return result;
     }
 
-    public Task<int> GetActiveProfileCountAsync() =>
-        _db.Profiles.CountAsync(p => p.IsActive && !p.IsDeleted);
+    public async Task<int> GetActiveProfileCountAsync()
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.Profiles.CountAsync(p => p.IsActive && !p.IsDeleted);
+    }
 
-    public Task<int> GetInactiveProfileCountAsync() =>
-        _db.Profiles.CountAsync(p => !p.IsActive && !p.IsDeleted);
+    public async Task<int> GetInactiveProfileCountAsync()
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.Profiles.CountAsync(p => !p.IsActive && !p.IsDeleted);
+    }
 
-    public Task<int> GetSuccessfulMarriagesCountAsync() =>
-        _db.Marriages.CountAsync(m => m.IsCaseClosed);
+    public async Task<int> GetSuccessfulMarriagesCountAsync()
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.Marriages.CountAsync(m => m.IsCaseClosed);
+    }
 
     public async Task<decimal> GetPendingPaymentsAmountAsync()
     {
-        var payments = await _db.Payments
+        await using var db = _factory.CreateDbContext();
+        var payments = await db.Payments
             .Include(p => p.LineItems)
             .Include(p => p.History)
             .Where(p => !p.Profile.IsDeleted)
@@ -126,7 +141,8 @@ public class ReportService(AppDbContext db) : IReportService
 
     public async Task<decimal> GetTotalConcessionAsync(DateTime from, DateTime to)
     {
-        var items = await _db.PaymentLineItems
+        await using var db = _factory.CreateDbContext();
+        var items = await db.PaymentLineItems
             .Include(li => li.Payment)
             .Where(li => li.Payment.CreatedAt >= from && li.Payment.CreatedAt <= to)
             .ToListAsync();
@@ -135,7 +151,8 @@ public class ReportService(AppDbContext db) : IReportService
 
     public async Task<decimal> GetTotalSurchargeAsync(DateTime from, DateTime to)
     {
-        var items = await _db.PaymentLineItems
+        await using var db = _factory.CreateDbContext();
+        var items = await db.PaymentLineItems
             .Include(li => li.Payment)
             .Where(li => li.Payment.CreatedAt >= from && li.Payment.CreatedAt <= to)
             .ToListAsync();
