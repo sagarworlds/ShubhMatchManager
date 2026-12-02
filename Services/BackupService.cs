@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using ShubhMatchManager.Data;
 using ShubhMatchManager.Helpers;
 
@@ -26,9 +27,6 @@ public class BackupService : IBackupService
         {
             Directory.CreateDirectory(BackupsFolder);
 
-            // Flush SQLite WAL / pending writes
-            await _db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(FULL);");
-
             var dbPath = Constants.GetDbPath();
             if (!File.Exists(dbPath)) return null;
 
@@ -36,7 +34,11 @@ public class BackupService : IBackupService
             var backupFileName = $"shubhmatch_backup_{timestamp}.db3";
             var destPath = Path.Combine(BackupsFolder, backupFileName);
 
-            await Task.Run(() => File.Copy(dbPath, destPath, overwrite: true));
+            // VACUUM INTO produces a consistent, WAL-merged snapshot through SQLite itself.
+            // A raw File.Copy of the live file can capture a torn file if a write lands
+            // mid-copy. The path is passed as a parameter (VACUUM INTO accepts an expression).
+            if (File.Exists(destPath)) File.Delete(destPath); // VACUUM INTO refuses to overwrite
+            await _db.Database.ExecuteSqlAsync($"VACUUM INTO {destPath}");
 
             var fi = new FileInfo(destPath);
             
@@ -50,8 +52,9 @@ public class BackupService : IBackupService
 
             return new BackupItem(fi.Name, fi.FullName, fi.Length, fi.CreationTime);
         }
-        catch
+        catch (Exception ex) when (ex is SqliteException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
+            System.Diagnostics.Debug.WriteLine($"CreateBackupAsync failed: {ex}");
             return null;
         }
     }
@@ -81,18 +84,49 @@ public class BackupService : IBackupService
             if (!File.Exists(backupFilePath)) return false;
 
             var dbPath = Constants.GetDbPath();
+            var tempPath = dbPath + ".restore.tmp";
 
-            // Ensure DB connection is safely checkpointed
-            await _db.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(FULL);");
+            // Stage the backup next to the live DB first so a failed/partial copy never
+            // touches the live file, and the final swap is a same-volume move.
+            await Task.Run(() => File.Copy(backupFilePath, tempPath, overwrite: true));
+            if (!await Task.Run(() => IsSqliteFile(tempPath)))
+            {
+                File.Delete(tempPath);
+                System.Diagnostics.Debug.WriteLine($"RestoreBackupAsync: '{backupFilePath}' is not a SQLite database");
+                return false;
+            }
 
-            // Overwrite DB file
-            await Task.Run(() => File.Copy(backupFilePath, dbPath, overwrite: true));
+            // Release every handle on the live DB: close this context's connection, drop
+            // stale tracked entities, and clear the pool so no connection keeps the old file.
+            await _db.Database.CloseConnectionAsync();
+            _db.ChangeTracker.Clear();
+            SqliteConnection.ClearAllPools();
+
+            // The old -wal/-shm belong to the OLD database. Leaving them would let SQLite
+            // replay them against the restored file and mix data.
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                var sidecar = dbPath + suffix;
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+
+            await Task.Run(() => File.Move(tempPath, dbPath, overwrite: true));
             return true;
         }
-        catch
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
         {
+            System.Diagnostics.Debug.WriteLine($"RestoreBackupAsync failed for '{backupFilePath}': {ex}");
             return false;
         }
+    }
+
+    /// <summary>Checks the 16-byte SQLite magic header so a random file is never swapped in as the DB.</summary>
+    private static bool IsSqliteFile(string path)
+    {
+        var magic = "SQLite format 3\0"u8;
+        Span<byte> header = stackalloc byte[16];
+        using var fs = File.OpenRead(path);
+        return fs.Read(header) == 16 && header.SequenceEqual(magic);
     }
 
     public Task<bool> DeleteBackupAsync(string backupFilePath)
