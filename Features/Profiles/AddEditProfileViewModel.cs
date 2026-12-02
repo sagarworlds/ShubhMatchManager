@@ -265,6 +265,12 @@ public partial class AddEditProfileViewModel : ObservableObject
             await Shell.Current.DisplayAlertAsync("Success", "Profile saved successfully.", "OK");
             await Shell.Current.GoToAsync("..");
         }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        {
+            // Surface the failure instead of letting it escape the async command unhandled.
+            System.Diagnostics.Debug.WriteLine($"SaveAsync failed for profile '{EditProfileId}': {ex}");
+            await Shell.Current.DisplayAlertAsync("Error", $"Could not save the profile: {ex.Message}", "OK");
+        }
         finally
         {
             IsSaving = false;
