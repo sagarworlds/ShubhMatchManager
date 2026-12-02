@@ -10,6 +10,7 @@ public interface IPaymentService
     Task<Payment> GetOrCreatePaymentAsync(int profileId, PaymentSide side, int? matchRecordId = null);
     Task AddPaymentHistoryAsync(int paymentId, decimal amount, PaymentMode mode, string? receipt, string? notes, DateTime? date = null);
     /// <param name="quantity">Number of units (e.g. 3 extra meetings)</param>
+    /// <param name="paidAmount">Amount paid in this transaction; ADDED to the line item's running PaidAmount</param>
     /// <param name="customTitle">Override label (e.g. 'Extra Phone Follow-up') for broker-defined one-off charges</param>
     Task UpsertLineItemAsync(int paymentId, int feeCategoryId, decimal chargedAmount, int quantity,
         decimal paidAmount, string? notes, string? customTitle = null);
@@ -92,18 +93,25 @@ public class PaymentService(AppDbContext db) : IPaymentService
         decimal chargedAmount, int quantity, decimal paidAmount, string? notes,
         string? customTitle = null)
     {
+        // Normalise blank titles to null so "no title" is a single, well-defined key.
+        customTitle = string.IsNullOrWhiteSpace(customTitle) ? null : customTitle;
+
+        // Match the title exactly (EF translates == with a null parameter to IS NULL).
+        // Treating a null title as a wildcard would overwrite an unrelated custom-titled
+        // line item of the same category.
         var existing = await _db.PaymentLineItems
             .FirstOrDefaultAsync(li => li.PaymentId == paymentId && li.FeeCategoryId == feeCategoryId
-                && (customTitle == null || li.CustomTitle == customTitle));
+                && li.CustomTitle == customTitle);
 
         if (existing is not null)
         {
             existing.ChargedAmount = chargedAmount;
             existing.Quantity = quantity;
-            existing.PaidAmount = paidAmount;
+            // paidAmount is the amount being paid NOW (the caller also appends the same
+            // amount to PaymentHistory), so accumulate rather than overwrite. Otherwise
+            // PaymentLineItem.BalanceDue drifts from Payment.Balance (derived from history).
+            existing.PaidAmount += paidAmount;
             existing.Notes = notes;
-            if (!string.IsNullOrWhiteSpace(customTitle))
-                existing.CustomTitle = customTitle;
             // NOTE: DefaultAmountSnapshot is NEVER updated after initial creation
         }
         else
