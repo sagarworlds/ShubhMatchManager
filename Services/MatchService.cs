@@ -130,16 +130,18 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
 
     public async Task UpdateNotesAsync(int id, string notes)
     {
-        var match = await _db.MatchRecords.FindAsync(id)
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords.FindAsync(id)
             ?? throw new InvalidOperationException("Match not found");
         match.BrokerNotes = notes ?? string.Empty;
         match.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     public async Task<Meeting> AddMeetingAsync(int matchId, DateTime meetingDate, string location, string notes = "")
     {
-        var match = await _db.MatchRecords.FindAsync(matchId)
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords.FindAsync(matchId)
             ?? throw new InvalidOperationException("Match not found");
 
         var meeting = new Meeting
@@ -151,9 +153,9 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
             Status = MeetingStatus.Scheduled,
             CreatedAt = DateTime.UtcNow
         };
-        _db.Meetings.Add(meeting);
+        db.Meetings.Add(meeting);
         match.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
         return meeting;
     }
 
