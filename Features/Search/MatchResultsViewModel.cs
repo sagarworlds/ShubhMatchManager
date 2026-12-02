@@ -49,10 +49,24 @@ public partial class MatchResultsViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateMatchAsync(Profile candidate)
     {
-        if (BaseProfile != null)
+        if (BaseProfile == null) return;
+
+        // The base profile may be either gender; pick groom/bride from Profile.Gender.
+        var (groom, bride) = BaseProfile.Gender == Gender.Male
+            ? (BaseProfile, candidate)
+            : (candidate, BaseProfile);
+
+        try
         {
-            await _matchService.CreateManualMatchAsync(BaseProfile.Id, candidate.Id);
+            await _matchService.CreateManualMatchAsync(groom.Id, bride.Id);
             await Shell.Current.DisplayAlertAsync("Success", "Match created!", "OK");
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Thrown for missing profiles or an invalid groom/bride gender pairing.
+            System.Diagnostics.Debug.WriteLine(
+                $"CreateMatchAsync failed (base={BaseProfile.Id}, candidate={candidate.Id}): {ex.Message}");
+            await Shell.Current.DisplayAlertAsync("Cannot create match", ex.Message, "OK");
         }
     }
 
