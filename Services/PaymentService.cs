@@ -239,9 +239,16 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
     public async Task<decimal> GetTotalIncomeAsync(DateTime from, DateTime to)
     {
         await using var db = _factory.CreateDbContext();
-        return await db.PaymentHistories
-            .Where(h => h.Date >= from && h.Date <= to)
-            .SumAsync(h => h.Amount);
+        // EF Core's SQLite provider cannot translate SUM over decimal (stored as TEXT), so
+        // load only the amounts and sum on the client. Range stays inclusive (callers pass an
+        // end-of-period instant); AddTicks(1) makes it half-open without losing the last tick.
+        var exclusiveEnd = to == DateTime.MaxValue ? to : to.AddTicks(1);
+        var amounts = await db.PaymentHistories
+            .AsNoTracking()
+            .Where(h => h.Date >= from && h.Date < exclusiveEnd)
+            .Select(h => h.Amount)
+            .ToListAsync();
+        return amounts.Sum();
     }
 
     public async Task<decimal> GetTotalConcessionAsync(DateTime from, DateTime to)
