@@ -149,7 +149,7 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
         else if (await PersistPhotosAsync(profile))
         {
             // ProfileId is only known after the first save, so photos are copied afterwards.
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
 
         return profile;
