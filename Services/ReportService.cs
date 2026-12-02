@@ -106,10 +106,10 @@ public class ReportService(AppDbContext db) : IReportService
     }
 
     public Task<int> GetActiveProfileCountAsync() =>
-        _db.Profiles.CountAsync(p => p.IsActive);
+        _db.Profiles.CountAsync(p => p.IsActive && !p.IsDeleted);
 
     public Task<int> GetInactiveProfileCountAsync() =>
-        _db.Profiles.CountAsync(p => !p.IsActive);
+        _db.Profiles.CountAsync(p => !p.IsActive && !p.IsDeleted);
 
     public Task<int> GetSuccessfulMarriagesCountAsync() =>
         _db.Marriages.CountAsync(m => m.IsCaseClosed);
@@ -119,6 +119,7 @@ public class ReportService(AppDbContext db) : IReportService
         var payments = await _db.Payments
             .Include(p => p.LineItems)
             .Include(p => p.History)
+            .Where(p => !p.Profile.IsDeleted)
             .ToListAsync();
         return payments.Sum(p => p.Balance);
     }
