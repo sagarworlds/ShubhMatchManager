@@ -12,7 +12,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly ISecurityService _securityService;
     private readonly IPaymentService _paymentService;
     private readonly ILocalizationService _localizationService;
-    private readonly AppDbContext _db;
+    private readonly IDbContextFactory<AppDbContext> _factory;
 
     private readonly IBackupService _backupService;
 
@@ -32,7 +32,7 @@ public partial class SettingsViewModel : ObservableObject
     public ObservableCollection<FeeCategory> FeeCategories { get; } = new();
     public ObservableCollection<BackupItem> Backups { get; } = new();
 
-    public SettingsViewModel(ISecurityService securityService, IPaymentService paymentService, ILocalizationService localizationService, IBackupService backupService, AppDbContext db)
+    public SettingsViewModel(ISecurityService securityService, IPaymentService paymentService, ILocalizationService localizationService, IBackupService backupService, IDbContextFactory<AppDbContext> factory)
     {
         BrokerName = string.Empty;
         BusinessName = string.Empty;
@@ -44,7 +44,7 @@ public partial class SettingsViewModel : ObservableObject
         _paymentService = paymentService;
         _localizationService = localizationService;
         _backupService = backupService;
-        _db = db;
+        _factory = factory;
     }
 
     [RelayCommand]
@@ -53,7 +53,8 @@ public partial class SettingsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var settings = await _db.AppSettings.FindAsync(1);
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
             if (settings != null)
             {
                 BrokerName = settings.BrokerName;
@@ -93,14 +94,15 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveBrokerProfileAsync()
     {
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings != null)
         {
             settings.BrokerName = BrokerName;
             settings.BusinessName = BusinessName;
             settings.MobileNumber = MobileNumber;
             settings.UpdatedAt = DateTime.UtcNow;
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
             await Shell.Current.DisplayAlertAsync("Success", "Broker profile updated successfully!", "OK");
         }
     }
@@ -111,11 +113,12 @@ public partial class SettingsViewModel : ObservableObject
         SelectedLanguage = lang;
         _localizationService.SetLanguage(lang);
         
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings != null)
         {
             settings.PreferredLanguage = lang;
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
 
         await Shell.Current.DisplayAlertAsync("Language Changed", "App language updated successfully.", "OK");
@@ -132,11 +135,12 @@ public partial class SettingsViewModel : ObservableObject
             _ => AppTheme.Unspecified
         };
 
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings != null)
         {
             settings.ThemePreference = (ThemePreference)index;
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
     }
 
@@ -181,11 +185,12 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings != null)
         {
             settings.IsPinEnabled = false;
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
             IsPinEnabled = false;
             await Shell.Current.DisplayAlertAsync("Success", "PIN lock disabled.", "OK");
         }
@@ -194,11 +199,12 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleBiometricAsync()
     {
-        var settings = await _db.AppSettings.FindAsync(1);
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
         if (settings != null)
         {
             settings.IsBiometricEnabled = !settings.IsBiometricEnabled;
-            await _db.SaveChangesAsync();
+            await db.SaveChangesAsync();
             IsBiometricEnabled = settings.IsBiometricEnabled;
         }
     }
