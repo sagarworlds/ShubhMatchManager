@@ -9,4 +9,12 @@ public partial class MatchDetailPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        // Nothing triggered the load before, so the detail page was always empty.
+        if (BindingContext is MatchDetailViewModel vm)
+            await vm.LoadCommand.ExecuteAsync(null);
+    }
 }

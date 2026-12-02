@@ -12,6 +12,10 @@ public interface IMatchService
     Task<MatchRecord?> GetByIdAsync(int id);
     Task<MatchRecord> CreateManualMatchAsync(int groomProfileId, int brideProfileId, string notes = "");
     Task UpdateStatusAsync(int id, MatchStatus newStatus, string? notes = null);
+    /// <summary>Saves the broker notes of a match. Throws InvalidOperationException if the match does not exist.</summary>
+    Task UpdateNotesAsync(int id, string notes);
+    /// <summary>Persists a new Scheduled meeting for the match and returns it. Throws InvalidOperationException if the match does not exist.</summary>
+    Task<Meeting> AddMeetingAsync(int matchId, DateTime meetingDate, string location, string notes = "");
     Task<string> DeleteAsync(int id);
     Task<int> GetAutoMatchPendingCountAsync();
     Task RunAutoMatchForProfileAsync(int profileId);
@@ -122,6 +126,37 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
             match.BrokerNotes = notes;
 
         await db.SaveChangesAsync();
+    }
+
+    public async Task UpdateNotesAsync(int id, string notes)
+    {
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords.FindAsync(id)
+            ?? throw new InvalidOperationException("Match not found");
+        match.BrokerNotes = notes ?? string.Empty;
+        match.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<Meeting> AddMeetingAsync(int matchId, DateTime meetingDate, string location, string notes = "")
+    {
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords.FindAsync(matchId)
+            ?? throw new InvalidOperationException("Match not found");
+
+        var meeting = new Meeting
+        {
+            MatchRecordId = matchId,
+            MeetingDate = meetingDate,
+            Location = location.Trim(),
+            Notes = notes,
+            Status = MeetingStatus.Scheduled,
+            CreatedAt = DateTime.UtcNow
+        };
+        db.Meetings.Add(meeting);
+        match.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return meeting;
     }
 
     public async Task<string> DeleteAsync(int id)

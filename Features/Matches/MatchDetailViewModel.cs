@@ -30,41 +30,129 @@ public partial class MatchDetailViewModel : ObservableObject
         _matchService = matchService;
     }
 
+    /// <summary>Loads the match, both profiles, notes, status and meetings for <see cref="MatchIdStr"/>.</summary>
     [RelayCommand]
     private async Task LoadAsync()
     {
+        if (!int.TryParse(MatchIdStr, out var id)) return;
+
         IsLoading = true;
-        // Load match, profiles, meetings
-        IsLoading = false;
+        try
+        {
+            var match = await _matchService.GetByIdAsync(id);
+            if (match is null)
+            {
+                await Shell.Current.DisplayAlertAsync("Match", "This match no longer exists.", "OK");
+                await Shell.Current.GoToAsync("..");
+                return;
+            }
+
+            CurrentMatch = match;
+            GroomProfile = match.GroomProfile;
+            BrideProfile = match.BrideProfile;
+            CurrentStatus = match.Status;
+            EditableNotes = match.BrokerNotes;
+
+            Meetings.Clear();
+            foreach (var m in match.Meetings.OrderBy(m => m.MeetingDate))
+                Meetings.Add(m);
+
+            CompatibilityBreakdown = ParseBreakdown(match.CompatibilityBreakdown);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        {
+            System.Diagnostics.Debug.WriteLine($"MatchDetail load failed for match {MatchIdStr}: {ex}");
+            await Shell.Current.DisplayAlertAsync("Match", "Could not load the match.", "OK");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private static List<dynamic> ParseBreakdown(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new();
+        try
+        {
+            var items = System.Text.Json.JsonSerializer.Deserialize<List<Helpers.MatchCompatibilityCalculator.CriterionScore>>(json);
+            return items?.Cast<dynamic>().ToList() ?? new();
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Invalid compatibility breakdown JSON: {ex.Message}");
+            return new();
+        }
     }
 
     [RelayCommand]
     private async Task UpdateStatusAsync()
     {
+        if (CurrentMatch is null) return;
+
         var action = await Shell.Current.DisplayActionSheetAsync("Update Status", "Cancel", null, "Suggested", "FamilyContacted", "MeetingDone", "Accepted", "Rejected", "Married");
         if (action != "Cancel" && Enum.TryParse(action, out MatchStatus status))
         {
-            CurrentStatus = status;
-            // update in DB
+            try
+            {
+                // Persist first; only reflect the new status in the UI once it is saved.
+                await _matchService.UpdateStatusAsync(CurrentMatch.Id, status);
+                CurrentStatus = status;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+            {
+                System.Diagnostics.Debug.WriteLine($"UpdateStatus failed for match {CurrentMatch.Id}: {ex}");
+                await Shell.Current.DisplayAlertAsync("Error", "Could not update the status.", "OK");
+            }
         }
     }
 
     [RelayCommand]
     private async Task AddMeetingAsync()
     {
-        var result = await Shell.Current.DisplayPromptAsync("Add Meeting", "Enter Location & Date:");
-        if (!string.IsNullOrWhiteSpace(result))
+        if (CurrentMatch is null) return;
+
+        var location = await Shell.Current.DisplayPromptAsync("Add Meeting", "Enter location:");
+        if (string.IsNullOrWhiteSpace(location)) return;
+
+        var dateText = await Shell.Current.DisplayPromptAsync(
+            "Add Meeting", "Enter date & time (e.g. 25-12-2026 17:30):",
+            initialValue: DateTime.Now.AddDays(1).ToString("g"));
+        if (string.IsNullOrWhiteSpace(dateText)) return;
+
+        // The old code ignored the entered date and always stored DateTime.Now.
+        if (!DateTime.TryParse(dateText, out var meetingDate))
         {
-            Meetings.Add(new Meeting { Location = result, MeetingDate = DateTime.Now });
-            // save to DB
+            await Shell.Current.DisplayAlertAsync("Validation", "Could not understand that date. Please try again.", "OK");
+            return;
+        }
+
+        try
+        {
+            var meeting = await _matchService.AddMeetingAsync(CurrentMatch.Id, meetingDate, location);
+            Meetings.Add(meeting);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        {
+            System.Diagnostics.Debug.WriteLine($"AddMeeting failed for match {CurrentMatch.Id}: {ex}");
+            await Shell.Current.DisplayAlertAsync("Error", "Could not save the meeting.", "OK");
         }
     }
 
     [RelayCommand]
     private async Task SaveNotesAsync()
     {
-        // save CurrentMatch.BrokerNotes
-        await Shell.Current.DisplayAlertAsync("Success", "Notes saved", "OK");
+        if (CurrentMatch is null) return;
+        try
+        {
+            await _matchService.UpdateNotesAsync(CurrentMatch.Id, EditableNotes);
+            await Shell.Current.DisplayAlertAsync("Success", "Notes saved", "OK");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        {
+            System.Diagnostics.Debug.WriteLine($"SaveNotes failed for match {CurrentMatch.Id}: {ex}");
+            await Shell.Current.DisplayAlertAsync("Error", "Could not save the notes.", "OK");
+        }
     }
 
     [RelayCommand]
@@ -80,10 +168,18 @@ public partial class MatchDetailViewModel : ObservableObject
     private async Task DeleteMatchAsync()
     {
         bool confirm = await Shell.Current.DisplayAlertAsync("Confirm", "Delete match?", "Yes", "No");
-        if (confirm)
+        if (confirm && CurrentMatch is not null)
         {
-            // delete from DB
-            await Shell.Current.GoToAsync("..");
+            try
+            {
+                await _matchService.DeleteAsync(CurrentMatch.Id);
+                await Shell.Current.GoToAsync("..");
+            }
+            catch (DbUpdateException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"DeleteMatch failed for match {CurrentMatch.Id}: {ex}");
+                await Shell.Current.DisplayAlertAsync("Error", "Could not delete the match (it may have related records).", "OK");
+            }
         }
     }
 }
