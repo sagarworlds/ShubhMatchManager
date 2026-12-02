@@ -18,13 +18,29 @@ public class FileStorageService : IFileStorageService
             Directory.CreateDirectory(dir);
 
             var ext = Path.GetExtension(sourceFilePath);
-            var destPath = Path.Combine(dir, $"photo_{profileId}{ext}");
 
-            await Task.Run(() => File.Copy(sourceFilePath, destPath, overwrite: true));
+            // A fresh name per save: image caches key on the path, so reusing
+            // photo_{id}.jpg would keep showing the previous picture.
+            var destPath = Path.Combine(dir, $"photo_{profileId}_{Guid.NewGuid():N}{ext}");
+
+            await Task.Run(() =>
+            {
+                File.Copy(sourceFilePath, destPath, overwrite: false);
+
+                // Remove earlier photos of this profile (any extension) only after the new
+                // copy succeeded, so a failed save never leaves the profile without a photo.
+                foreach (var old in Directory.GetFiles(dir, $"photo_{profileId}*"))
+                {
+                    if (!string.Equals(old, destPath, StringComparison.Ordinal))
+                        File.Delete(old);
+                }
+            });
             return destPath;
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            System.Diagnostics.Debug.WriteLine(
+                $"SavePhotoAsync failed for profile '{profileId}' from '{sourceFilePath}': {ex}");
             return null;
         }
     }
@@ -36,13 +52,58 @@ public class FileStorageService : IFileStorageService
             var dir = Constants.GetDocumentsDir(profileId);
             Directory.CreateDirectory(dir);
 
-            var destPath = Path.Combine(dir, fileName);
-            await Task.Run(() => File.Copy(sourceFilePath, destPath, overwrite: true));
+            // fileName is caller-supplied: keep only the leaf name so "../x" or an absolute
+            // path (which Path.Combine would honour) cannot escape the documents folder.
+            // Backslashes are normalised first because they are separators on Windows only.
+            var safeName = Path.GetFileName(fileName.Replace('\\', '/'));
+            if (string.IsNullOrWhiteSpace(safeName) || safeName is "." or "..")
+                throw new ArgumentException("Invalid document file name", nameof(fileName));
+
+            var dirFull = Path.GetFullPath(dir);
+            var destPath = await Task.Run(() => CopyToUniquePath(sourceFilePath, dirFull, safeName));
             return destPath;
         }
-        catch
+        catch (ArgumentException ex)
         {
+            System.Diagnostics.Debug.WriteLine(
+                $"SaveDocumentAsync rejected file name '{fileName}' for profile '{profileId}': {ex.Message}");
             return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"SaveDocumentAsync failed for profile '{profileId}' from '{sourceFilePath}': {ex}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Copies the file into <paramref name="dirFull"/> without ever overwriting: if the name is
+    /// taken, a numeric suffix is added ("a.pdf" -> "a (1).pdf"). Also verifies the resolved
+    /// path is still inside the directory.
+    /// </summary>
+    private static string CopyToUniquePath(string sourceFilePath, string dirFull, string safeName)
+    {
+        var baseName = Path.GetFileNameWithoutExtension(safeName);
+        var ext = Path.GetExtension(safeName);
+        var prefix = dirFull.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+        for (var i = 0; ; i++)
+        {
+            var candidate = Path.GetFullPath(Path.Combine(dirFull, i == 0 ? safeName : $"{baseName} ({i}){ext}"));
+            if (!candidate.StartsWith(prefix, StringComparison.Ordinal))
+                throw new ArgumentException("File name resolves outside the documents folder");
+
+            try
+            {
+                // overwrite:false throws if another save grabbed the name since we checked.
+                File.Copy(sourceFilePath, candidate, overwrite: false);
+                return candidate;
+            }
+            catch (IOException) when (File.Exists(candidate))
+            {
+                // Name already taken: try the next suffix.
+            }
         }
     }
 
