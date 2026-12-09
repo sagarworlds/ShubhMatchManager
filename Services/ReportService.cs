@@ -58,11 +58,12 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
             .CountAsync(m => m.MeetingDate >= today && m.MeetingDate <= nextWeek
                           && m.Status == MeetingStatus.Scheduled);
 
-        // Pending payments
+        // Pending payments (exclude soft-deleted profiles)
         var allPayments = await db.Payments
             .AsNoTracking()
             .Include(p => p.LineItems)
             .Include(p => p.History)
+            .Where(p => !p.Profile.IsDeleted)
             .ToListAsync();
         var pendingPayments = allPayments.Where(p => p.Balance > 0).ToList();
         var pendingCount = pendingPayments.Count;
@@ -162,7 +163,7 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
             .Include(p => p.History)
             .Where(p => !p.Profile.IsDeleted)
             .ToListAsync();
-        return payments.Sum(p => p.Balance);
+        return payments.Where(p => p.Balance > 0).Sum(p => p.Balance);
     }
 
     public async Task<decimal> GetTotalConcessionAsync(DateTime from, DateTime to)

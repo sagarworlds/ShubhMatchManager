@@ -39,6 +39,7 @@ public interface IPaymentService
 public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentService
 {
     private readonly IDbContextFactory<AppDbContext> _factory = factory;
+    private readonly SemaphoreSlim _paymentLock = new(1, 1);
 
     public async Task<Payment?> GetPaymentAsync(int profileId, PaymentSide side, int? matchRecordId = null)
     {
@@ -70,21 +71,38 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
 
     public async Task<Payment> GetOrCreatePaymentAsync(int profileId, PaymentSide side, int? matchRecordId = null)
     {
-        await using var db = _factory.CreateDbContext();
-        var existing = await GetPaymentAsync(profileId, side, matchRecordId);
-        if (existing is not null) return existing;
-
-        var payment = new Payment
+        await _paymentLock.WaitAsync();
+        try
         {
-            ProfileId = profileId,
-            Side = side,
-            MatchRecordId = matchRecordId,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-        db.Payments.Add(payment);
-        await db.SaveChangesAsync();
-        return payment;
+            await using var db = _factory.CreateDbContext();
+            var query = db.Payments
+                .AsNoTracking()
+                .Include(p => p.LineItems).ThenInclude(li => li.FeeCategory)
+                .Include(p => p.History)
+                .Where(p => p.ProfileId == profileId && p.Side == side);
+
+            if (matchRecordId.HasValue)
+                query = query.Where(p => p.MatchRecordId == matchRecordId);
+
+            var existing = await query.FirstOrDefaultAsync();
+            if (existing is not null) return existing;
+
+            var payment = new Payment
+            {
+                ProfileId = profileId,
+                Side = side,
+                MatchRecordId = matchRecordId,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            db.Payments.Add(payment);
+            await db.SaveChangesAsync();
+            return payment;
+        }
+        finally
+        {
+            _paymentLock.Release();
+        }
     }
 
     public async Task AddPaymentHistoryAsync(int paymentId, decimal amount, PaymentMode mode,
@@ -94,6 +112,18 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
             throw new ArgumentOutOfRangeException(nameof(amount), "Payment amount must be greater than zero.");
 
         await using var db = _factory.CreateDbContext();
+        var payment = await db.Payments
+            .Include(p => p.LineItems)
+            .Include(p => p.History)
+            .FirstOrDefaultAsync(p => p.Id == paymentId)
+            ?? throw new InvalidOperationException("Payment record not found.");
+
+        var totalCharged = payment.LineItems.Sum(li => li.TotalCharged);
+        var newTotalPaid = payment.History.Sum(h => h.Amount) + amount;
+        if (newTotalPaid > totalCharged)
+            throw new InvalidOperationException(
+                $"Total paid (₹{newTotalPaid:N0}) cannot exceed total charged (₹{totalCharged:N0}).");
+
         var history = new PaymentHistory
         {
             PaymentId = paymentId,
@@ -105,11 +135,10 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
             CreatedAt = DateTime.UtcNow
         };
         db.PaymentHistories.Add(history);
+        payment.History.Add(history);
+        payment.UpdatedAt = DateTime.UtcNow;
 
-        // Update payment timestamp
-        var payment = await db.Payments.FindAsync(paymentId);
-        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
-
+        ReconcileLineItemPaidAmounts(payment);
         await db.SaveChangesAsync();
     }
 
@@ -118,7 +147,7 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         string? customTitle = null)
     {
         await using var db = _factory.CreateDbContext();
-        await ApplyLineItemAsync(db, paymentId, feeCategoryId, chargedAmount, quantity, paidAmount, notes, customTitle);
+        await ApplyLineItemAsync(db, paymentId, feeCategoryId, chargedAmount, quantity, paidAmount, notes, customTitle, allowMergeExisting: true);
         await db.SaveChangesAsync();
     }
 
@@ -126,7 +155,7 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         decimal paidAmount, string? notes, string? customTitle, PaymentMode mode, string? receipt, DateTime? date)
     {
         await using var db = _factory.CreateDbContext();
-        await ApplyLineItemAsync(db, paymentId, feeCategoryId, chargedAmount, quantity, paidAmount, notes, customTitle);
+        await ApplyLineItemAsync(db, paymentId, feeCategoryId, chargedAmount, quantity, paidAmount, notes, customTitle, allowMergeExisting: false);
 
         if (paidAmount > 0)
         {
@@ -149,8 +178,8 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
     }
 
     /// <summary>Validates the inputs and stages the line-item insert/update on <paramref name="db"/> (does not save).</summary>
-    private async Task ApplyLineItemAsync(AppDbContext db, int paymentId, int feeCategoryId,
-        decimal chargedAmount, int quantity, decimal paidAmount, string? notes, string? customTitle)
+    private static async Task ApplyLineItemAsync(AppDbContext db, int paymentId, int feeCategoryId,
+        decimal chargedAmount, int quantity, decimal paidAmount, string? notes, string? customTitle, bool allowMergeExisting)
     {
         if (chargedAmount < 0)
             throw new ArgumentOutOfRangeException(nameof(chargedAmount), "Charged amount cannot be negative.");
@@ -162,16 +191,12 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         // Normalise blank titles to null so "no title" is a single, well-defined key.
         customTitle = string.IsNullOrWhiteSpace(customTitle) ? null : customTitle;
 
-        // Match the title exactly (EF translates == with a null parameter to IS NULL).
-        // Treating a null title as a wildcard would overwrite an unrelated custom-titled
-        // line item of the same category.
-        var existing = await db.PaymentLineItems
-            .FirstOrDefaultAsync(li => li.PaymentId == paymentId && li.FeeCategoryId == feeCategoryId
-                && li.CustomTitle == customTitle);
+        PaymentLineItem? existing = allowMergeExisting
+            ? await db.PaymentLineItems.FirstOrDefaultAsync(li =>
+                li.PaymentId == paymentId && li.FeeCategoryId == feeCategoryId && li.CustomTitle == customTitle)
+            : null;
 
-        // Reject overpayment BEFORE touching any tracked entity: PaidAmount accumulates, so
-        // check the resulting running total. Throwing after mutating would leave dirty
-        // tracked changes that a later SaveChanges on a shared context would persist.
+        // Reject overpayment BEFORE touching any tracked entity.
         var resultingPaid = (existing?.PaidAmount ?? 0) + paidAmount;
         if (resultingPaid > chargedAmount * quantity)
             throw new InvalidOperationException(
@@ -181,12 +206,8 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         {
             existing.ChargedAmount = chargedAmount;
             existing.Quantity = quantity;
-            // paidAmount is the amount being paid NOW (the caller also appends the same
-            // amount to PaymentHistory), so accumulate rather than overwrite. Otherwise
-            // PaymentLineItem.BalanceDue drifts from Payment.Balance (derived from history).
             existing.PaidAmount += paidAmount;
             existing.Notes = notes;
-            // NOTE: DefaultAmountSnapshot is NEVER updated after initial creation
         }
         else
         {
@@ -233,7 +254,7 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
             .Include(p => p.History)
             .Where(p => !p.Profile.IsDeleted)
             .ToListAsync();
-        return payments.Sum(p => p.Balance);
+        return payments.Where(p => p.Balance > 0).Sum(p => p.Balance);
     }
 
     public async Task<decimal> GetTotalIncomeAsync(DateTime from, DateTime to)
@@ -338,19 +359,33 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
 
     public async Task UpdatePaymentHistoryAsync(int historyId, decimal amount, PaymentMode mode, string? receiptNumber, string? notes, DateTime date)
     {
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(amount), "Payment amount must be greater than zero.");
+
         await using var db = _factory.CreateDbContext();
         var history = await db.PaymentHistories.FindAsync(historyId);
         if (history is null) return;
+
+        var payment = await db.Payments
+            .Include(p => p.LineItems)
+            .Include(p => p.History)
+            .FirstOrDefaultAsync(p => p.Id == history.PaymentId);
+        if (payment is null) return;
+
+        var totalCharged = payment.LineItems.Sum(li => li.TotalCharged);
+        var otherPaid = payment.History.Where(h => h.Id != historyId).Sum(h => h.Amount);
+        if (otherPaid + amount > totalCharged)
+            throw new InvalidOperationException(
+                $"Updated total paid (₹{otherPaid + amount:N0}) cannot exceed total charged (₹{totalCharged:N0}).");
 
         history.Amount = amount;
         history.PaymentMode = mode;
         history.ReceiptNumber = receiptNumber;
         history.Notes = notes;
         history.Date = date;
+        payment.UpdatedAt = DateTime.UtcNow;
 
-        var payment = await db.Payments.FindAsync(history.PaymentId);
-        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
-
+        ReconcileLineItemPaidAmounts(payment);
         await db.SaveChangesAsync();
     }
 
@@ -360,11 +395,18 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         var history = await db.PaymentHistories.FindAsync(historyId);
         if (history is null) return;
 
-        int paymentId = history.PaymentId;
-        db.PaymentHistories.Remove(history);
+        var payment = await db.Payments
+            .Include(p => p.LineItems)
+            .Include(p => p.History)
+            .FirstOrDefaultAsync(p => p.Id == history.PaymentId);
 
-        var payment = await db.Payments.FindAsync(paymentId);
-        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
+        db.PaymentHistories.Remove(history);
+        if (payment is not null)
+        {
+            payment.History.Remove(history);
+            payment.UpdatedAt = DateTime.UtcNow;
+            ReconcileLineItemPaidAmounts(payment);
+        }
 
         await db.SaveChangesAsync();
     }
@@ -375,12 +417,36 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         var lineItem = await db.PaymentLineItems.FindAsync(lineItemId);
         if (lineItem is null) return;
 
-        int paymentId = lineItem.PaymentId;
+        var payment = await db.Payments
+            .Include(p => p.LineItems)
+            .Include(p => p.History)
+            .FirstOrDefaultAsync(p => p.Id == lineItem.PaymentId);
+
+        if (payment is not null)
+        {
+            var remainingCharged = payment.LineItems.Where(li => li.Id != lineItemId).Sum(li => li.TotalCharged);
+            var totalPaid = payment.History.Sum(h => h.Amount);
+            if (remainingCharged < totalPaid)
+                throw new InvalidOperationException(
+                    "Cannot remove this charge while recorded receipts exceed the remaining total. Delete or reduce the payment receipts first.");
+
+            payment.LineItems.Remove(lineItem);
+            payment.UpdatedAt = DateTime.UtcNow;
+            ReconcileLineItemPaidAmounts(payment);
+        }
+
         db.PaymentLineItems.Remove(lineItem);
-
-        var payment = await db.Payments.FindAsync(paymentId);
-        if (payment is not null) payment.UpdatedAt = DateTime.UtcNow;
-
         await db.SaveChangesAsync();
+    }
+
+    private static void ReconcileLineItemPaidAmounts(Payment payment)
+    {
+        decimal remainingToAllocate = payment.History.Sum(h => h.Amount);
+        foreach (var item in payment.LineItems.OrderBy(li => li.Id))
+        {
+            decimal alloc = Math.Min(item.TotalCharged, Math.Max(0m, remainingToAllocate));
+            item.PaidAmount = alloc;
+            remainingToAllocate -= alloc;
+        }
     }
 }

@@ -66,33 +66,39 @@ public partial class AddPaymentViewModel : ObservableObject
         _profileService = profileService;
         PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ProfileIdStr) or nameof(SideStr))
-                _ = LoadProfileAndCategoriesAsync();
-            else if (e.PropertyName is nameof(ChargedAmount) or nameof(Quantity) or nameof(DefaultAmount))
+            if (e.PropertyName is nameof(ChargedAmount) or nameof(Quantity) or nameof(DefaultAmount))
                 UpdateCalculations();
         };
     }
 
-
-
+    [RelayCommand]
     private async Task LoadProfileAndCategoriesAsync()
     {
-        if (int.TryParse(ProfileIdStr, out int pid))
+        try
         {
-            CurrentProfile = await _profileService.GetByIdAsync(pid);
-        }
-
-        var categories = await _paymentService.GetActiveFeeCategoriesAsync();
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            FeeCategories.Clear();
-            foreach (var cat in categories) FeeCategories.Add(cat);
-
-            if (SelectedFeeCategory == null && FeeCategories.Count > 0)
+            if (int.TryParse(ProfileIdStr, out int pid))
             {
-                SelectedFeeCategory = FeeCategories[0];
+                CurrentProfile = await _profileService.GetByIdAsync(pid);
             }
-        });
+
+            var categories = await _paymentService.GetActiveFeeCategoriesAsync();
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                FeeCategories.Clear();
+                foreach (var cat in categories) FeeCategories.Add(cat);
+
+                if (SelectedFeeCategory == null && FeeCategories.Count > 0)
+                {
+                    SelectedFeeCategory = FeeCategories[0];
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"AddPayment load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not load fee categories or profile.", "OK");
+        }
     }
 
     private void OnFeeCategoryChanged(FeeCategory? category)
@@ -137,6 +143,8 @@ public partial class AddPaymentViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
+        if (IsSaving) return;
+
         if (SelectedFeeCategory == null)
         {
             await Shell.Current.DisplayAlertAsync("Validation Error", "Please select a fee category.", "OK");

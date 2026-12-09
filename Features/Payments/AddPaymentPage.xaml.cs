@@ -9,4 +9,18 @@ public partial class AddPaymentPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        try
+        {
+            if (BindingContext is AddPaymentViewModel vm)
+                await vm.LoadProfileAndCategoriesCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"AddPaymentPage OnAppearing error: {ex.Message}");
+        }
+    }
 }

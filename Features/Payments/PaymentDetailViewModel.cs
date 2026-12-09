@@ -33,17 +33,12 @@ public partial class PaymentDetailViewModel : ObservableObject
     {
         _paymentService = paymentService;
         _profileService = profileService;
-        PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(ProfileIdStr) or nameof(SideStr))
-                _ = LoadAsync();
-        };
     }
 
     [RelayCommand]
     private async Task LoadAsync()
     {
-        if (!int.TryParse(ProfileIdStr, out int pid)) return;
+        if (IsLoading || !int.TryParse(ProfileIdStr, out int pid)) return;
 
         IsLoading = true;
         try
@@ -101,8 +96,16 @@ public partial class PaymentDetailViewModel : ObservableObject
 
         if (confirm)
         {
-            await _paymentService.DeletePaymentHistoryAsync(history.Id);
-            await LoadAsync();
+            try
+            {
+                await _paymentService.DeletePaymentHistoryAsync(history.Id);
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                    await Shell.Current.DisplayAlertAsync("Error", $"Failed to delete receipt: {ex.Message}", "OK"));
+            }
         }
     }
 
@@ -120,15 +123,23 @@ public partial class PaymentDetailViewModel : ObservableObject
 
         if (!string.IsNullOrWhiteSpace(result) && decimal.TryParse(result, out decimal newAmount) && newAmount > 0)
         {
-            await _paymentService.UpdatePaymentHistoryAsync(
-                history.Id,
-                newAmount,
-                history.PaymentMode,
-                history.ReceiptNumber,
-                history.Notes,
-                history.Date);
+            try
+            {
+                await _paymentService.UpdatePaymentHistoryAsync(
+                    history.Id,
+                    newAmount,
+                    history.PaymentMode,
+                    history.ReceiptNumber,
+                    history.Notes,
+                    history.Date);
 
-            await LoadAsync();
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                    await Shell.Current.DisplayAlertAsync("Error", $"Failed to update receipt: {ex.Message}", "OK"));
+            }
         }
     }
 
@@ -142,8 +153,16 @@ public partial class PaymentDetailViewModel : ObservableObject
 
         if (confirm)
         {
-            await _paymentService.DeleteLineItemAsync(item.Id);
-            await LoadAsync();
+            try
+            {
+                await _paymentService.DeleteLineItemAsync(item.Id);
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                    await Shell.Current.DisplayAlertAsync("Cannot Delete Item", ex.Message, "OK"));
+            }
         }
     }
 }
