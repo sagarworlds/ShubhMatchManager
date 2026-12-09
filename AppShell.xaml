@@ -7,6 +7,7 @@
        xmlns:payments="clr-namespace:ShubhMatchManager.Features.Payments"
        xmlns:matches="clr-namespace:ShubhMatchManager.Features.Matches"
        xmlns:marriages="clr-namespace:ShubhMatchManager.Features.Marriages"
+       xmlns:more="clr-namespace:ShubhMatchManager.Features.More"
        xmlns:reports="clr-namespace:ShubhMatchManager.Features.Reports"
        xmlns:settings="clr-namespace:ShubhMatchManager.Features.Settings"
        xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
@@ -34,7 +35,7 @@
         </Tab>
 
         <Tab Title="{loc:Translate AppShell_Tab_More}" Icon="menu.png">
-            <ShellContent ContentTemplate="{DataTemplate matches:MatchListPage}" Route="matches" />
+            <ShellContent ContentTemplate="{DataTemplate more:MorePage}" Route="more" />
         </Tab>
 
     </TabBar>

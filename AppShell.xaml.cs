@@ -35,6 +35,10 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("add-payment", typeof(Features.Payments.AddPaymentPage));
         Routing.RegisterRoute("AddPaymentPage", typeof(Features.Payments.AddPaymentPage));
 
+        Routing.RegisterRoute("matches", typeof(Features.Matches.MatchListPage));
+        Routing.RegisterRoute("match-list", typeof(Features.Matches.MatchListPage));
+        Routing.RegisterRoute("MatchListPage", typeof(Features.Matches.MatchListPage));
+
         Routing.RegisterRoute("match-detail", typeof(Features.Matches.MatchDetailPage));
         Routing.RegisterRoute("MatchDetailPage", typeof(Features.Matches.MatchDetailPage));
 

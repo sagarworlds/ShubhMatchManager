@@ -104,7 +104,19 @@ public partial class DashboardViewModel : ObservableObject
     private async Task NavigateToFemaleProfiles() => await Shell.Current.GoToAsync("//profiles?gender=Female");
 
     [RelayCommand]
-    private async Task NavigateToAutoMatches() => await Shell.Current.GoToAsync("//matches?filter=AutoPending");
+    private async Task NavigateToAutoMatches() => await Shell.Current.GoToAsync("matches?filter=AutoPending");
+
+    [RelayCommand]
+    private async Task NavigateToMatches() => await Shell.Current.GoToAsync("matches");
+
+    [RelayCommand]
+    private async Task NavigateToMarriages() => await Shell.Current.GoToAsync("marriage-list");
+
+    [RelayCommand]
+    private async Task NavigateToReports() => await Shell.Current.GoToAsync("reports");
+
+    [RelayCommand]
+    private async Task NavigateToSettings() => await Shell.Current.GoToAsync("settings");
 
     [RelayCommand]
     private async Task NavigateToAddMaleProfile() => await Shell.Current.GoToAsync("add-edit-profile?gender=Male");

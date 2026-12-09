@@ -6,6 +6,7 @@ using ShubhMatchManager.Features.Dashboard;
 using ShubhMatchManager.Features.Lock;
 using ShubhMatchManager.Features.Matches;
 using ShubhMatchManager.Features.Marriages;
+using ShubhMatchManager.Features.More;
 using ShubhMatchManager.Features.Payments;
 using ShubhMatchManager.Features.Profiles;
 using ShubhMatchManager.Features.Reports;
@@ -68,6 +69,7 @@ public static class MauiProgram
         builder.Services.AddTransient<MarriageDetailViewModel>();
         builder.Services.AddTransient<ReportsViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<MoreViewModel>();
 
         // ── Pages ─────────────────────────────────────────────────────────
         builder.Services.AddTransient<AppShell>();
@@ -88,6 +90,7 @@ public static class MauiProgram
         builder.Services.AddTransient<MarriageDetailPage>();
         builder.Services.AddTransient<ReportsPage>();
         builder.Services.AddTransient<SettingsPage>();
+        builder.Services.AddTransient<MorePage>();
 
 #if DEBUG
         builder.Logging.AddDebug();
