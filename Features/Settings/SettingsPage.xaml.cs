@@ -10,9 +10,16 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel = viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.LoadSettingsCommand.Execute(null);
+        try
+        {
+            await _viewModel.LoadSettingsCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"SettingsPage OnAppearing error: {ex.Message}");
+        }
     }
 }

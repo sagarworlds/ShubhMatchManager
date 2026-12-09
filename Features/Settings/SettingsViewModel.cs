@@ -15,6 +15,8 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IDbContextFactory<AppDbContext> _factory;
 
     private readonly IBackupService _backupService;
+    private bool _isApplyingLoadedSettings;
+    private bool _isHandlingSecurityToggle;
 
         [ObservableProperty] private string brokerName;
         [ObservableProperty] private string businessName;
@@ -57,14 +59,22 @@ public partial class SettingsViewModel : ObservableObject
             var settings = await db.AppSettings.FindAsync(1);
             if (settings != null)
             {
-                BrokerName = settings.BrokerName;
-                BusinessName = settings.BusinessName;
-                MobileNumber = settings.MobileNumber;
-                SelectedLanguage = settings.PreferredLanguage;
-                ThemeIndex = (int)settings.ThemePreference;
-                IsPinEnabled = settings.IsPinEnabled;
-                IsBiometricEnabled = settings.IsBiometricEnabled;
-                LastBackupDate = settings.LastBackupDate;
+                _isApplyingLoadedSettings = true;
+                try
+                {
+                    BrokerName = settings.BrokerName;
+                    BusinessName = settings.BusinessName;
+                    MobileNumber = settings.MobileNumber;
+                    SelectedLanguage = settings.PreferredLanguage;
+                    ThemeIndex = (int)settings.ThemePreference;
+                    IsPinEnabled = settings.IsPinEnabled;
+                    IsBiometricEnabled = settings.IsBiometricEnabled;
+                    LastBackupDate = settings.LastBackupDate;
+                }
+                finally
+                {
+                    _isApplyingLoadedSettings = false;
+                }
             }
 
             IsBiometricAvailable = await _securityService.IsBiometricAvailableAsync();
@@ -125,8 +135,10 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ChangeThemeAsync(int index)
+    private async Task ChangeThemeAsync(string indexStr)
     {
+        if (!int.TryParse(indexStr, out int index)) return;
+
         ThemeIndex = index;
         Application.Current!.UserAppTheme = index switch
         {
@@ -140,50 +152,151 @@ public partial class SettingsViewModel : ObservableObject
         if (settings != null)
         {
             settings.ThemePreference = (ThemePreference)index;
+            settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+        }
+    }
+
+    partial void OnIsPinEnabledChanged(bool value)
+    {
+        if (_isApplyingLoadedSettings || _isHandlingSecurityToggle) return;
+        _ = HandlePinToggleAsync(value);
+    }
+
+    private async Task HandlePinToggleAsync(bool enable)
+    {
+        _isHandlingSecurityToggle = true;
+        try
+        {
+            bool succeeded = enable ? await SetupPinInternalAsync() : await DisablePinInternalAsync();
+            if (!succeeded)
+            {
+                IsPinEnabled = !enable;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"HandlePinToggleAsync failed: {ex}");
+            IsPinEnabled = !enable;
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to update PIN lock: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _isHandlingSecurityToggle = false;
+        }
+    }
+
+    partial void OnIsBiometricEnabledChanged(bool value)
+    {
+        if (_isApplyingLoadedSettings || _isHandlingSecurityToggle) return;
+        _ = PersistBiometricAsync(value);
+    }
+
+    private async Task PersistBiometricAsync(bool enable)
+    {
+        _isHandlingSecurityToggle = true;
+        try
+        {
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
+            if (settings != null)
+            {
+                settings.IsBiometricEnabled = enable;
+                settings.UpdatedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"PersistBiometricAsync failed: {ex}");
+            IsBiometricEnabled = !enable;
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to update biometric setting: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _isHandlingSecurityToggle = false;
         }
     }
 
     [RelayCommand]
     private async Task SetupPinAsync()
     {
+        _isHandlingSecurityToggle = true;
+        try
+        {
+            if (await SetupPinInternalAsync())
+                IsPinEnabled = true;
+        }
+        finally
+        {
+            _isHandlingSecurityToggle = false;
+        }
+    }
+
+    private async Task<bool> SetupPinInternalAsync()
+    {
+        if (Shell.Current is null) return false;
+
         var pin = await Shell.Current.DisplayPromptAsync("Setup PIN", "Enter new 6-digit Security PIN", maxLength: 6, keyboard: Keyboard.Numeric);
-        if (string.IsNullOrWhiteSpace(pin) || pin.Length != 6) return;
+        if (string.IsNullOrWhiteSpace(pin) || pin.Length != 6 || !pin.All(char.IsDigit))
+        {
+            if (!string.IsNullOrWhiteSpace(pin))
+                await Shell.Current.DisplayAlertAsync("Error", "PIN must be 6 digits.", "OK");
+            return false;
+        }
 
         var confirm = await Shell.Current.DisplayPromptAsync("Confirm PIN", "Re-enter 6-digit PIN", maxLength: 6, keyboard: Keyboard.Numeric);
         if (pin != confirm)
         {
             await Shell.Current.DisplayAlertAsync("Error", "PIN mismatch. Please try again.", "OK");
-            return;
+            return false;
         }
 
         bool success = await _securityService.SetPinAsync(pin);
         if (success)
         {
             _securityService.SetSessionAuthenticated(true);
-            IsPinEnabled = true;
             await Shell.Current.DisplayAlertAsync("Success", "App PIN lock enabled successfully!", "OK");
         }
+        return success;
     }
 
     [RelayCommand]
     private async Task DisablePinAsync()
     {
+        _isHandlingSecurityToggle = true;
+        try
+        {
+            if (await DisablePinInternalAsync())
+                IsPinEnabled = false;
+        }
+        finally
+        {
+            _isHandlingSecurityToggle = false;
+        }
+    }
+
+    private async Task<bool> DisablePinInternalAsync()
+    {
+        if (Shell.Current is null) return false;
+
         var lockout = _securityService.GetLockoutRemaining();
         if (lockout > TimeSpan.Zero)
         {
             await Shell.Current.DisplayAlertAsync("Locked", $"Too many incorrect attempts. Try again in {Math.Ceiling(lockout.TotalSeconds)} seconds.", "OK");
-            return;
+            return false;
         }
 
         var pin = await Shell.Current.DisplayPromptAsync("Disable PIN", "Enter current 6-digit PIN", maxLength: 6, keyboard: Keyboard.Numeric);
-        if (string.IsNullOrWhiteSpace(pin)) return;
+        if (string.IsNullOrWhiteSpace(pin)) return false;
 
         bool valid = await _securityService.ValidatePinAsync(pin);
         if (!valid)
         {
             await Shell.Current.DisplayAlertAsync("Error", "Incorrect PIN.", "OK");
-            return;
+            return false;
         }
 
         await using var db = _factory.CreateDbContext();
@@ -191,22 +304,29 @@ public partial class SettingsViewModel : ObservableObject
         if (settings != null)
         {
             settings.IsPinEnabled = false;
+            settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
-            IsPinEnabled = false;
             await Shell.Current.DisplayAlertAsync("Success", "PIN lock disabled.", "OK");
+            return true;
         }
+        return false;
     }
 
     [RelayCommand]
     private async Task ToggleBiometricAsync()
     {
-        await using var db = _factory.CreateDbContext();
-        var settings = await db.AppSettings.FindAsync(1);
-        if (settings != null)
+        await PersistBiometricAsync(!IsBiometricEnabled);
+        _isHandlingSecurityToggle = true;
+        try
         {
-            settings.IsBiometricEnabled = !settings.IsBiometricEnabled;
-            await db.SaveChangesAsync();
-            IsBiometricEnabled = settings.IsBiometricEnabled;
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
+            if (settings != null)
+                IsBiometricEnabled = settings.IsBiometricEnabled;
+        }
+        finally
+        {
+            _isHandlingSecurityToggle = false;
         }
     }
 
