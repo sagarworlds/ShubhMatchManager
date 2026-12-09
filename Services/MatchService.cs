@@ -9,6 +9,7 @@ public interface IMatchService
 {
     Task<List<MatchRecord>> GetAllAsync(MatchStatus? status = null);
     Task<List<Marriage>> GetAllMarriagesAsync();
+    Task<Marriage> SaveMarriageAsync(int matchRecordId, DateTime marriageDate, decimal groomFinalPayment, decimal brideFinalPayment, string remarks, bool isCaseClosed);
     Task<List<MatchRecord>> GetByProfileIdAsync(int profileId);
     Task<MatchRecord?> GetByIdAsync(int id);
     Task<MatchRecord> CreateManualMatchAsync(int groomProfileId, int brideProfileId, string notes = "");
@@ -55,6 +56,56 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
                 .ThenInclude(mr => mr.BrideProfile)
             .OrderByDescending(m => m.MarriageDate)
             .ToListAsync();
+    }
+
+    public async Task<Marriage> SaveMarriageAsync(
+        int matchRecordId,
+        DateTime marriageDate,
+        decimal groomFinalPayment,
+        decimal brideFinalPayment,
+        string remarks,
+        bool isCaseClosed)
+    {
+        if (groomFinalPayment < 0)
+            throw new ArgumentOutOfRangeException(nameof(groomFinalPayment), "Payment cannot be negative.");
+        if (brideFinalPayment < 0)
+            throw new ArgumentOutOfRangeException(nameof(brideFinalPayment), "Payment cannot be negative.");
+
+        await using var db = _factory.CreateDbContext();
+        var match = await db.MatchRecords
+            .Include(m => m.Marriage)
+            .FirstOrDefaultAsync(m => m.Id == matchRecordId)
+            ?? throw new InvalidOperationException("Match record not found.");
+
+        var now = DateTime.UtcNow;
+        if (match.Marriage is null)
+        {
+            match.Marriage = new Marriage
+            {
+                MatchRecordId = matchRecordId,
+                MarriageDate = marriageDate,
+                FinalPaymentGroomSide = groomFinalPayment,
+                FinalPaymentBrideSide = brideFinalPayment,
+                Remarks = remarks ?? string.Empty,
+                IsCaseClosed = isCaseClosed,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+        }
+        else
+        {
+            match.Marriage.MarriageDate = marriageDate;
+            match.Marriage.FinalPaymentGroomSide = groomFinalPayment;
+            match.Marriage.FinalPaymentBrideSide = brideFinalPayment;
+            match.Marriage.Remarks = remarks ?? string.Empty;
+            match.Marriage.IsCaseClosed = isCaseClosed;
+            match.Marriage.UpdatedAt = now;
+        }
+
+        match.Status = MatchStatus.Married;
+        match.UpdatedAt = now;
+        await db.SaveChangesAsync();
+        return match.Marriage;
     }
 
     public async Task<List<MatchRecord>> GetByProfileIdAsync(int profileId)

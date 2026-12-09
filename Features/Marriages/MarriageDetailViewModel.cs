@@ -8,54 +8,155 @@ namespace ShubhMatchManager.Features.Marriages;
 [QueryProperty(nameof(MatchRecordIdStr), "MatchRecordIdStr")]
 public partial class MarriageDetailViewModel : ObservableObject
 {
-        [ObservableProperty] private string matchRecordIdStr;
-        [ObservableProperty] private MatchRecord? currentMatch;
-        [ObservableProperty] private Profile? groomProfile;
-        [ObservableProperty] private Profile? brideProfile;
-        [ObservableProperty] private DateTime marriageDate;
-        [ObservableProperty] private decimal groomFinalPayment;
-        [ObservableProperty] private decimal brideFinalPayment;
-        [ObservableProperty] private string remarks;
-        [ObservableProperty] private bool isCaseClosed;
-        [ObservableProperty] private bool isLoading;
+    private readonly IMatchService _matchService;
+
+    [ObservableProperty] private string matchRecordIdStr;
+    [ObservableProperty] private MatchRecord? currentMatch;
+    [ObservableProperty] private Profile? groomProfile;
+    [ObservableProperty] private Profile? brideProfile;
+    [ObservableProperty] private DateTime marriageDate;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalFinalPayment))]
+    private decimal groomFinalPayment;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalFinalPayment))]
+    private decimal brideFinalPayment;
+
+    [ObservableProperty] private string remarks;
+    [ObservableProperty] private bool isCaseClosed;
+    [ObservableProperty] private bool isLoading;
 
     public decimal TotalFinalPayment => GroomFinalPayment + BrideFinalPayment;
 
-    public MarriageDetailViewModel()
+    public MarriageDetailViewModel(IMatchService matchService)
     {
+        _matchService = matchService;
         MatchRecordIdStr = string.Empty;
-        MarriageDate = DateTime.Now;
+        MarriageDate = DateTime.Today;
         Remarks = string.Empty;
     }
 
     [RelayCommand]
     private async Task LoadAsync()
     {
+        if (IsLoading || !int.TryParse(MatchRecordIdStr, out int matchId)) return;
+
         IsLoading = true;
-        IsLoading = false;
+        try
+        {
+            var match = await _matchService.GetByIdAsync(matchId);
+            if (match is null)
+            {
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.DisplayAlertAsync("Marriage", "Match record not found.", "OK");
+                    await Shell.Current.GoToAsync("..");
+                }
+                return;
+            }
+
+            CurrentMatch = match;
+            GroomProfile = match.GroomProfile;
+            BrideProfile = match.BrideProfile;
+
+            if (match.Marriage is not null)
+            {
+                MarriageDate = match.Marriage.MarriageDate;
+                GroomFinalPayment = match.Marriage.FinalPaymentGroomSide;
+                BrideFinalPayment = match.Marriage.FinalPaymentBrideSide;
+                Remarks = match.Marriage.Remarks;
+                IsCaseClosed = match.Marriage.IsCaseClosed;
+            }
+            else
+            {
+                MarriageDate = DateTime.Today;
+                GroomFinalPayment = 0;
+                BrideFinalPayment = 0;
+                Remarks = string.Empty;
+                IsCaseClosed = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"MarriageDetail load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not load marriage details.", "OK");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     [RelayCommand]
     private async Task SaveAsync()
     {
-        await Shell.Current.DisplayAlertAsync("Success", "Marriage record saved", "OK");
+        await SaveInternalAsync();
+    }
+
+    private async Task<bool> SaveInternalAsync()
+    {
+        if (!int.TryParse(MatchRecordIdStr, out int matchId))
+        {
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Invalid match reference.", "OK");
+            return false;
+        }
+
+        if (GroomFinalPayment < 0 || BrideFinalPayment < 0)
+        {
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Validation Error", "Final payment amounts cannot be negative.", "OK");
+            return false;
+        }
+
+        IsLoading = true;
+        try
+        {
+            await _matchService.SaveMarriageAsync(
+                matchId,
+                MarriageDate,
+                GroomFinalPayment,
+                BrideFinalPayment,
+                Remarks,
+                IsCaseClosed);
+
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Success", "Marriage record saved", "OK");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"MarriageDetail save failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", $"Could not save marriage record: {ex.Message}", "OK");
+            return false;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     [RelayCommand]
     private async Task CloseCaseAsync()
     {
+        if (Shell.Current is null) return;
         bool confirm = await Shell.Current.DisplayAlertAsync("Confirm", "⚠️ Closing case is permanent. Marks this marriage as complete. Proceed?", "Yes", "No");
-        if (confirm)
-        {
-            IsCaseClosed = true;
-            await SaveAsync();
-        }
+        if (!confirm) return;
+
+        IsCaseClosed = true;
+        if (!await SaveInternalAsync())
+            IsCaseClosed = false;
     }
 
     [RelayCommand]
     private async Task ReopenCaseAsync()
     {
         IsCaseClosed = false;
-        await SaveAsync();
+        if (!await SaveInternalAsync())
+            IsCaseClosed = true;
     }
 }
