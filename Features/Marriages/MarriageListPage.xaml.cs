@@ -9,4 +9,18 @@ public partial class MarriageListPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        try
+        {
+            if (BindingContext is MarriageListViewModel vm)
+                await vm.LoadCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"MarriageListPage OnAppearing error: {ex.Message}");
+        }
+    }
 }

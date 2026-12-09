@@ -8,24 +8,48 @@ namespace ShubhMatchManager.Features.Marriages;
 
 public partial class MarriageListViewModel : ObservableObject
 {
-        [ObservableProperty] private bool isLoading;
-        [ObservableProperty] private int totalMarriages;
+    private readonly IMatchService _matchService;
+
+    [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private int totalMarriages;
 
     public ObservableCollection<Marriage> Marriages { get; } = new();
 
-    public MarriageListViewModel() { }
+    public MarriageListViewModel(IMatchService matchService)
+    {
+        _matchService = matchService;
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
     {
+        if (IsLoading) return;
         IsLoading = true;
-        Marriages.Clear();
-        IsLoading = false;
+        try
+        {
+            var list = await _matchService.GetAllMarriagesAsync();
+            Marriages.Clear();
+            foreach (var marriage in list)
+                Marriages.Add(marriage);
+
+            TotalMarriages = Marriages.Count;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"MarriageList load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not load marriages.", "OK");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     [RelayCommand]
-    private async Task NavigateToDetailAsync(Marriage m)
+    private async Task NavigateToDetailAsync(Marriage? m)
     {
+        if (m is null) return;
         await Shell.Current.GoToAsync($"marriage-detail?MatchRecordIdStr={m.MatchRecordId}");
     }
 }

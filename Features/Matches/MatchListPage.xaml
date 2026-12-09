@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:ShubhMatchManager.Features.Matches"
+             xmlns:models="clr-namespace:ShubhMatchManager.Models"
              xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
              x:Class="ShubhMatchManager.Features.Matches.MatchListPage"
              Title="{loc:Translate MatchHistory_Title}">
@@ -31,10 +32,21 @@
 
         <CollectionView Grid.Row="2" ItemsSource="{Binding FilteredMatches}">
             <CollectionView.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="models:MatchRecord">
                     <Border Style="{StaticResource Card}" Margin="16,8">
-                        <Grid>
-                            <Label Text="{Binding Status}" FontAttributes="Bold" />
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MatchListViewModel}}, Path=NavigateToMatchDetailCommand}"
+                                                  CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto" RowSpacing="4" ColumnSpacing="8">
+                            <HorizontalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
+                                <Label Text="{Binding GroomProfile.FullName}" FontAttributes="Bold" FontSize="15" />
+                                <Label Text="💍" FontSize="14" />
+                                <Label Text="{Binding BrideProfile.FullName}" FontAttributes="Bold" FontSize="15" />
+                            </HorizontalStackLayout>
+                            <Label Grid.Row="0" Grid.Column="1" Text="{Binding CompatibilityScore, StringFormat='{0}%'}" FontAttributes="Bold" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                            <Label Grid.Row="1" Grid.Column="0" Text="{Binding Status}" Style="{StaticResource SubText}" />
+                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding CompatibilityLabel}" Style="{StaticResource MutedText}" HorizontalOptions="End" />
                         </Grid>
                     </Border>
                 </DataTemplate>

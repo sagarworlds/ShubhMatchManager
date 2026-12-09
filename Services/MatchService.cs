@@ -8,6 +8,7 @@ namespace ShubhMatchManager.Services;
 public interface IMatchService
 {
     Task<List<MatchRecord>> GetAllAsync(MatchStatus? status = null);
+    Task<List<Marriage>> GetAllMarriagesAsync();
     Task<List<MatchRecord>> GetByProfileIdAsync(int profileId);
     Task<MatchRecord?> GetByIdAsync(int id);
     Task<MatchRecord> CreateManualMatchAsync(int groomProfileId, int brideProfileId, string notes = "");
@@ -41,6 +42,19 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
 
         if (status.HasValue) q = q.Where(m => m.Status == status.Value);
         return await q.OrderByDescending(m => m.CreatedAt).ToListAsync();
+    }
+
+    public async Task<List<Marriage>> GetAllMarriagesAsync()
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.Marriages
+            .AsNoTracking()
+            .Include(m => m.MatchRecord)
+                .ThenInclude(mr => mr.GroomProfile)
+            .Include(m => m.MatchRecord)
+                .ThenInclude(mr => mr.BrideProfile)
+            .OrderByDescending(m => m.MarriageDate)
+            .ToListAsync();
     }
 
     public async Task<List<MatchRecord>> GetByProfileIdAsync(int profileId)

@@ -27,25 +27,45 @@ public partial class MatchListViewModel : ObservableObject
     [RelayCommand]
     private async Task LoadAsync()
     {
+        if (IsLoading) return;
         IsLoading = true;
-        AllMatches.Clear();
-        FilteredMatches.Clear();
-        // Load matches
-        IsLoading = false;
+        try
+        {
+            var matches = await _matchService.GetAllAsync();
+            AllMatches.Clear();
+            foreach (var match in matches)
+                AllMatches.Add(match);
+
+            AutoMatchCount = matches.Count(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
+            FilterByStatus(SelectedStatusFilter);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"MatchList load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not load matches.", "OK");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     [RelayCommand]
     private void FilterByStatus(string status)
     {
-        SelectedStatusFilter = status;
+        SelectedStatusFilter = string.IsNullOrWhiteSpace(status) ? "All" : status;
         FilteredMatches.Clear();
-        var matches = status == "All" ? AllMatches : AllMatches.Where(m => m.Status.ToString() == status);
+        var matches = SelectedStatusFilter == "All"
+            ? AllMatches
+            : AllMatches.Where(m => m.Status.ToString() == SelectedStatusFilter);
         foreach (var match in matches) FilteredMatches.Add(match);
     }
 
     [RelayCommand]
-    private async Task NavigateToMatchDetailAsync(MatchRecord match)
+    private async Task NavigateToMatchDetailAsync(MatchRecord? match)
     {
+        if (match is null) return;
         await Shell.Current.GoToAsync($"match-detail?MatchIdStr={match.Id}");
     }
 }
