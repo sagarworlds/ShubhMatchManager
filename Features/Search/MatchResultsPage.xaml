@@ -12,7 +12,8 @@
 
     <Grid RowDefinitions="Auto, *">
         <!-- Base Profile Summary -->
-        <Border Grid.Row="0" Margin="16,16,16,8" Style="{StaticResource Card}" BackgroundColor="{StaticResource Primary}">
+        <Border Grid.Row="0" Margin="16,16,16,8" Style="{StaticResource Card}" BackgroundColor="{StaticResource Primary}"
+                IsVisible="{Binding BaseProfile, Converter={StaticResource StringNotEmptyToBoolConverter}}">
             <VerticalStackLayout Spacing="2">
                 <Label Text="MATCH CANDIDATES FOR" TextColor="White" FontSize="11" FontAttributes="Bold" Opacity="0.8"/>
                 <Label Text="{Binding BaseProfile.FullName}" TextColor="White" FontSize="18" FontAttributes="Bold"/>
@@ -22,21 +23,25 @@
 
         <CollectionView Grid.Row="1" ItemsSource="{Binding MatchResults}">
             <CollectionView.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="vm:MatchResultItem">
                     <Border Style="{StaticResource Card}" Margin="16,4">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MatchResultsViewModel}}, Path=NavigateToProfileCommand}"
+                                                  CommandParameter="{Binding Profile}" />
+                        </Border.GestureRecognizers>
                         <Grid ColumnDefinitions="*, Auto, Auto" RowDefinitions="Auto, Auto" RowSpacing="4">
                             <VerticalStackLayout Grid.Row="0" Grid.Column="0">
-                                <Label Text="{Binding Candidate.FullName}" FontAttributes="Bold" FontSize="16" />
-                                <Label Text="{Binding Candidate.City}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" FontSize="12" />
+                                <Label Text="{Binding Profile.FullName}" FontAttributes="Bold" FontSize="16" />
+                                <Label Text="{Binding Profile.City}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" FontSize="12" />
                             </VerticalStackLayout>
                             
-                            <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" BackgroundColor="{Binding Score.TotalScore, Converter={StaticResource ScoreToColorConverter}}" StrokeShape="RoundRectangle 15" Padding="10,6" VerticalOptions="Center">
-                                <Label Text="{Binding Score.TotalScore, StringFormat='{0}%'}" TextColor="White" FontAttributes="Bold" FontSize="14"/>
+                            <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" BackgroundColor="{Binding CompatibilityScore, Converter={StaticResource ScoreToColorConverter}}" StrokeShape="RoundRectangle 15" Padding="10,6" VerticalOptions="Center">
+                                <Label Text="{Binding CompatibilityScore, StringFormat='{0}%'}" TextColor="White" FontAttributes="Bold" FontSize="14"/>
                             </Border>
 
                             <Button Grid.Row="0" Grid.Column="2" Grid.RowSpan="2" Text="➕ Create Match" Style="{StaticResource PrimaryButton}" 
                                     Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MatchResultsViewModel}}, Path=CreateMatchCommand}"
-                                    CommandParameter="{Binding Candidate}" HeightRequest="44" Margin="10,0,0,0"/>
+                                    CommandParameter="{Binding Profile}" HeightRequest="44" Margin="10,0,0,0"/>
                         </Grid>
                     </Border>
                 </DataTemplate>

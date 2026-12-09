@@ -74,9 +74,15 @@ public partial class MatchResultsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task CreateMatchAsync(Profile candidate)
+    private async Task CreateMatchAsync(Profile? candidate)
     {
-        if (BaseProfile == null) return;
+        if (candidate is null) return;
+        if (BaseProfile is null)
+        {
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Select Base Profile", "Please select a base profile on the Search page first to create a match.", "OK");
+            return;
+        }
 
         // The base profile may be either gender; pick groom/bride from Profile.Gender.
         var (groom, bride) = BaseProfile.Gender == Gender.Male
@@ -86,21 +92,24 @@ public partial class MatchResultsViewModel : ObservableObject
         try
         {
             await _matchService.CreateManualMatchAsync(groom.Id, bride.Id);
-            await Shell.Current.DisplayAlertAsync("Success", "Match created!", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Success", "Match created!", "OK");
         }
         catch (InvalidOperationException ex)
         {
             // Thrown for missing profiles or an invalid groom/bride gender pairing.
             System.Diagnostics.Debug.WriteLine(
                 $"CreateMatchAsync failed (base={BaseProfile.Id}, candidate={candidate.Id}): {ex.Message}");
-            await Shell.Current.DisplayAlertAsync("Cannot create match", ex.Message, "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Cannot create match", ex.Message, "OK");
         }
     }
 
     [RelayCommand]
-    private async Task NavigateToProfileAsync(Profile p)
+    private async Task NavigateToProfileAsync(Profile? p)
     {
-        await Shell.Current.GoToAsync($"profile-detail?id={p.Id}");
+        if (p is null) return;
+        await Shell.Current.GoToAsync($"profile-detail?ProfileId={p.Id}");
     }
 }
 

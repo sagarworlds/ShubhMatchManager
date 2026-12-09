@@ -9,4 +9,18 @@ public partial class SearchPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        try
+        {
+            if (BindingContext is SearchViewModel vm)
+                await vm.LoadBaseProfilesCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"SearchPage OnAppearing error: {ex.Message}");
+        }
+    }
 }

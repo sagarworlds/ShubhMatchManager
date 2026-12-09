@@ -24,9 +24,9 @@ public partial class SearchViewModel : ObservableObject
         [ObservableProperty] private decimal? minSalary;
         [ObservableProperty] private decimal? maxSalary;
         [ObservableProperty] private string selectedMaritalStatus;
+        [ObservableProperty] private Profile? selectedBaseProfile;
 
-    public Profile? SelectedBaseProfile { get; set; }
-
+    public ObservableCollection<Profile> BaseProfiles { get; } = new();
     public ObservableCollection<string> Religions { get; } = new(Constants.CommonReligions);
     public ObservableCollection<string> States { get; } = new(Constants.IndianStates);
     public ObservableCollection<string> EducationLevels { get; } = new(Constants.CommonEducationLevels);
@@ -44,39 +44,75 @@ public partial class SearchViewModel : ObservableObject
         _profileService = profileService;
     }
 
+    partial void OnSelectedBaseProfileChanged(Profile? value)
+    {
+        if (value is not null)
+            SearchGender = value.Gender == Gender.Male ? "Female" : "Male";
+    }
+
+    [RelayCommand]
+    private async Task LoadBaseProfilesAsync()
+    {
+        try
+        {
+            var profiles = await _profileService.GetAllAsync(activeOnly: true);
+            var selectedId = SelectedBaseProfile?.Id;
+            BaseProfiles.Clear();
+            foreach (var p in profiles)
+                BaseProfiles.Add(p);
+
+            if (selectedId.HasValue)
+                SelectedBaseProfile = BaseProfiles.FirstOrDefault(p => p.Id == selectedId.Value);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to load base profiles: {ex.Message}");
+        }
+    }
+
     [RelayCommand]
     private async Task SearchAsync()
     {
-        Gender targetGender = SearchGender == "Male" ? Gender.Male : Gender.Female;
-        MaritalStatus? mStatus = Enum.TryParse<MaritalStatus>(SelectedMaritalStatus, out var ms) ? ms : null;
+        try
+        {
+            Gender targetGender = SearchGender == "Male" ? Gender.Male : Gender.Female;
+            MaritalStatus? mStatus = Enum.TryParse<MaritalStatus>(SelectedMaritalStatus, out var ms) ? ms : null;
 
-        var filters = new ProfileSearchFilters(
-            Gender: targetGender,
-            MinAge: MinAge,
-            MaxAge: MaxAge,
-            MinHeightCm: MinHeightCm,
-            MaxHeightCm: MaxHeightCm,
-            City: string.IsNullOrWhiteSpace(City) ? null : City,
-            Religion: string.IsNullOrWhiteSpace(Religion) ? null : Religion,
-            Caste: string.IsNullOrWhiteSpace(Caste) ? null : Caste,
-            Education: string.IsNullOrWhiteSpace(SelectedEducation) ? null : SelectedEducation,
-            Occupation: string.IsNullOrWhiteSpace(Occupation) ? null : Occupation,
-            MinSalary: MinSalary,
-            MaxSalary: MaxSalary,
-            MaritalStatus: mStatus
-        );
+            var filters = new ProfileSearchFilters(
+                Gender: targetGender,
+                MinAge: MinAge,
+                MaxAge: MaxAge,
+                MinHeightCm: MinHeightCm,
+                MaxHeightCm: MaxHeightCm,
+                City: string.IsNullOrWhiteSpace(City) ? null : City,
+                Religion: string.IsNullOrWhiteSpace(Religion) ? null : Religion,
+                Caste: string.IsNullOrWhiteSpace(Caste) ? null : Caste,
+                Education: string.IsNullOrWhiteSpace(SelectedEducation) ? null : SelectedEducation,
+                Occupation: string.IsNullOrWhiteSpace(Occupation) ? null : Occupation,
+                MinSalary: MinSalary,
+                MaxSalary: MaxSalary,
+                MaritalStatus: mStatus
+            );
 
-        var results = await _profileService.SearchAsync(filters);
+            var results = await _profileService.SearchAsync(filters);
 
-        MatchResultsViewModel.CachedBaseProfile = SelectedBaseProfile;
-        MatchResultsViewModel.CachedResults = results.ToList();
+            MatchResultsViewModel.CachedBaseProfile = SelectedBaseProfile;
+            MatchResultsViewModel.CachedResults = results.ToList();
 
-        await Shell.Current.GoToAsync("match-results");
+            await Shell.Current.GoToAsync("match-results");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Search failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not complete search.", "OK");
+        }
     }
 
     [RelayCommand]
     private void ClearFilters()
     {
+        SelectedBaseProfile = null;
         SearchGender = "Female";
         MinAge = null;
         MaxAge = null;

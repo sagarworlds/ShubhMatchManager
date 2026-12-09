@@ -15,7 +15,13 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="{loc:Translate Search_FilterCriteria}" Style="{StaticResource SectionHeader}"/>
-                    
+
+                    <Label Text="Match For (Optional Base Profile)" Style="{StaticResource FormLabel}"/>
+                    <Picker Title="Select Candidate for Scoring"
+                            ItemsSource="{Binding BaseProfiles}"
+                            SelectedItem="{Binding SelectedBaseProfile}"
+                            ItemDisplayBinding="{Binding DisplayName}" />
+
                     <Label Text="{loc:Translate Search_LookingFor}" Style="{StaticResource FormLabel}"/>
                     <HorizontalStackLayout Spacing="10">
                         <RadioButton Content="{loc:Translate Search_Bride}" Value="Female" IsChecked="{Binding SearchGender, Converter={StaticResource GenderToBoolConverter}, ConverterParameter=Female}" />
