@@ -8,6 +8,7 @@ namespace ShubhMatchManager.Features.Profiles;
 [QueryProperty(nameof(EditProfileId), "ProfileId")]
 [QueryProperty(nameof(EditProfileId), "EditProfileId")]
 [QueryProperty(nameof(GenderStr), "Gender")]
+[QueryProperty(nameof(GenderStr), "gender")]
 public partial class AddEditProfileViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;

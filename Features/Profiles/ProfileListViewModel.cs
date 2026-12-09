@@ -6,6 +6,8 @@ using ShubhMatchManager.Services;
 
 namespace ShubhMatchManager.Features.Profiles;
 
+[QueryProperty(nameof(GenderFilter), "gender")]
+[QueryProperty(nameof(GenderFilter), "Gender")]
 public partial class ProfileListViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;
@@ -81,7 +83,8 @@ public partial class ProfileListViewModel : ObservableObject
     {
         var filtered = AllProfiles.AsEnumerable();
 
-        if (!string.Equals(GenderFilter, "All", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(GenderFilter) &&
+            !string.Equals(GenderFilter, "All", StringComparison.OrdinalIgnoreCase))
         {
             var gender = string.Equals(GenderFilter, "Male", StringComparison.OrdinalIgnoreCase) ? Gender.Male : Gender.Female;
             filtered = filtered.Where(p => p.Gender == gender);

@@ -6,22 +6,29 @@ using System.Collections.ObjectModel;
 
 namespace ShubhMatchManager.Features.Matches;
 
+[QueryProperty(nameof(SelectedStatusFilter), "filter")]
+[QueryProperty(nameof(SelectedStatusFilter), "Filter")]
 public partial class MatchListViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
 
-        [ObservableProperty] private bool isLoading;
-        [ObservableProperty] private string selectedStatusFilter;
-        [ObservableProperty] private int autoMatchCount;
+    [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private string selectedStatusFilter;
+    [ObservableProperty] private int autoMatchCount;
 
     public ObservableCollection<MatchRecord> AllMatches { get; } = new();
     public ObservableCollection<MatchRecord> FilteredMatches { get; } = new();
-    public ObservableCollection<string> StatusFilters { get; } = new(new[] { "All", "Suggested", "FamilyContacted", "MeetingDone", "Accepted", "Rejected", "Married" });
+    public ObservableCollection<string> StatusFilters { get; } = new(new[] { "All", "AutoPending", "Suggested", "FamilyContacted", "MeetingDone", "Accepted", "Rejected", "Married" });
 
     public MatchListViewModel(IMatchService matchService)
     {
         SelectedStatusFilter = "All";
         _matchService = matchService;
+    }
+
+    partial void OnSelectedStatusFilterChanged(string value)
+    {
+        ApplyFilter();
     }
 
     [RelayCommand]
@@ -37,7 +44,7 @@ public partial class MatchListViewModel : ObservableObject
                 AllMatches.Add(match);
 
             AutoMatchCount = matches.Count(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
-            FilterByStatus(SelectedStatusFilter);
+            ApplyFilter();
         }
         catch (Exception ex)
         {
@@ -54,11 +61,34 @@ public partial class MatchListViewModel : ObservableObject
     [RelayCommand]
     private void FilterByStatus(string status)
     {
-        SelectedStatusFilter = string.IsNullOrWhiteSpace(status) ? "All" : status;
+        var normalized = string.IsNullOrWhiteSpace(status) ? "All" : status;
+        if (string.Equals(SelectedStatusFilter, normalized, StringComparison.Ordinal))
+        {
+            ApplyFilter();
+            return;
+        }
+        SelectedStatusFilter = normalized;
+    }
+
+    private void ApplyFilter()
+    {
+        var filter = string.IsNullOrWhiteSpace(SelectedStatusFilter) ? "All" : SelectedStatusFilter;
         FilteredMatches.Clear();
-        var matches = SelectedStatusFilter == "All"
-            ? AllMatches
-            : AllMatches.Where(m => m.Status.ToString() == SelectedStatusFilter);
+
+        IEnumerable<MatchRecord> matches;
+        if (string.Equals(filter, "All", StringComparison.OrdinalIgnoreCase))
+        {
+            matches = AllMatches;
+        }
+        else if (string.Equals(filter, "AutoPending", StringComparison.OrdinalIgnoreCase))
+        {
+            matches = AllMatches.Where(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
+        }
+        else
+        {
+            matches = AllMatches.Where(m => string.Equals(m.Status.ToString(), filter, StringComparison.OrdinalIgnoreCase));
+        }
+
         foreach (var match in matches) FilteredMatches.Add(match);
     }
 
