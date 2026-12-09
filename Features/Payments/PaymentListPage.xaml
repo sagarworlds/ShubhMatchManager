@@ -32,7 +32,7 @@
                             <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
                                 <Label Text="{Binding Profile.FullName}" FontAttributes="Bold" FontSize="16" />
                                 <HorizontalStackLayout Spacing="6">
-                                    <Label Text="{Binding Profile.ProfileId}" TextColor="{StaticResource SubText}" FontSize="12" />
+                                    <Label Text="{Binding Profile.ProfileId}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" FontSize="12" />
                                     <Border StrokeShape="RoundRectangle 6" Padding="6,1" BackgroundColor="{StaticResource PrimaryLight}">
                                         <Label Text="{Binding Side, StringFormat='{0} Side'}" TextColor="White" FontSize="10" FontAttributes="Bold"/>
                                     </Border>
@@ -40,7 +40,7 @@
                             </VerticalStackLayout>
                             
                             <VerticalStackLayout Grid.Row="0" Grid.Column="1" VerticalOptions="Center" HorizontalOptions="End">
-                                <Label Text="{loc:Translate Payment_PendingBalance}" FontSize="10" TextColor="{StaticResource SubText}" HorizontalOptions="End"/>
+                                <Label Text="{loc:Translate Payment_PendingBalance}" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" HorizontalOptions="End"/>
                                 <Label Text="{Binding Balance, StringFormat='₹{0:N0}'}" TextColor="{StaticResource Danger}" FontAttributes="Bold" FontSize="18" HorizontalOptions="End"/>
                             </VerticalStackLayout>
                         </Grid>

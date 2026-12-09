@@ -88,7 +88,7 @@
             <Border Style="{StaticResource Card}" VerticalOptions="Center" HorizontalOptions="Center" WidthRequest="360" Padding="20">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="EXPORT BIO-DATA PDF" Style="{StaticResource SectionHeader}" HorizontalOptions="Center" Margin="0"/>
-                    <Label Text="Select details to include in exported Bio-Data document. Full Name is included by default." FontSize="12" TextColor="{StaticResource SubText}" HorizontalTextAlignment="Center"/>
+                    <Label Text="Select details to include in exported Bio-Data document. Full Name is included by default." FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" HorizontalTextAlignment="Center"/>
 
                     <!-- Fixed Field: Name -->
                     <Border StrokeShape="RoundRectangle 8" Padding="10" BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#1E293B}">

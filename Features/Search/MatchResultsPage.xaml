@@ -27,7 +27,7 @@
                         <Grid ColumnDefinitions="*, Auto, Auto" RowDefinitions="Auto, Auto" RowSpacing="4">
                             <VerticalStackLayout Grid.Row="0" Grid.Column="0">
                                 <Label Text="{Binding Candidate.FullName}" FontAttributes="Bold" FontSize="16" />
-                                <Label Text="{Binding Candidate.City}" TextColor="{StaticResource SubText}" FontSize="12" />
+                                <Label Text="{Binding Candidate.City}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" FontSize="12" />
                             </VerticalStackLayout>
                             
                             <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" BackgroundColor="{Binding Score.TotalScore, Converter={StaticResource ScoreToColorConverter}}" StrokeShape="RoundRectangle 15" Padding="10,6" VerticalOptions="Center">

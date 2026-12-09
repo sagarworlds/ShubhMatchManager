@@ -25,7 +25,7 @@
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                             <Label Text="{Binding CurrentProfile.FullName}" FontSize="18" FontAttributes="Bold" />
                             <HorizontalStackLayout Spacing="8">
-                                <Label Text="{Binding CurrentProfile.ProfileId}" TextColor="{StaticResource SubText}" FontSize="12"/>
+                                <Label Text="{Binding CurrentProfile.ProfileId}" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" FontSize="12"/>
                                 <Border StrokeShape="RoundRectangle 8" Padding="6,2" BackgroundColor="{StaticResource PrimaryDark}">
                                     <Label Text="{Binding SideStr, StringFormat='{0} Side'}" TextColor="White" FontSize="10" FontAttributes="Bold"/>
                                 </Border>
@@ -42,28 +42,28 @@
                         <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="12" ColumnSpacing="12">
                             <Border Grid.Row="0" Grid.Column="0" StrokeShape="RoundRectangle 10" Padding="12" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1E293B}">
                                 <VerticalStackLayout>
-                                    <Label Text="{loc:Translate Payment_TotalDefault}" FontSize="11" TextColor="{StaticResource SubText}" />
+                                    <Label Text="{loc:Translate Payment_TotalDefault}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
                                     <Label Text="{Binding TotalDefault, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="16" />
                                 </VerticalStackLayout>
                             </Border>
 
                             <Border Grid.Row="0" Grid.Column="1" StrokeShape="RoundRectangle 10" Padding="12" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1E293B}">
                                 <VerticalStackLayout>
-                                    <Label Text="{loc:Translate Payment_TotalChargedLabel}" FontSize="11" TextColor="{StaticResource SubText}" />
+                                    <Label Text="{loc:Translate Payment_TotalChargedLabel}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
                                     <Label Text="{Binding TotalCharged, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="16" TextColor="{StaticResource Primary}"/>
                                 </VerticalStackLayout>
                             </Border>
 
                             <Border Grid.Row="1" Grid.Column="0" StrokeShape="RoundRectangle 10" Padding="12" BackgroundColor="{AppThemeBinding Light=#ECFDF5, Dark=#064E3B}">
                                 <VerticalStackLayout>
-                                    <Label Text="{loc:Translate Payment_TotalPaid}" FontSize="11" TextColor="{StaticResource SubText}" />
+                                    <Label Text="{loc:Translate Payment_TotalPaid}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
                                     <Label Text="{Binding TotalPaid, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="16" TextColor="{StaticResource Success}" />
                                 </VerticalStackLayout>
                             </Border>
 
                             <Border Grid.Row="1" Grid.Column="1" StrokeShape="RoundRectangle 10" Padding="12" BackgroundColor="{AppThemeBinding Light=#FEF2F2, Dark=#7F1D1D}">
                                 <VerticalStackLayout>
-                                    <Label Text="{loc:Translate Payment_BalanceDue}" FontSize="11" TextColor="{StaticResource SubText}" />
+                                    <Label Text="{loc:Translate Payment_BalanceDue}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
                                     <Label Text="{Binding Balance, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="16" TextColor="{StaticResource Danger}" />
                                 </VerticalStackLayout>
                             </Border>
@@ -76,12 +76,12 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="{loc:Translate Payment_BrokerAudit}" Style="{StaticResource SectionHeader}"/>
                         
-                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding TotalConcession, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding TotalConcession, Converter={StaticResource PositiveNumberToBoolConverter}}">
                             <Label Text="{loc:Translate Payment_TotalConcession}" FontSize="13" FontAttributes="Bold"/>
                             <Label Text="{Binding TotalConcession, StringFormat='₹{0:N0}'}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Success}"/>
                         </HorizontalStackLayout>
 
-                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding TotalSurcharge, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding TotalSurcharge, Converter={StaticResource PositiveNumberToBoolConverter}}">
                             <Label Text="{loc:Translate Payment_TotalSurcharge}" FontSize="13" FontAttributes="Bold"/>
                             <Label Text="{Binding TotalSurcharge, StringFormat='₹{0:N0}'}" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Warning}"/>
                         </HorizontalStackLayout>
@@ -100,7 +100,7 @@
                                         <!-- Item Title & Quantity -->
                                         <HorizontalStackLayout Grid.Column="0" Spacing="6">
                                             <Label Text="{Binding DisplayName}" FontAttributes="Bold" FontSize="15"/>
-                                            <Border StrokeShape="RoundRectangle 6" Padding="6,1" BackgroundColor="{StaticResource PrimaryLight}" IsVisible="{Binding Quantity, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <Border StrokeShape="RoundRectangle 6" Padding="6,1" BackgroundColor="{StaticResource PrimaryLight}" IsVisible="{Binding Quantity, Converter={StaticResource PositiveNumberToBoolConverter}, ConverterParameter='1'}">
                                                 <Label Text="{Binding Quantity, StringFormat='× {0}'}" FontSize="11" TextColor="White" FontAttributes="Bold"/>
                                             </Border>
                                         </HorizontalStackLayout>
@@ -120,28 +120,28 @@
                                     <!-- Amounts Grid -->
                                     <Grid ColumnDefinitions="*, *, *, *" RowSpacing="4">
                                         <VerticalStackLayout Grid.Column="0">
-                                            <Label Text="{loc:Translate Payment_Default}" FontSize="10" TextColor="{StaticResource SubText}"/>
+                                            <Label Text="{loc:Translate Payment_Default}" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                                             <Label Text="{Binding DefaultAmountSnapshot, StringFormat='₹{0:N0}'}" FontSize="12"/>
                                         </VerticalStackLayout>
                                         
                                         <VerticalStackLayout Grid.Column="1">
-                                            <Label Text="{loc:Translate Payment_Rate}" FontSize="10" TextColor="{StaticResource SubText}"/>
+                                            <Label Text="{loc:Translate Payment_Rate}" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                                             <Label Text="{Binding ChargedAmount, StringFormat='₹{0:N0}'}" FontSize="12" FontAttributes="Bold"/>
                                         </VerticalStackLayout>
 
                                         <VerticalStackLayout Grid.Column="2">
-                                            <Label Text="{loc:Translate Payment_TotalChargedLabel}" FontSize="10" TextColor="{StaticResource SubText}"/>
+                                            <Label Text="{loc:Translate Payment_TotalChargedLabel}" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                                             <Label Text="{Binding TotalCharged, StringFormat='₹{0:N0}'}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Primary}"/>
                                         </VerticalStackLayout>
 
                                         <VerticalStackLayout Grid.Column="3">
-                                            <Label Text="{loc:Translate Payment_Balance}" FontSize="10" TextColor="{StaticResource SubText}"/>
+                                            <Label Text="{loc:Translate Payment_Balance}" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                                             <Label Text="{Binding BalanceDue, StringFormat='₹{0:N0}'}" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource Danger}"/>
                                         </VerticalStackLayout>
                                     </Grid>
 
                                     <!-- Notes if present -->
-                                    <Label Text="{Binding Notes}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding Notes, Converter={StaticResource NullToPlaceholderConverter}, ConverterParameter='False'}"/>
+                                    <Label Text="{Binding Notes}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding Notes, Converter={StaticResource StringNotEmptyToBoolConverter}}"/>
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
@@ -161,9 +161,9 @@
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                                         <HorizontalStackLayout Spacing="6">
                                             <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy}'}" FontAttributes="Bold" FontSize="13"/>
-                                            <Label Text="{Binding PaymentMode, StringFormat='({0})'}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                                            <Label Text="{Binding PaymentMode, StringFormat='({0})'}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                                         </HorizontalStackLayout>
-                                        <Label Text="{Binding ReceiptNumber, StringFormat='Ref: {0}'}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding ReceiptNumber, Converter={StaticResource NullToPlaceholderConverter}, ConverterParameter='False'}"/>
+                                        <Label Text="{Binding ReceiptNumber, StringFormat='Ref: {0}'}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding ReceiptNumber, Converter={StaticResource StringNotEmptyToBoolConverter}}"/>
                                         <Label Text="{Binding Notes}" FontSize="11" TextColor="{StaticResource TextMuted}"/>
                                     </VerticalStackLayout>
 

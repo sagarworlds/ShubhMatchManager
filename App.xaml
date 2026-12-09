@@ -30,6 +30,8 @@
             <conv:BoolToColorConverter x:Key="BoolToColorConverter" />
             <conv:BoolToStatusConverter x:Key="BoolToStatusConverter" />
             <conv:InvertedBoolConverter x:Key="InvertedBoolConverter" />
+            <conv:StringNotEmptyToBoolConverter x:Key="StringNotEmptyToBoolConverter" />
+            <conv:PositiveNumberToBoolConverter x:Key="PositiveNumberToBoolConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -192,9 +192,11 @@ public class ActiveFilterConverter : IValueConverter
 
         bool isActive = string.Equals(currentFilter, targetFilter, StringComparison.OrdinalIgnoreCase);
 
-        return isActive
-            ? Application.Current!.Resources["Primary"]
-            : Application.Current!.Resources["SurfaceVariant"];
+        if (isActive)
+            return Application.Current!.Resources["Primary"];
+
+        var key = Application.Current?.RequestedTheme == AppTheme.Dark ? "SurfaceVariantDark" : "SurfaceVariant";
+        return Application.Current!.Resources[key];
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
@@ -213,7 +215,8 @@ public class ActiveFilterTextColorConverter : IValueConverter
         if (isActive)
             return Colors.White;
 
-        return Application.Current!.Resources["TextSecondary"];
+        var key = Application.Current?.RequestedTheme == AppTheme.Dark ? "TextSecondaryDark" : "TextSecondary";
+        return Application.Current!.Resources[key];
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
@@ -273,4 +276,38 @@ public class InvertedBoolConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => value is bool b ? !b : Binding.DoNothing;
+}
+
+// ── Non-Empty String to Bool ────────────────────────────────────────────────
+public class StringNotEmptyToBoolConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => !string.IsNullOrWhiteSpace(value?.ToString());
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
+}
+
+// ── Positive Number (> threshold, default 0) to Bool ────────────────────────
+public class PositiveNumberToBoolConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        decimal number = value switch
+        {
+            decimal d => d,
+            double d => (decimal)d,
+            float f => (decimal)f,
+            int i => i,
+            long l => l,
+            _ => 0m
+        };
+
+        decimal threshold = 0m;
+        if (parameter != null && decimal.TryParse(parameter.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
+            threshold = parsed;
+
+        return number > threshold;
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
 }

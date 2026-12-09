@@ -48,10 +48,10 @@
                         <BoxView Style="{StaticResource Divider}"/>
 
                         <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" RowSpacing="6">
-                            <Label Grid.Row="0" Grid.Column="0" Text="{loc:Translate Onboarding_BackupDate}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                            <Label Grid.Row="0" Grid.Column="0" Text="{loc:Translate Onboarding_BackupDate}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                             <Label Grid.Row="0" Grid.Column="1" Text="{Binding BackupDateText}" FontSize="12" FontAttributes="Bold"/>
 
-                            <Label Grid.Row="1" Grid.Column="0" Text="{loc:Translate Onboarding_FileSize}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                            <Label Grid.Row="1" Grid.Column="0" Text="{loc:Translate Onboarding_FileSize}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                             <Label Grid.Row="1" Grid.Column="1" Text="{Binding BackupSizeText}" FontSize="12" FontAttributes="Bold"/>
                         </Grid>
                     </VerticalStackLayout>

@@ -65,7 +65,7 @@
                     <Grid ColumnDefinitions="*, Auto">
                         <VerticalStackLayout Grid.Column="0">
                             <Label Text="{loc:Translate Settings_PinLock}" FontAttributes="Bold" FontSize="14"/>
-                            <Label Text="{loc:Translate Settings_RequirePin}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                            <Label Text="{loc:Translate Settings_RequirePin}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                         </VerticalStackLayout>
                         <Switch Grid.Column="1" IsToggled="{Binding IsPinEnabled}"/>
                     </Grid>
@@ -75,7 +75,7 @@
                     <Grid ColumnDefinitions="*, Auto" IsVisible="{Binding IsBiometricAvailable}">
                         <VerticalStackLayout Grid.Column="0">
                             <Label Text="{loc:Translate Settings_BiometricLock}" FontAttributes="Bold" FontSize="14"/>
-                            <Label Text="{loc:Translate Settings_UnlockFingerprint}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                            <Label Text="{loc:Translate Settings_UnlockFingerprint}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                         </VerticalStackLayout>
                         <Switch Grid.Column="1" IsToggled="{Binding IsBiometricEnabled}"/>
                     </Grid>
@@ -86,7 +86,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="14">
                     <Label Text="{loc:Translate Settings_FeeCategories}" Style="{StaticResource SectionHeader}"/>
-                    <Label Text="{loc:Translate Settings_FeeDesc}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                    <Label Text="{loc:Translate Settings_FeeDesc}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
 
                     <CollectionView ItemsSource="{Binding FeeCategories}">
                         <CollectionView.ItemTemplate>
@@ -100,7 +100,7 @@
                                                     <Label Text="{loc:Translate Settings_Default}" TextColor="White" FontSize="9" FontAttributes="Bold"/>
                                                 </Border>
                                             </HorizontalStackLayout>
-                                            <Label Text="{Binding Description}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding Description, Converter={StaticResource NullToPlaceholderConverter}, ConverterParameter='False'}"/>
+                                            <Label Text="{Binding Description}" FontSize="11" TextColor="{StaticResource TextMuted}" IsVisible="{Binding Description, Converter={StaticResource StringNotEmptyToBoolConverter}}"/>
                                         </VerticalStackLayout>
 
                                         <Label Grid.Column="1" Text="{Binding DefaultAmount, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="14" VerticalOptions="Center" TextColor="{StaticResource Primary}"/>
@@ -131,7 +131,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="{loc:Translate Settings_LocalBackupRestore}" Style="{StaticResource SectionHeader}"/>
-                    <Label Text="{loc:Translate Settings_BackupDesc}" FontSize="12" TextColor="{StaticResource SubText}"/>
+                    <Label Text="{loc:Translate Settings_BackupDesc}" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
 
                     <Button Text="{loc:Translate Settings_CreateInstantBackup}" Style="{StaticResource PrimaryButton}" Command="{Binding CreateBackupCommand}"/>
 
@@ -144,7 +144,7 @@
                                     <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8">
                                         <VerticalStackLayout Grid.Column="0">
                                             <Label Text="{Binding FileName}" FontAttributes="Bold" FontSize="13"/>
-                                            <Label Text="{Binding CreatedAt, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}" FontSize="11" TextColor="{StaticResource SubText}"/>
+                                            <Label Text="{Binding CreatedAt, StringFormat='Created: {0:dd MMM yyyy HH:mm}'}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"/>
                                         </VerticalStackLayout>
 
                                         <Button Grid.Column="1" Text="{loc:Translate Settings_Restore}" Style="{StaticResource SecondaryButton}" HeightRequest="38" FontSize="11" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=RestoreBackupCommand}" CommandParameter="{Binding .}"/>
