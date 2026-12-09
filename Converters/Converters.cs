@@ -230,3 +230,47 @@ public class IndexToBoolConverter : IValueConverter
     }
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
 }
+
+// ── Gender String to Bool (RadioButton) ─────────────────────────────────────
+public class GenderToBoolConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is bool isChecked && isChecked ? parameter?.ToString() : Binding.DoNothing;
+}
+
+// ── Bool to Color (Marriage Case Status) ────────────────────────────────────
+public class BoolToColorConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        bool flag = value is bool b && b;
+        var key = flag ? "Success" : "Warning";
+        if (Application.Current?.Resources.TryGetValue(key, out var res) == true && res is Color color)
+            return color;
+        return flag ? Colors.Green : Colors.Orange;
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
+}
+
+// ── Bool to Status Label (Marriage Case Status) ─────────────────────────────
+public class BoolToStatusConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is bool closed && closed ? "Case Closed" : "Open";
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
+}
+
+// ── Inverted Bool ───────────────────────────────────────────────────────────
+public class InvertedBoolConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is bool b ? !b : true;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is bool b ? !b : Binding.DoNothing;
+}

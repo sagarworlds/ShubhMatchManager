@@ -26,6 +26,10 @@
             <conv:ActiveFilterConverter x:Key="ActiveFilterConverter" />
             <conv:ActiveFilterTextColorConverter x:Key="ActiveFilterTextColorConverter" />
             <conv:IndexToBoolConverter x:Key="IndexToBoolConverter" />
+            <conv:GenderToBoolConverter x:Key="GenderToBoolConverter" />
+            <conv:BoolToColorConverter x:Key="BoolToColorConverter" />
+            <conv:BoolToStatusConverter x:Key="BoolToStatusConverter" />
+            <conv:InvertedBoolConverter x:Key="InvertedBoolConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

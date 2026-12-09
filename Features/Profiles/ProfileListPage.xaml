@@ -48,7 +48,7 @@
                             <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:ProfileListViewModel}}, Path=NavigateToDetailCommand}" CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
                         <Grid ColumnDefinitions="4, Auto, *, Auto">
-                            <BoxView Grid.Column="0" WidthRequest="4" BackgroundColor="{Binding Gender, Converter={StaticResource GenderColorConverter}}" />
+                            <BoxView Grid.Column="0" WidthRequest="4" BackgroundColor="{Binding Gender, Converter={StaticResource GenderToColorConverter}}" />
                             <Border Grid.Column="1" WidthRequest="50" HeightRequest="50" StrokeShape="RoundRectangle 25" Margin="10">
                                 <Label Text="👤" HorizontalOptions="Center" VerticalOptions="Center" FontSize="24" />
                             </Border>

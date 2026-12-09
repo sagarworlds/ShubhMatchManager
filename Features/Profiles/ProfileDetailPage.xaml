@@ -11,7 +11,7 @@
     </ContentPage.ToolbarItems>
              
     <Grid RowDefinitions="Auto, Auto, Auto, *">
-        <Border Grid.Row="0" HeightRequest="200" BackgroundColor="{Binding CurrentProfile.Gender, Converter={StaticResource GenderColorConverter}}">
+        <Border Grid.Row="0" HeightRequest="200" BackgroundColor="{Binding CurrentProfile.Gender, Converter={StaticResource GenderToColorConverter}}">
             <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
                 <Border WidthRequest="80" HeightRequest="80" StrokeShape="RoundRectangle 40" BackgroundColor="White">
                     <Image Source="{Binding CurrentProfile.PhotoPath}" Aspect="AspectFill" />
