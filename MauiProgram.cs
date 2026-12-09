@@ -93,15 +93,6 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        var app = builder.Build();
-
-        // Run EF Core migrations at startup
-        var dbFactory = app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-        using (var db = dbFactory.CreateDbContext())
-        {
-            db.Database.MigrateAsync().GetAwaiter().GetResult();
-        }
-
-        return app;
+        return builder.Build();
     }
 }
