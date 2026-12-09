@@ -1,27 +1,33 @@
-﻿using ShubhMatchManager.Data;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+using ShubhMatchManager.Data;
 using ShubhMatchManager.Services;
-using System.Threading.Tasks;
 
 namespace ShubhMatchManager.Features.Lock;
 
 public partial class LockViewModel : ObservableObject
 {
     private readonly ISecurityService _securityService;
+    private readonly IDbContextFactory<AppDbContext> _factory;
+    private readonly IServiceProvider _serviceProvider;
 
-        [ObservableProperty] private string pinDots;
-
-        [ObservableProperty] private bool isLoading;
-
-        [ObservableProperty] private bool biometricVisible;
+    [ObservableProperty] private string pinDots;
+    [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private bool biometricVisible;
 
     private string _enteredPin = "";
+    private bool _biometricPrompted;
 
-    public LockViewModel(ISecurityService securityService)
+    public LockViewModel(
+        ISecurityService securityService,
+        IDbContextFactory<AppDbContext> factory,
+        IServiceProvider serviceProvider)
     {
         PinDots = "";
         _securityService = securityService;
+        _factory = factory;
+        _serviceProvider = serviceProvider;
     }
 
     [RelayCommand]
@@ -46,6 +52,8 @@ public partial class LockViewModel : ObservableObject
     [RelayCommand]
     private void DeleteLast()
     {
+        if (IsLoading) return;
+
         if (_enteredPin.Length > 0)
         {
             _enteredPin = _enteredPin.Substring(0, _enteredPin.Length - 1);
@@ -61,7 +69,23 @@ public partial class LockViewModel : ObservableObject
     [RelayCommand]
     private async Task UseBiometricAsync()
     {
-        // Biometric logic here
+        if (IsLoading || !BiometricVisible) return;
+
+        IsLoading = true;
+        bool authenticated;
+        try
+        {
+            authenticated = await _securityService.AuthenticateWithBiometricAsync("Unlock Shubh Match Manager");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        if (authenticated)
+        {
+            await UnlockAsync();
+        }
     }
 
     private async Task ValidatePinAsync()
@@ -79,8 +103,7 @@ public partial class LockViewModel : ObservableObject
 
         if (isValid)
         {
-            _securityService.SetSessionAuthenticated(true);
-            await Microsoft.Maui.Controls.Shell.Current.GoToAsync("//dashboard");
+            await UnlockAsync();
         }
         else
         {
@@ -88,15 +111,57 @@ public partial class LockViewModel : ObservableObject
             var message = lockout > TimeSpan.Zero
                 ? $"Too many incorrect attempts. Try again in {Math.Ceiling(lockout.TotalSeconds)} seconds."
                 : "Invalid PIN";
-            await Microsoft.Maui.Controls.Shell.Current.DisplayAlertAsync("Error", message, "OK");
+            await ShowAlertAsync("Error", message);
             _enteredPin = "";
             UpdatePinDots();
         }
     }
 
+    private async Task UnlockAsync()
+    {
+        _securityService.SetSessionAuthenticated(true);
+        _enteredPin = "";
+        UpdatePinDots();
+
+        if (Shell.Current is not null)
+        {
+            await Shell.Current.GoToAsync("//dashboard");
+        }
+        else if (Application.Current?.Windows.Count > 0)
+        {
+            Application.Current.Windows[0].Page = _serviceProvider.GetRequiredService<AppShell>();
+        }
+    }
+
+    private static async Task ShowAlertAsync(string title, string message)
+    {
+        if (Shell.Current is not null)
+        {
+            await Shell.Current.DisplayAlertAsync(title, message, "OK");
+            return;
+        }
+
+        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (page is not null)
+        {
+            await page.DisplayAlertAsync(title, message, "OK");
+        }
+    }
+
     public async Task OnAppearingAsync()
     {
-        // Load settings and check if biometric should be triggered automatically
-        BiometricVisible = true; // Assuming available
+        _enteredPin = "";
+        UpdatePinDots();
+
+        await using var db = _factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
+        bool biometricEnabled = settings?.IsBiometricEnabled == true;
+        BiometricVisible = biometricEnabled && await _securityService.IsBiometricAvailableAsync();
+
+        if (BiometricVisible && !_biometricPrompted)
+        {
+            _biometricPrompted = true;
+            await UseBiometricAsync();
+        }
     }
 }

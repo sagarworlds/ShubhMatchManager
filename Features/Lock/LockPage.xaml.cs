@@ -13,9 +13,16 @@ public partial class LockPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (BindingContext is LockViewModel vm)
+        try
         {
-            await vm.OnAppearingAsync();
+            if (BindingContext is LockViewModel vm)
+            {
+                await vm.OnAppearingAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"LockPage OnAppearing error: {ex.Message}");
         }
     }
 }

@@ -28,11 +28,38 @@ public partial class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
-        Page rootPage = isSetupDone 
-            ? _serviceProvider.GetRequiredService<AppShell>() 
-            : _serviceProvider.GetRequiredService<Features.Onboarding.FirstRunRestorePage>();
-            
+        Page rootPage;
+        if (!isSetupDone)
+        {
+            rootPage = _serviceProvider.GetRequiredService<Features.Onboarding.FirstRunRestorePage>();
+        }
+        else if (IsPinLockRequired())
+        {
+            rootPage = _serviceProvider.GetRequiredService<Features.Lock.LockPage>();
+        }
+        else
+        {
+            rootPage = _serviceProvider.GetRequiredService<AppShell>();
+        }
+
         return new Window(rootPage);
+    }
+
+    private bool IsPinLockRequired()
+    {
+        if (_security.IsSessionAuthenticated) return false;
+
+        try
+        {
+            using var db = _factory.CreateDbContext();
+            var settings = db.AppSettings.Find(1);
+            return settings?.IsPinEnabled == true;
+        }
+        catch (Exception ex)
+        {
+            _serviceProvider.GetService<ILogger<App>>()?.LogError(ex, "Failed to read PIN lock setting.");
+            return false;
+        }
     }
 
     /// <summary>
@@ -97,38 +124,60 @@ public partial class App : Application
     protected override async void OnStart()
     {
         base.OnStart();
-        await ApplyThemeAsync();
-
-        bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
-        if (isSetupDone)
+        try
         {
-            // Perform silent daily cloud backup check in background
-            _ = Task.Run(async () =>
+            await ApplyThemeAsync();
+
+            bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
+            if (isSetupDone)
             {
-                await _cloudBackup.PerformDailyAutoBackupCheckAsync();
-            });
+                // Perform silent daily cloud backup check in background
+                _ = Task.Run(async () =>
+                {
+                    await _cloudBackup.PerformDailyAutoBackupCheckAsync();
+                });
+            }
         }
+        catch (Exception ex)
+        {
+            _serviceProvider.GetService<ILogger<App>>()?.LogError(ex, "Error in OnStart.");
+        }
+    }
+
+    protected override void OnSleep()
+    {
+        base.OnSleep();
+        _security.SetSessionAuthenticated(false);
     }
 
     protected override async void OnResume()
     {
         base.OnResume();
+        try
+        {
+            bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
+            if (!isSetupDone) return;
 
-        // Re-lock the app when resumed if PIN is enabled
-        await using var db = _factory.CreateDbContext();
-        var settings = await db.AppSettings.FindAsync(1);
-        if (settings?.IsPinEnabled == true && !_security.IsSessionAuthenticated)
-        {
-            if (Application.Current?.Windows.Count > 0)
-                Application.Current.Windows[0].Page = _serviceProvider.GetRequiredService<Features.Lock.LockPage>();
-        }
-        else
-        {
-            // Trigger daily background cloud backup check on resume
-            _ = Task.Run(async () =>
+            // Re-lock the app when resumed if PIN is enabled
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
+            if (settings?.IsPinEnabled == true && !_security.IsSessionAuthenticated)
             {
-                await _cloudBackup.PerformDailyAutoBackupCheckAsync();
-            });
+                if (Windows.Count > 0 && Windows[0].Page is not Features.Lock.LockPage)
+                    Windows[0].Page = _serviceProvider.GetRequiredService<Features.Lock.LockPage>();
+            }
+            else
+            {
+                // Trigger daily background cloud backup check on resume
+                _ = Task.Run(async () =>
+                {
+                    await _cloudBackup.PerformDailyAutoBackupCheckAsync();
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            _serviceProvider.GetService<ILogger<App>>()?.LogError(ex, "Error in OnResume.");
         }
     }
 

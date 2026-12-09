@@ -160,6 +160,7 @@ public partial class SettingsViewModel : ObservableObject
         bool success = await _securityService.SetPinAsync(pin);
         if (success)
         {
+            _securityService.SetSessionAuthenticated(true);
             IsPinEnabled = true;
             await Shell.Current.DisplayAlertAsync("Success", "App PIN lock enabled successfully!", "OK");
         }
