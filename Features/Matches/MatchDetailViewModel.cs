@@ -42,8 +42,11 @@ public partial class MatchDetailViewModel : ObservableObject
             var match = await _matchService.GetByIdAsync(id);
             if (match is null)
             {
-                await Shell.Current.DisplayAlertAsync("Match", "This match no longer exists.", "OK");
-                await Shell.Current.GoToAsync("..");
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.DisplayAlertAsync("Match", "This match no longer exists.", "OK");
+                    await Shell.Current.GoToAsync("..");
+                }
                 return;
             }
 
@@ -59,10 +62,11 @@ public partial class MatchDetailViewModel : ObservableObject
 
             CompatibilityBreakdown = ParseBreakdown(match.CompatibilityBreakdown);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"MatchDetail load failed for match {MatchIdStr}: {ex}");
-            await Shell.Current.DisplayAlertAsync("Match", "Could not load the match.", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Match", "Could not load the match.", "OK");
         }
         finally
         {

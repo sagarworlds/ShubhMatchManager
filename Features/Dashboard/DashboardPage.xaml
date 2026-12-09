@@ -2,16 +2,13 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:ShubhMatchManager.Features.Dashboard"
+             xmlns:models="clr-namespace:ShubhMatchManager.Models"
              xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
              x:Class="ShubhMatchManager.Features.Dashboard.DashboardPage"
              Shell.NavBarIsVisible="False"
              BackgroundColor="#F3F4F6">
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="{loc:Translate Settings_ThemeAppearance}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowThemeOptionsCommand}" Order="Secondary" />
-        <ToolbarItem Text="{loc:Translate Settings_PreferredLanguage}" Command="{Binding Source={x:Static loc:GlobalActions.Instance}, Path=ShowLanguageOptionsCommand}" Order="Secondary" />
-    </ContentPage.ToolbarItems>
 
-    <RefreshView Command="{Binding LoadDataCommand}" IsRefreshing="{Binding IsLoading}">
+    <RefreshView Command="{Binding LoadDataCommand}" IsRefreshing="{Binding IsRefreshing}">
         <ScrollView>
             <VerticalStackLayout Spacing="20" Padding="0,0,0,20">
                 
@@ -211,7 +208,7 @@
                     </Grid>
                 </VerticalStackLayout>
 
-                <!-- RECENT PROFILES (Placeholder) -->
+                <!-- RECENT PROFILES -->
                 <VerticalStackLayout Padding="20,0" Spacing="15">
                     <Label Text="{loc:Translate Dashboard_RecentProfiles}" FontSize="18" FontAttributes="Bold" TextColor="#1F2937" />
                     <CollectionView ItemsSource="{Binding RecentProfiles}">
@@ -219,10 +216,17 @@
                             <LinearItemsLayout Orientation="Horizontal" ItemSpacing="15" />
                         </CollectionView.ItemsLayout>
                         <CollectionView.ItemTemplate>
-                            <DataTemplate>
-                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="White" Padding="15" WidthRequest="150" HeightRequest="100">
-                                    <!-- Profile Content -->
-                                    <Label Text="{loc:Translate Dashboard_ProfileCard}" HorizontalOptions="Center" VerticalOptions="Center" />
+                            <DataTemplate x:DataType="models:Profile">
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{AppThemeBinding Light=White, Dark={StaticResource SurfaceDark}}" Padding="14" WidthRequest="170" HeightRequest="105">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type local:DashboardViewModel}}, Path=NavigateToProfileCommand}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <VerticalStackLayout VerticalOptions="Center" Spacing="4">
+                                        <Label Text="{Binding FullName}" FontAttributes="Bold" FontSize="14" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding ProfileId}" FontSize="11" TextColor="{StaticResource Primary}" FontAttributes="Bold" />
+                                        <Label Text="{Binding ProfileSubtitle}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}" LineBreakMode="TailTruncation" />
+                                    </VerticalStackLayout>
                                 </Border>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>

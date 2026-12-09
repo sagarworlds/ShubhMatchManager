@@ -13,8 +13,14 @@ public partial class ReportsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        // Nothing triggered the load before, so the page only ever showed defaults/mock data.
-        if (BindingContext is ReportsViewModel vm)
-            await vm.LoadCommand.ExecuteAsync(null);
+        try
+        {
+            if (BindingContext is ReportsViewModel vm)
+                await vm.LoadCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"ReportsPage OnAppearing error: {ex.Message}");
+        }
     }
 }

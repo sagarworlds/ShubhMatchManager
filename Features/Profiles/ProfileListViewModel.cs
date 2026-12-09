@@ -63,6 +63,12 @@ public partial class ProfileListViewModel : ObservableObject
             AllProfiles = new ObservableCollection<Profile>(profiles);
             ApplyFilter();
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"ProfileList load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not load profiles.", "OK");
+        }
         finally
         {
             IsLoading = false;

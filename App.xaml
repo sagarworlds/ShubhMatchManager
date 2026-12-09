@@ -32,6 +32,7 @@
             <conv:InvertedBoolConverter x:Key="InvertedBoolConverter" />
             <conv:StringNotEmptyToBoolConverter x:Key="StringNotEmptyToBoolConverter" />
             <conv:PositiveNumberToBoolConverter x:Key="PositiveNumberToBoolConverter" />
+            <conv:PercentToWidthConverter x:Key="PercentToWidthConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

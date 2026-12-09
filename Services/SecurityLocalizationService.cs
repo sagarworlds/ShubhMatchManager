@@ -18,6 +18,7 @@ public class LocalizationService : ILocalizationService
 {
     private ResourceManager? _resourceManager;
     private string _currentLanguage = "mr";
+    private System.Globalization.CultureInfo _currentCulture = new("mr-IN");
 
     public string CurrentLanguage => _currentLanguage;
     public event EventHandler? LanguageChanged;
@@ -32,10 +33,12 @@ public class LocalizationService : ILocalizationService
     {
         _currentLanguage = languageCode;
         Preferences.Set("AppLanguage", languageCode);
-        // ResourceManager loads the correct .resx file based on culture
-        System.Threading.Thread.CurrentThread.CurrentUICulture =
-            new System.Globalization.CultureInfo(languageCode == "mr" ? "mr-IN"
-                : languageCode == "hi" ? "hi-IN" : "en-IN");
+
+        _currentCulture = new System.Globalization.CultureInfo(languageCode == "mr" ? "mr-IN"
+            : languageCode == "hi" ? "hi-IN" : "en-IN");
+
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = _currentCulture;
+        System.Threading.Thread.CurrentThread.CurrentUICulture = _currentCulture;
 
         _resourceManager = new ResourceManager(
             "ShubhMatchManager.Resources.Localization.AppResources",
@@ -48,7 +51,7 @@ public class LocalizationService : ILocalizationService
     {
         try
         {
-            return _resourceManager?.GetString(key) ?? key;
+            return _resourceManager?.GetString(key, _currentCulture) ?? key;
         }
         catch
         {

@@ -31,6 +31,8 @@ public partial class DashboardViewModel : ObservableObject
         [ObservableProperty] private string brokerName;
 
         [ObservableProperty] private bool isLoading;
+        [ObservableProperty] private bool isRefreshing;
+        private bool _isLoadingData;
 
     public DashboardViewModel(IReportService reportService, IProfileService profileService, IDbContextFactory<AppDbContext> factory)
     {
@@ -54,7 +56,8 @@ public partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private async Task LoadDataAsync()
     {
-        if (IsLoading) return;
+        if (_isLoadingData) return;
+        _isLoadingData = true;
         IsLoading = true;
 
         try
@@ -89,12 +92,22 @@ public partial class DashboardViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Error", $"Failed to load dashboard: {ex.Message}", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load dashboard: {ex.Message}", "OK");
         }
         finally
         {
+            _isLoadingData = false;
             IsLoading = false;
+            IsRefreshing = false;
         }
+    }
+
+    [RelayCommand]
+    private async Task NavigateToProfileAsync(Profile? profile)
+    {
+        if (profile is null) return;
+        await Shell.Current.GoToAsync($"profile-detail?ProfileId={profile.Id}");
     }
 
     [RelayCommand]

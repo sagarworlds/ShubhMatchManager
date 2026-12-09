@@ -44,10 +44,17 @@ public partial class AddEditProfileViewModel : ObservableObject
         _matchService = matchService;
         PropertyChanged += async (_, e) =>
         {
-            if (e.PropertyName == nameof(EditProfileId) && !string.IsNullOrEmpty(EditProfileId))
-                await LoadProfileAsync(EditProfileId);
-            if (e.PropertyName == nameof(GenderStr) && !string.IsNullOrEmpty(GenderStr))
-                SelectedGenderIndex = GenderStr.Equals("Female", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            try
+            {
+                if (e.PropertyName == nameof(EditProfileId) && !string.IsNullOrEmpty(EditProfileId))
+                    await LoadProfileAsync(EditProfileId);
+                if (e.PropertyName == nameof(GenderStr) && !string.IsNullOrEmpty(GenderStr))
+                    SelectedGenderIndex = GenderStr.Equals("Female", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"AddEditProfileViewModel PropertyChanged error: {ex}");
+            }
         };
     }
 
@@ -196,6 +203,8 @@ public partial class AddEditProfileViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
+        if (IsSaving) return;
+
         if (string.IsNullOrWhiteSpace(FullName))
         {
             await Shell.Current.DisplayAlertAsync("Validation", "Full Name is required.", "OK");
@@ -340,25 +349,34 @@ public partial class AddEditProfileViewModel : ObservableObject
     [RelayCommand]
     private async Task PickPhotosAsync()
     {
-        var results = await MediaPicker.PickPhotosAsync();
-        if (results != null)
+        try
         {
-            foreach (var file in results)
+            var results = await MediaPicker.PickPhotosAsync();
+            if (results != null)
             {
-                if (!string.IsNullOrWhiteSpace(file?.FullPath))
+                foreach (var file in results)
                 {
-                    if (!Photos.Any(p => p.FilePath == file.FullPath))
+                    if (!string.IsNullOrWhiteSpace(file?.FullPath))
                     {
-                        bool isFirst = Photos.Count == 0;
-                        var item = new PhotoItem { FilePath = file.FullPath, IsDefault = isFirst };
-                        Photos.Add(item);
-                        if (isFirst)
+                        if (!Photos.Any(p => p.FilePath == file.FullPath))
                         {
-                            PhotoPath = file.FullPath;
+                            bool isFirst = Photos.Count == 0;
+                            var item = new PhotoItem { FilePath = file.FullPath, IsDefault = isFirst };
+                            Photos.Add(item);
+                            if (isFirst)
+                            {
+                                PhotoPath = file.FullPath;
+                            }
                         }
                     }
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"PickPhotosAsync failed: {ex.Message}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Photos", $"Unable to pick photos: {ex.Message}", "OK");
         }
     }
 

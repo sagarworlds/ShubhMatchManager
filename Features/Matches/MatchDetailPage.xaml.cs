@@ -13,8 +13,14 @@ public partial class MatchDetailPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        // Nothing triggered the load before, so the detail page was always empty.
-        if (BindingContext is MatchDetailViewModel vm)
-            await vm.LoadCommand.ExecuteAsync(null);
+        try
+        {
+            if (BindingContext is MatchDetailViewModel vm)
+                await vm.LoadCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"MatchDetailPage OnAppearing error: {ex.Message}");
+        }
     }
 }

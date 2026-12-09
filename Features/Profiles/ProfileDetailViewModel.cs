@@ -98,6 +98,12 @@ public partial class ProfileDetailViewModel : ObservableObject
                 }
             }
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"ProfileDetail load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", "Could not load profile details.", "OK");
+        }
         finally
         {
             IsLoading = false;
@@ -111,11 +117,20 @@ public partial class ProfileDetailViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Call()
+    private async Task Call()
     {
-        if (PhoneDialer.Default.IsSupported && !string.IsNullOrEmpty(CurrentProfile?.MobileNumber))
+        try
         {
-            PhoneDialer.Default.Open(CurrentProfile.MobileNumber);
+            if (PhoneDialer.Default.IsSupported && !string.IsNullOrEmpty(CurrentProfile?.MobileNumber))
+            {
+                PhoneDialer.Default.Open(CurrentProfile.MobileNumber);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"PhoneDialer failed: {ex.Message}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Call Error", $"Unable to open dialer: {ex.Message}", "OK");
         }
     }
 

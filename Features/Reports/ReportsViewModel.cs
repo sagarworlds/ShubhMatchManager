@@ -80,11 +80,12 @@ public partial class ReportsViewModel : ObservableObject
                     month, amount, max > 0 ? (double)(amount / max) * 100.0 : 0.0));
             }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException or NotSupportedException)
+        catch (Exception ex)
         {
             // Report the failure instead of silently showing stale or fabricated numbers.
             System.Diagnostics.Debug.WriteLine($"Reports load failed for year {SelectedYear}: {ex}");
-            await Shell.Current.DisplayAlertAsync("Reports", "Could not load the report data.", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Reports", "Could not load the report data.", "OK");
         }
         finally
         {

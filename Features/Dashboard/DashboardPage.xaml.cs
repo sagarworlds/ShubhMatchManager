@@ -13,9 +13,16 @@ public partial class DashboardPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (BindingContext is DashboardViewModel vm)
+        try
         {
-            await vm.LoadDataCommand.ExecuteAsync(null);
+            if (BindingContext is DashboardViewModel vm)
+            {
+                await vm.LoadDataCommand.ExecuteAsync(null);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"DashboardPage OnAppearing error: {ex.Message}");
         }
     }
 }

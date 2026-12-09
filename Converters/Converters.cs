@@ -311,3 +311,26 @@ public class PositiveNumberToBoolConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
 }
+
+// ── Percentage (0..100) to WidthRequest ─────────────────────────────────────
+public class PercentToWidthConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        double percent = value switch
+        {
+            double d => d,
+            float f => f,
+            decimal m => (double)m,
+            int i => i,
+            _ => 0.0
+        };
+        double maxWidth = 180.0;
+        if (parameter != null && double.TryParse(parameter.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
+            maxWidth = parsed;
+
+        return Math.Clamp(percent, 0.0, 100.0) / 100.0 * maxWidth;
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
+}

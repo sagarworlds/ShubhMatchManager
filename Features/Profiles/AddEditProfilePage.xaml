@@ -163,7 +163,7 @@
                     <Switch Grid.Column="1" IsToggled="{Binding IsFavorite}" />
                 </Grid>
                 
-                <Button Text="{loc:Translate AddEditProfile_SaveProfile}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10"/>
+                <Button Text="{loc:Translate AddEditProfile_SaveProfile}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" IsEnabled="{Binding IsSaving, Converter={StaticResource InvertedBoolConverter}}" Margin="0,0,0,10"/>
                 <Button Text="{loc:Translate AddEditProfile_Cancel}" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" />
                 
             </VerticalStackLayout>

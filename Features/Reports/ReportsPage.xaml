@@ -53,8 +53,8 @@
                             <DataTemplate>
                                 <Grid ColumnDefinitions="50, *, 80" Margin="0,5">
                                     <Label Grid.Column="0" Text="{Binding Month}" />
-                                    <BoxView Grid.Column="1" Color="{StaticResource Primary}" HeightRequest="15" HorizontalOptions="Start" />
-                                    <!-- Add width proportional logic in code behind or via behavior for BoxView -->
+                                    <BoxView Grid.Column="1" Color="{StaticResource Primary}" HeightRequest="15" HorizontalOptions="Start"
+                                             WidthRequest="{Binding BarPercent, Converter={StaticResource PercentToWidthConverter}, ConverterParameter=180}" />
                                     <Label Grid.Column="2" Text="{Binding Amount, StringFormat='₹{0:N0}'}" HorizontalOptions="End"/>
                                 </Grid>
                             </DataTemplate>

@@ -16,6 +16,13 @@ public partial class ProfileDetailPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadProfileCommand.ExecuteAsync(null);
+        try
+        {
+            await _viewModel.LoadProfileCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"ProfileDetailPage OnAppearing error: {ex.Message}");
+        }
     }
 }
