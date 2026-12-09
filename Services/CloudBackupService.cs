@@ -16,7 +16,10 @@ public interface ICloudBackupService
 
 public class CloudBackupService : ICloudBackupService
 {
+    private const string LastAutoBackupTimestampKey = "LastLocalAutoBackupTimestamp";
+
     private readonly IBackupService _localBackupService;
+    private readonly SemaphoreSlim _autoBackupLock = new(1, 1);
 
     public CloudBackupService(IBackupService localBackupService)
     {
@@ -25,87 +28,54 @@ public class CloudBackupService : ICloudBackupService
 
     public Task<bool> IsCloudAvailableAsync()
     {
-        // Platform check: Google Drive on Android, iCloud on iOS
-        return Task.FromResult(true);
+        // Cloud providers (Google Drive / iCloud) are not yet integrated; do not report
+        // local-only backups as cloud backups.
+        return Task.FromResult(false);
     }
 
     public async Task<CloudBackupMetadata?> GetLatestBackupMetadataAsync()
     {
-        try
-        {
-            // Check for existing cloud backup (or local simulated cloud backup file)
-            var backups = await _localBackupService.GetBackupsAsync();
-            var latest = backups.FirstOrDefault();
-
-            if (latest != null)
-            {
-                var provider = DeviceInfo.Platform == DevicePlatform.Android ? "Google Drive" : "Apple iCloud";
-                return new CloudBackupMetadata(latest.CreatedAt, latest.FileSizeBytes, provider);
-            }
-
-            return null;
-        }
-        catch
-        {
-            return null;
-        }
+        if (!await IsCloudAvailableAsync()) return null;
+        return null;
     }
 
     public async Task<bool> UploadBackupAsync()
     {
-        try
-        {
-            // 1. Create a local backup checkpoint first
-            var localBackup = await _localBackupService.CreateBackupAsync();
-            if (localBackup == null) return false;
-
-            // 2. Upload to Google Drive (Android) or iCloud (iOS) AppData container
-            // (Uses platform native SDKs when deployed on device)
-            Preferences.Set("LastCloudBackupTimestamp", DateTime.UtcNow.Ticks);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        if (!await IsCloudAvailableAsync()) return false;
+        return false;
     }
 
     public async Task<bool> DownloadAndRestoreAsync()
     {
-        try
-        {
-            var backups = await _localBackupService.GetBackupsAsync();
-            var latest = backups.FirstOrDefault();
-
-            if (latest != null)
-            {
-                return await _localBackupService.RestoreBackupAsync(latest.FilePath);
-            }
-
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
+        if (!await IsCloudAvailableAsync()) return false;
+        return false;
     }
 
     public async Task PerformDailyAutoBackupCheckAsync()
     {
+        if (!await _autoBackupLock.WaitAsync(0)) return;
         try
         {
-            long lastBackupTicks = Preferences.Get("LastCloudBackupTimestamp", 0L);
+            long lastBackupTicks = Preferences.Get(LastAutoBackupTimestampKey, 0L);
             var lastBackup = new DateTime(lastBackupTicks, DateTimeKind.Utc);
 
-            // Trigger upload if more than 24 hours have passed
+            // Create a pruned local backup if more than 24 hours have passed
             if ((DateTime.UtcNow - lastBackup).TotalHours >= 24)
             {
-                await UploadBackupAsync();
+                var created = await _localBackupService.CreateBackupAsync();
+                if (created != null)
+                {
+                    Preferences.Set(LastAutoBackupTimestampKey, DateTime.UtcNow.Ticks);
+                }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignore background auto-backup exceptions
+            System.Diagnostics.Debug.WriteLine($"PerformDailyAutoBackupCheckAsync failed: {ex.Message}");
+        }
+        finally
+        {
+            _autoBackupLock.Release();
         }
     }
 }

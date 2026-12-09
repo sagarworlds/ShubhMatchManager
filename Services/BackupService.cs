@@ -16,13 +16,17 @@ public interface IBackupService
 
 public class BackupService : IBackupService
 {
+    private const int MaxBackupsToKeep = 7;
+
     private readonly IDbContextFactory<AppDbContext> _factory;
+    private readonly SemaphoreSlim _ioLock = new(1, 1);
     private static readonly string BackupsFolder = Path.Combine(FileSystem.AppDataDirectory, "backups");
 
     public BackupService(IDbContextFactory<AppDbContext> factory) => _factory = factory;
 
     public async Task<BackupItem?> CreateBackupAsync()
     {
+        await _ioLock.WaitAsync();
         try
         {
             Directory.CreateDirectory(BackupsFolder);
@@ -30,19 +34,22 @@ public class BackupService : IBackupService
             var dbPath = Constants.GetDbPath();
             if (!File.Exists(dbPath)) return null;
 
-            var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            var backupFileName = $"shubhmatch_backup_{timestamp}.db3";
-            var destPath = Path.Combine(BackupsFolder, backupFileName);
+            var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+            var destPath = Path.Combine(BackupsFolder, $"shubhmatch_backup_{timestamp}.db3");
+            var counter = 1;
+            while (File.Exists(destPath))
+            {
+                destPath = Path.Combine(BackupsFolder, $"shubhmatch_backup_{timestamp}_{counter++}.db3");
+            }
 
             // VACUUM INTO produces a consistent, WAL-merged snapshot through SQLite itself.
             // A raw File.Copy of the live file can capture a torn file if a write lands
             // mid-copy. The path is passed as a parameter (VACUUM INTO accepts an expression).
-            if (File.Exists(destPath)) File.Delete(destPath); // VACUUM INTO refuses to overwrite
             await using var db = _factory.CreateDbContext();
             await db.Database.ExecuteSqlAsync($"VACUUM INTO {destPath}");
 
             var fi = new FileInfo(destPath);
-            
+
             // Update last backup date in AppSettings
             var settings = await db.AppSettings.FindAsync(1);
             if (settings != null)
@@ -51,12 +58,48 @@ public class BackupService : IBackupService
                 await db.SaveChangesAsync();
             }
 
+            PruneOldBackups();
+
             return new BackupItem(fi.Name, fi.FullName, fi.Length, fi.CreationTime);
         }
         catch (Exception ex) when (ex is SqliteException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
             System.Diagnostics.Debug.WriteLine($"CreateBackupAsync failed: {ex}");
             return null;
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
+    }
+
+    private static void PruneOldBackups()
+    {
+        try
+        {
+            if (!Directory.Exists(BackupsFolder)) return;
+
+            var backups = new DirectoryInfo(BackupsFolder)
+                .GetFiles("*.db3")
+                .OrderByDescending(f => f.CreationTimeUtc)
+                .ThenByDescending(f => f.Name, StringComparer.Ordinal)
+                .Skip(MaxBackupsToKeep);
+
+            foreach (var old in backups)
+            {
+                try
+                {
+                    old.Delete();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    System.Diagnostics.Debug.WriteLine($"PruneOldBackups failed for '{old.Name}': {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"PruneOldBackups scan failed: {ex.Message}");
         }
     }
 
@@ -80,6 +123,7 @@ public class BackupService : IBackupService
 
     public async Task<bool> RestoreBackupAsync(string backupFilePath)
     {
+        await _ioLock.WaitAsync();
         try
         {
             if (!File.Exists(backupFilePath)) return false;
@@ -117,6 +161,10 @@ public class BackupService : IBackupService
             System.Diagnostics.Debug.WriteLine($"RestoreBackupAsync failed for '{backupFilePath}': {ex}");
             return false;
         }
+        finally
+        {
+            _ioLock.Release();
+        }
     }
 
     /// <summary>Checks the 16-byte SQLite magic header so a random file is never swapped in as the DB.</summary>
@@ -128,23 +176,31 @@ public class BackupService : IBackupService
         return fs.Read(header) == 16 && header.SequenceEqual(magic);
     }
 
-    public Task<bool> DeleteBackupAsync(string backupFilePath)
+    public async Task<bool> DeleteBackupAsync(string backupFilePath)
     {
-        return Task.Run(() =>
+        await _ioLock.WaitAsync();
+        try
         {
-            try
+            return await Task.Run(() =>
             {
-                if (File.Exists(backupFilePath))
+                try
                 {
-                    File.Delete(backupFilePath);
-                    return true;
+                    if (File.Exists(backupFilePath))
+                    {
+                        File.Delete(backupFilePath);
+                        return true;
+                    }
+                    return false;
                 }
-                return false;
-            }
-            catch
-            {
-                return false;
-            }
-        });
+                catch
+                {
+                    return false;
+                }
+            });
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
     }
 }

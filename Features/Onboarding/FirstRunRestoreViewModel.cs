@@ -30,10 +30,17 @@ public partial class FirstRunRestoreViewModel : ObservableObject
     private async Task CheckCloudBackupAsync()
     {
         IsCheckingCloud = true;
-        StatusMessage = "Checking Google Drive & iCloud for existing backups...";
+        StatusMessage = "Checking cloud backup availability...";
 
         try
         {
+            if (!await _cloudBackupService.IsCloudAvailableAsync())
+            {
+                IsBackupFound = false;
+                StatusMessage = "Cloud backup is not configured on this device. Start fresh, or restore a local backup in Settings.";
+                return;
+            }
+
             var meta = await _cloudBackupService.GetLatestBackupMetadataAsync();
             if (meta != null)
             {
@@ -72,24 +79,39 @@ public partial class FirstRunRestoreViewModel : ObservableObject
             if (success)
             {
                 Preferences.Set("IsInitialSetupDone", true);
-                await Shell.Current.DisplayAlertAsync("Restore Complete! 🎉", "Your candidate profiles, payment histories, and settings have been restored successfully.", "Open App");
-                
+                await ShowAlertAsync("Restore Complete! 🎉", "Your candidate profiles, payment histories, and settings have been restored successfully.", "Open App");
+
                 // Navigate to main shell app
                 if (Application.Current?.Windows.Count > 0)
                     Application.Current.Windows[0].Page = IPlatformApplication.Current?.Services.GetService<AppShell>();
             }
             else
             {
-                await Shell.Current.DisplayAlertAsync("Restore Error", "Failed to restore backup. Please try again or start fresh.", "OK");
+                await ShowAlertAsync("Restore Error", "Failed to restore backup. Please try again or start fresh.", "OK");
             }
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Error", $"Restore failed: {ex.Message}", "OK");
+            await ShowAlertAsync("Error", $"Restore failed: {ex.Message}", "OK");
         }
         finally
         {
             IsRestoring = false;
+        }
+    }
+
+    private static async Task ShowAlertAsync(string title, string message, string cancel)
+    {
+        if (Shell.Current is not null)
+        {
+            await Shell.Current.DisplayAlertAsync(title, message, cancel);
+            return;
+        }
+
+        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (page is not null)
+        {
+            await page.DisplayAlertAsync(title, message, cancel);
         }
     }
 
