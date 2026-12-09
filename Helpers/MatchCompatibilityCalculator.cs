@@ -77,10 +77,20 @@ public static class MatchCompatibilityCalculator
         // ── Education (10 pts) ────────────────────────────────────────────
         int groomEduRank = Constants.GetEducationRank(groom.Education);
         int brideEduRank = Constants.GetEducationRank(bride.Education);
-        int eduDiff = Math.Abs(groomEduRank - brideEduRank);
-        int eduPts = eduDiff == 0 ? 10 : eduDiff == 1 ? 5 : 0;
-        string eduReason = eduDiff == 0 ? "Same education level"
-            : eduDiff == 1 ? "One level difference" : "Significant education gap";
+        int eduPts;
+        string eduReason;
+        if (groomEduRank == 0 || brideEduRank == 0)
+        {
+            eduPts = 0;
+            eduReason = "Education level not specified";
+        }
+        else
+        {
+            int eduDiff = Math.Abs(groomEduRank - brideEduRank);
+            eduPts = eduDiff == 0 ? 10 : eduDiff == 1 ? 5 : 0;
+            eduReason = eduDiff == 0 ? "Same education level"
+                : eduDiff == 1 ? "One level difference" : "Significant education gap";
+        }
         breakdown.Add(new CriterionScore("Education", eduPts, 10, eduReason));
 
         // ── Marital Status (10 pts) ───────────────────────────────────────
@@ -108,10 +118,11 @@ public static class MatchCompatibilityCalculator
     }
 
     private static CriterionScore ScoreExactMatch(
-        string a, string b, int maxPts,
+        string? a, string? b, int maxPts,
         string criterion, string successReason, string failReason)
     {
         bool match = !string.IsNullOrWhiteSpace(a) &&
+                     !string.IsNullOrWhiteSpace(b) &&
                      string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
         return new CriterionScore(criterion, match ? maxPts : 0, maxPts,
             match ? successReason : failReason);

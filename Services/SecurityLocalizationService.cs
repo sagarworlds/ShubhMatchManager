@@ -159,6 +159,8 @@ public class SecurityService : ISecurityService
 
     public async Task<bool> ValidatePinAsync(string pin)
     {
+        if (string.IsNullOrWhiteSpace(pin)) return false;
+
         await using var db = _factory.CreateDbContext();
         var settings = await db.AppSettings.FindAsync(1);
         if (settings?.PinHash is null || settings.PinSalt is null) return false;

@@ -119,9 +119,15 @@ public class Profile
     public ICollection<Document> Documents { get; set; } = [];
 
     [NotMapped]
-    public string HeightFormatted => HeightCm.HasValue
-        ? $"{HeightCm / 30.48:0}'{(HeightCm % 30.48 / 2.54):0}\" ({HeightCm} cm)"
-        : "-";
+    public string HeightFormatted
+    {
+        get
+        {
+            if (!HeightCm.HasValue) return "-";
+            int totalInches = (int)Math.Round(HeightCm.Value / 2.54);
+            return $"{totalInches / 12}'{totalInches % 12}\" ({HeightCm} cm)";
+        }
+    }
 
     [NotMapped]
     public string DisplayName => $"{FullName} ({ProfileId})";

@@ -19,6 +19,14 @@ public interface IFileStorageService
 
 public class FileStorageService : IFileStorageService
 {
+    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows()
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
+
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+
     public async Task<string?> SavePhotoAsync(string sourceFilePath, string profileId)
     {
         try
@@ -40,13 +48,13 @@ public class FileStorageService : IFileStorageService
                 // copy succeeded, so a failed save never leaves the profile without a photo.
                 foreach (var old in Directory.GetFiles(dir, $"photo_{profileId}*"))
                 {
-                    if (!string.Equals(old, destPath, StringComparison.Ordinal))
+                    if (!string.Equals(old, destPath, PathComparison))
                         File.Delete(old);
                 }
             });
             return destPath;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             System.Diagnostics.Debug.WriteLine(
                 $"SavePhotoAsync failed for profile '{profileId}' from '{sourceFilePath}': {ex}");
@@ -63,7 +71,7 @@ public class FileStorageService : IFileStorageService
             var prefix = dir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
 
             // Already app-owned (e.g. editing a profile whose photos were imported earlier).
-            if (sourceFull.StartsWith(prefix, StringComparison.Ordinal)) return sourceFilePath;
+            if (sourceFull.StartsWith(prefix, PathComparison)) return sourceFilePath;
 
             Directory.CreateDirectory(dir);
             var destPath = Path.Combine(dir,
@@ -81,7 +89,7 @@ public class FileStorageService : IFileStorageService
 
     public Task DeleteUnreferencedPhotosAsync(string profileId, IEnumerable<string> keepPaths)
     {
-        var keep = keepPaths.Select(p => Path.GetFullPath(p)).ToHashSet(StringComparer.Ordinal);
+        var keep = keepPaths.Select(p => Path.GetFullPath(p)).ToHashSet(PathComparer);
         return Task.Run(() =>
         {
             var dir = Constants.GetPhotosDir(profileId);
@@ -104,6 +112,9 @@ public class FileStorageService : IFileStorageService
         {
             var dir = Constants.GetDocumentsDir(profileId);
             Directory.CreateDirectory(dir);
+
+            if (string.IsNullOrWhiteSpace(fileName))
+                throw new ArgumentException("Invalid document file name", nameof(fileName));
 
             // fileName is caller-supplied: keep only the leaf name so "../x" or an absolute
             // path (which Path.Combine would honour) cannot escape the documents folder.
@@ -144,7 +155,7 @@ public class FileStorageService : IFileStorageService
         for (var i = 0; ; i++)
         {
             var candidate = Path.GetFullPath(Path.Combine(dirFull, i == 0 ? safeName : $"{baseName} ({i}){ext}"));
-            if (!candidate.StartsWith(prefix, StringComparison.Ordinal))
+            if (!candidate.StartsWith(prefix, PathComparison))
                 throw new ArgumentException("File name resolves outside the documents folder");
 
             try

@@ -50,14 +50,46 @@ public static class Constants
     ];
 
     // Education rank for compatibility scoring
-    public static int GetEducationRank(string education) => education switch
+    public static int GetEducationRank(string? education)
     {
-        "10th Pass" => 1,
-        "12th Pass" => 2,
-        "Diploma" or "ITI" => 3,
-        string e when e.StartsWith("Graduate") => 4,
-        string e when e.StartsWith("Post Graduate") => 5,
-        "PhD" => 6,
-        _ => 0
-    };
+        if (string.IsNullOrWhiteSpace(education)) return 0;
+
+        var e = education.Trim();
+        if (e.Contains("PhD", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("Doctorate", StringComparison.OrdinalIgnoreCase))
+            return 6;
+
+        if (e.StartsWith("Post Graduate", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("MBA", StringComparison.OrdinalIgnoreCase) ||
+            e.Equals("MD", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("M.E.", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("M.Tech", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("M.Sc", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("M.Com", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("M.A.", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("MCA", StringComparison.OrdinalIgnoreCase))
+            return 5;
+
+        if (e.StartsWith("Graduate", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("MBBS", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("B.E.", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("B.Tech", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("B.Sc", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("B.Com", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("B.A.", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("BCA", StringComparison.OrdinalIgnoreCase))
+            return 4;
+
+        if (e.Contains("Diploma", StringComparison.OrdinalIgnoreCase) ||
+            e.Contains("ITI", StringComparison.OrdinalIgnoreCase))
+            return 3;
+
+        if (e.Contains("12th", StringComparison.OrdinalIgnoreCase))
+            return 2;
+
+        if (e.Contains("10th", StringComparison.OrdinalIgnoreCase))
+            return 1;
+
+        return 0;
+    }
 }

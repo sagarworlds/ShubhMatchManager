@@ -44,6 +44,7 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
 {
     private readonly IDbContextFactory<AppDbContext> _factory = factory;
     private readonly IFileStorageService _fileStorage = fileStorage;
+    private static readonly SemaphoreSlim _createLock = new(1, 1);
 
     public async Task<List<Profile>> GetAllAsync(Gender? gender = null, bool activeOnly = true)
     {
@@ -112,15 +113,15 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
                 p.City.ToLower().Contains(txt));
         }
 
-        // Age filtering: compute DOB range from today
+        // Age filtering: compute DOB range from today (inclusive of boundary birthdays regardless of time-of-day)
         if (f.MinAge.HasValue)
         {
-            var maxDob = today.AddYears(-f.MinAge.Value);
+            var maxDob = today.Date.AddYears(-f.MinAge.Value).AddDays(1).AddTicks(-1);
             query = query.Where(p => p.DateOfBirth <= maxDob);
         }
         if (f.MaxAge.HasValue)
         {
-            var minDob = today.AddYears(-(f.MaxAge.Value + 1)).AddDays(1);
+            var minDob = today.Date.AddYears(-(f.MaxAge.Value + 1)).AddDays(1);
             query = query.Where(p => p.DateOfBirth >= minDob);
         }
 
@@ -129,83 +130,106 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
 
     public async Task<Profile> CreateAsync(Profile profile, string? photoSourcePath = null)
     {
-        await using var db = _factory.CreateDbContext();
-        profile.ProfileId = await ProfileIdGenerator.GenerateAsync(db, profile.Gender);
-        profile.CreatedAt = DateTime.UtcNow;
-        profile.UpdatedAt = DateTime.UtcNow;
-
-        db.Profiles.Add(profile);
-        await db.SaveChangesAsync();
-
-        if (!string.IsNullOrWhiteSpace(photoSourcePath))
+        await _createLock.WaitAsync();
+        try
         {
-            var savedPath = await _fileStorage.SavePhotoAsync(photoSourcePath, profile.ProfileId);
-            if (savedPath != null)
+            await using var db = _factory.CreateDbContext();
+            profile.ProfileId = await ProfileIdGenerator.GenerateAsync(db, profile.Gender);
+            profile.CreatedAt = DateTime.UtcNow;
+            profile.UpdatedAt = DateTime.UtcNow;
+
+            db.Profiles.Add(profile);
+            await db.SaveChangesAsync();
+
+            if (!string.IsNullOrWhiteSpace(photoSourcePath))
             {
-                profile.PhotoPath = savedPath;
+                var savedPath = await _fileStorage.SavePhotoAsync(photoSourcePath, profile.ProfileId);
+                if (savedPath != null)
+                {
+                    profile.PhotoPath = savedPath;
+                    await db.SaveChangesAsync();
+                }
+            }
+            else if (await PersistPhotosAsync(profile, profile.ProfileId, deleteRemoved: true))
+            {
+                // ProfileId is only known after the first save, so photos are copied afterwards.
                 await db.SaveChangesAsync();
             }
-        }
-        else if (await PersistPhotosAsync(profile))
-        {
-            // ProfileId is only known after the first save, so photos are copied afterwards.
-            await db.SaveChangesAsync();
-        }
 
-        return profile;
+            return profile;
+        }
+        finally
+        {
+            _createLock.Release();
+        }
     }
 
     public async Task<Profile> UpdateAsync(Profile profile, string? photoSourcePath = null)
     {
         await using var db = _factory.CreateDbContext();
-        profile.UpdatedAt = DateTime.UtcNow;
 
-        if (!string.IsNullOrWhiteSpace(photoSourcePath))
-        {
-            var savedPath = await _fileStorage.SavePhotoAsync(photoSourcePath, profile.ProfileId);
-            if (savedPath != null) profile.PhotoPath = savedPath;
-        }
-        else
-        {
-            await PersistPhotosAsync(profile);
-        }
-
-        // Load a tracked instance and copy only the Profile's own scalar values onto it.
-        // Calling Update(profile) on the detached graph (loaded AsNoTracking with Payments,
-        // Documents, ...) would mark every child row Modified and throw if another instance
-        // with the same key is already tracked by this context.
+        // Load tracked instance first so we have the authoritative ProfileId and confirm the row exists
+        // before mutating or deleting any files on disk.
         var existing = await db.Profiles.FindAsync(profile.Id)
             ?? throw new InvalidOperationException($"Profile {profile.Id} no longer exists.");
 
         var createdAt = existing.CreatedAt;
         var profileId = existing.ProfileId;
+        profile.ProfileId = profileId;
+        profile.UpdatedAt = DateTime.UtcNow;
+
+        IReadOnlyCollection<string>? keepPaths = null;
+        if (!string.IsNullOrWhiteSpace(photoSourcePath))
+        {
+            var savedPath = await _fileStorage.SavePhotoAsync(photoSourcePath, profileId);
+            if (savedPath != null) profile.PhotoPath = savedPath;
+        }
+        else
+        {
+            (_, keepPaths) = await PersistPhotosWithKeepListAsync(profile, profileId);
+        }
+
         db.Entry(existing).CurrentValues.SetValues(profile);
         // Immutable once created; never let a stale detached copy change them.
         existing.CreatedAt = createdAt;
         existing.ProfileId = profileId;
 
         await db.SaveChangesAsync();
+
+        if (keepPaths is not null)
+        {
+            await _fileStorage.DeleteUnreferencedPhotosAsync(profileId, keepPaths);
+        }
+
         return existing;
     }
 
     /// <summary>
     /// Copies every photo of the profile (default photo + gallery) that lives outside the
     /// app's storage into the profile's photos folder, rewrites PhotoPath/PhotoGalleryJson to
-    /// the app-owned paths and deletes stored photos that were removed from the gallery.
-    /// Picker paths are temp/cache locations the OS may delete, so they must not be persisted.
-    /// A photo that fails to copy keeps its original path (logged by the storage service)
-    /// rather than being dropped. Returns true if the profile's photo fields changed.
+    /// the app-owned paths and optionally deletes stored photos that were removed from the gallery.
     /// </summary>
-    private async Task<bool> PersistPhotosAsync(Profile profile)
+    private async Task<bool> PersistPhotosAsync(Profile profile, string profileId, bool deleteRemoved)
+    {
+        var (changed, keepPaths) = await PersistPhotosWithKeepListAsync(profile, profileId);
+        if (deleteRemoved && keepPaths is not null)
+        {
+            await _fileStorage.DeleteUnreferencedPhotosAsync(profileId, keepPaths);
+        }
+        return changed;
+    }
+
+    private async Task<(bool Changed, IReadOnlyCollection<string>? KeepPaths)> PersistPhotosWithKeepListAsync(Profile profile, string profileId)
     {
         var originals = profile.AllPhotos;
-        if (originals.Count == 0 && string.IsNullOrWhiteSpace(profile.PhotoGalleryJson)) return false;
+        if (originals.Count == 0 && string.IsNullOrWhiteSpace(profile.PhotoGalleryJson))
+            return (false, null);
 
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var path in originals)
         {
             // A path that no longer exists (e.g. a stale picker path) cannot be imported.
-            var stored = File.Exists(path) ? await _fileStorage.ImportPhotoAsync(path, profile.ProfileId) : null;
+            var stored = File.Exists(path) ? await _fileStorage.ImportPhotoAsync(path, profileId) : null;
             map[path] = stored ?? path;
         }
 
@@ -216,8 +240,7 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
         profile.PhotoPath = newPhotoPath;
         profile.PhotoGalleryJson = newGallery;
 
-        await _fileStorage.DeleteUnreferencedPhotosAsync(profile.ProfileId, map.Values);
-        return changed;
+        return (changed, map.Values.ToList());
     }
 
     public async Task DeleteAsync(int id)
