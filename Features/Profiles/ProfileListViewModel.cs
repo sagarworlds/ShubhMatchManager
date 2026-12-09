@@ -30,16 +30,6 @@ public partial class ProfileListViewModel : ObservableObject
     [ObservableProperty] private string searchText;
     [ObservableProperty] private string genderFilter;
     [ObservableProperty] private bool isLoading;
-    [ObservableProperty] private Profile? selectedProfile;
-
-    partial void OnSelectedProfileChanged(Profile? value)
-    {
-        if (value != null)
-        {
-            _ = NavigateToDetailAsync(value);
-            SelectedProfile = null;
-        }
-    }
 
     public ProfileListViewModel(IProfileService profileService)
     {

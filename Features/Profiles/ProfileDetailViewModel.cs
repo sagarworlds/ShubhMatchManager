@@ -36,6 +36,7 @@ public partial class ProfileDetailViewModel : ObservableObject
 
     public ObservableCollection<MatchRecord> GroomMatches { get; } = new();
     public ObservableCollection<MatchRecord> BrideMatches { get; } = new();
+    public ObservableCollection<MatchRecord> ProfileMatches { get; } = new();
     public ObservableCollection<Payment> ProfilePayments { get; } = new();
     public ObservableCollection<PhotoItem> GalleryPhotos { get; } = new();
 
@@ -80,8 +81,10 @@ public partial class ProfileDetailViewModel : ObservableObject
                 var matches = await _matchService.GetByProfileIdAsync(pid);
                 GroomMatches.Clear();
                 BrideMatches.Clear();
+                ProfileMatches.Clear();
                 foreach (var m in matches)
                 {
+                    ProfileMatches.Add(m);
                     if (m.GroomProfileId == pid) GroomMatches.Add(m);
                     else BrideMatches.Add(m);
                 }
@@ -259,5 +262,19 @@ public partial class ProfileDetailViewModel : ObservableObject
         if (CurrentProfile == null) return;
         var side = CurrentProfile.Gender == Gender.Male ? "Groom" : "Bride";
         await Shell.Current.GoToAsync($"add-payment?ProfileIdStr={CurrentProfile.Id}&SideStr={side}");
+    }
+
+    [RelayCommand]
+    private async Task NavigateToPaymentDetailAsync(Payment? payment)
+    {
+        if (payment == null || CurrentProfile == null) return;
+        await Shell.Current.GoToAsync($"payment-detail?ProfileIdStr={CurrentProfile.Id}&SideStr={payment.Side}");
+    }
+
+    [RelayCommand]
+    private async Task NavigateToMatchDetailAsync(MatchRecord? match)
+    {
+        if (match == null) return;
+        await Shell.Current.GoToAsync($"match-detail?MatchIdStr={match.Id}");
     }
 }

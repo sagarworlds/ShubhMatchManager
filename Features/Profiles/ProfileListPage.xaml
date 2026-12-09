@@ -38,8 +38,6 @@
         
         <CollectionView Grid.Row="2"
                         ItemsSource="{Binding FilteredProfiles}"
-                        SelectionMode="Single"
-                        SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
                         EmptyView="{loc:Translate ProfileList_NoProfiles}">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:Profile">

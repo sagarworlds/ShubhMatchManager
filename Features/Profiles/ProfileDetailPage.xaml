@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:ShubhMatchManager.Helpers"
+             xmlns:models="clr-namespace:ShubhMatchManager.Models"
              xmlns:vm="clr-namespace:ShubhMatchManager.Features.Profiles"
              x:Class="ShubhMatchManager.Features.Profiles.ProfileDetailPage"
              Title="{loc:Translate ProfileDetail_Title}">
@@ -77,6 +78,62 @@
                         <Label Text="{Binding CurrentProfile.Education, StringFormat='Education: {0}'}"/>
                         <Label Text="{Binding CurrentProfile.Occupation, StringFormat='Occupation: {0}'}"/>
                     </VerticalStackLayout>
+                </Grid>
+
+                <!-- Payments Tab -->
+                <Grid IsVisible="{Binding ActiveTabIndex, Converter={StaticResource IndexToBoolConverter}, ConverterParameter=2}">
+                    <VerticalStackLayout Spacing="12">
+                        <Button Text="{loc:Translate Payment_RecordChargeButton}" Command="{Binding NavigateToAddPaymentCommand}" Style="{StaticResource PrimaryButton}" HeightRequest="44" />
+                        <CollectionView ItemsSource="{Binding ProfilePayments}">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:Payment">
+                                    <Border Style="{StaticResource SmallCard}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ProfileDetailViewModel}}, Path=NavigateToPaymentDetailCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto" RowSpacing="4">
+                                            <Label Grid.Row="0" Grid.Column="0" Text="{Binding Side, StringFormat='{0} Side'}" FontAttributes="Bold" />
+                                            <Label Grid.Row="0" Grid.Column="1" Text="{Binding Balance, StringFormat='Balance: ₹{0:N0}'}" TextColor="{StaticResource Danger}" FontAttributes="Bold" HorizontalOptions="End" />
+                                            <Label Grid.Row="1" Grid.Column="0" Text="{Binding TotalCharged, StringFormat='Charged: ₹{0:N0}'}" Style="{StaticResource SubText}" />
+                                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding TotalPaid, StringFormat='Paid: ₹{0:N0}'}" TextColor="{StaticResource Success}" FontSize="12" HorizontalOptions="End" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                            <CollectionView.EmptyView>
+                                <Label Text="No payment records yet." Style="{StaticResource SubText}" HorizontalOptions="Center" Margin="0,12" />
+                            </CollectionView.EmptyView>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- Matches Tab -->
+                <Grid IsVisible="{Binding ActiveTabIndex, Converter={StaticResource IndexToBoolConverter}, ConverterParameter=3}">
+                    <CollectionView ItemsSource="{Binding ProfileMatches}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:MatchRecord">
+                                <Border Style="{StaticResource SmallCard}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ProfileDetailViewModel}}, Path=NavigateToMatchDetailCommand}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*, Auto" RowDefinitions="Auto, Auto" RowSpacing="4">
+                                        <HorizontalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
+                                            <Label Text="{Binding GroomProfile.FullName}" FontAttributes="Bold" />
+                                            <Label Text="💍" />
+                                            <Label Text="{Binding BrideProfile.FullName}" FontAttributes="Bold" />
+                                        </HorizontalStackLayout>
+                                        <Label Grid.Row="0" Grid.Column="1" Text="{Binding CompatibilityScore, StringFormat='{0}%'}" TextColor="{StaticResource Primary}" FontAttributes="Bold" HorizontalOptions="End" />
+                                        <Label Grid.Row="1" Grid.Column="0" Text="{Binding Status}" Style="{StaticResource SubText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                        <CollectionView.EmptyView>
+                            <Label Text="No matches recorded yet." Style="{StaticResource SubText}" HorizontalOptions="Center" Margin="0,12" />
+                        </CollectionView.EmptyView>
+                    </CollectionView>
                 </Grid>
                 
                 <Button Text="{loc:Translate ProfileDetail_DeleteProfile}" Command="{Binding DeleteProfileCommand}" Style="{StaticResource DangerButton}" Margin="0,20"/>
