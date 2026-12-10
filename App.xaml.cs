@@ -11,6 +11,7 @@ public partial class App : Application
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IServiceProvider _serviceProvider;
     private bool _dbInitialized;
+    private Window? _window;
 
     public App(ISecurityService security, ICloudBackupService cloudBackup, IDbContextFactory<AppDbContext> factory, IServiceProvider serviceProvider, ILocalizationService localizationService)
     {
@@ -150,21 +151,27 @@ public partial class App : Application
         _security.SetSessionAuthenticated(false);
     }
 
+    protected override void OnSleep()
+    {
+        base.OnSleep();
+        // De-authenticate on backgrounding; otherwise the flag stays true after the first unlock
+        // and OnResume would never lock again.
+        _security.SetSessionAuthenticated(false);
+    }
+
     protected override async void OnResume()
     {
         base.OnResume();
+
+        // async void: an unhandled exception here would crash the app, so catch and log.
         try
         {
-            bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
-            if (!isSetupDone) return;
-
-            // Re-lock the app when resumed if PIN is enabled
             await using var db = _factory.CreateDbContext();
             var settings = await db.AppSettings.FindAsync(1);
             if (settings?.IsPinEnabled == true && !_security.IsSessionAuthenticated)
             {
-                if (Windows.Count > 0 && Windows[0].Page is not Features.Lock.LockPage)
-                    Windows[0].Page = _serviceProvider.GetRequiredService<Features.Lock.LockPage>();
+                if (_window is not null)
+                    _window.Page = CreateLockPage();
             }
             else
             {
@@ -175,9 +182,9 @@ public partial class App : Application
                 });
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
-            _serviceProvider.GetService<ILogger<App>>()?.LogError(ex, "Error in OnResume.");
+            _serviceProvider.GetService<ILogger<App>>()?.LogError(ex, "OnResume lock check failed.");
         }
     }
 
