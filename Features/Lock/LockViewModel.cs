@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
 using ShubhMatchManager.Data;
@@ -17,12 +17,6 @@ public partial class LockViewModel : ObservableObject
     [ObservableProperty] private bool biometricVisible;
 
     private string _enteredPin = "";
-
-    /// <summary>
-    /// Raised after a correct PIN. The host (App) swaps the window root back to the AppShell;
-    /// LockPage is not hosted in a Shell so Shell.Current cannot be used for navigation.
-    /// </summary>
-    public event Action? Unlocked;
     private bool _biometricPrompted;
 
     public LockViewModel(
