@@ -8,25 +8,42 @@ namespace ShubhMatchManager.Features.Payments;
 
 [QueryProperty(nameof(ProfileIdStr), "ProfileIdStr")]
 [QueryProperty(nameof(SideStr), "SideStr")]
+[QueryProperty(nameof(ModeStr), "Mode")]
+[QueryProperty(nameof(ModeStr), "mode")]
 public partial class AddPaymentViewModel : ObservableObject
 {
     private readonly IPaymentService _paymentService;
     private readonly IProfileService _profileService;
+    private bool _modeInitialized;
 
         [ObservableProperty] private string profileIdStr;
         [ObservableProperty] private string sideStr;
+        [ObservableProperty] private string modeStr = string.Empty;
         [ObservableProperty] private Profile? currentProfile;
-    
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsChargeMode))]
+        [NotifyPropertyChangedFor(nameof(ActiveMode))]
+        private bool isPaymentOnly;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasExistingBalance))]
+        private decimal existingBalance;
+
+        public bool IsChargeMode => !IsPaymentOnly;
+        public bool HasExistingBalance => ExistingBalance > 0;
+        public string ActiveMode => IsPaymentOnly ? "collect" : "charge";
+
         [ObservableProperty] private decimal defaultAmount;
-        [ObservableProperty] private decimal chargedAmount;
-        [ObservableProperty] private int quantity;
+        [ObservableProperty] private decimal? chargedAmount;
+        [ObservableProperty] private int? quantity;
         [ObservableProperty] private decimal totalCharged;
-        [ObservableProperty] private decimal paidAmount;
+        [ObservableProperty] private decimal? paidAmount;
         [ObservableProperty] private string customTitle;
-    
+
         [ObservableProperty] private string varianceDisplay;
         [ObservableProperty] private Color varianceColor;
-    
+
         [ObservableProperty] private PaymentMode selectedPaymentMode;
         [ObservableProperty] private string receiptNumber;
         [ObservableProperty] private string notes;
@@ -55,6 +72,7 @@ public partial class AddPaymentViewModel : ObservableObject
         ProfileIdStr = string.Empty;
         SideStr = string.Empty;
         Quantity = 1;
+        PaidAmount = null;
         CustomTitle = string.Empty;
         VarianceDisplay = string.Empty;
         VarianceColor = Colors.Gray;
@@ -76,9 +94,33 @@ public partial class AddPaymentViewModel : ObservableObject
     {
         try
         {
+            decimal balance = 0m;
             if (int.TryParse(ProfileIdStr, out int pid))
             {
                 CurrentProfile = await _profileService.GetByIdAsync(pid);
+                if (!Enum.TryParse<PaymentSide>(SideStr, out var side))
+                    side = PaymentSide.Groom;
+                var existingPayment = await _paymentService.GetPaymentAsync(pid, side);
+                balance = existingPayment?.Balance ?? 0m;
+            }
+
+            ExistingBalance = balance;
+            if (!_modeInitialized)
+            {
+                _modeInitialized = true;
+                if (string.Equals(ModeStr, "collect", StringComparison.OrdinalIgnoreCase) && balance > 0)
+                {
+                    IsPaymentOnly = true;
+                    PaidAmount = balance;
+                }
+                else
+                {
+                    IsPaymentOnly = false;
+                }
+            }
+            else if (IsPaymentOnly && balance <= 0)
+            {
+                IsPaymentOnly = false;
             }
 
             var categories = await _paymentService.GetActiveFeeCategoriesAsync();
@@ -96,8 +138,22 @@ public partial class AddPaymentViewModel : ObservableObject
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"AddPayment load failed: {ex}");
-            if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not load fee categories or profile.", "OK");
+            await ShowAlertAsync("Error", "Could not load fee categories or profile.");
+        }
+    }
+
+    [RelayCommand]
+    private void SetMode(string mode)
+    {
+        if (string.Equals(mode, "collect", StringComparison.OrdinalIgnoreCase) && HasExistingBalance)
+        {
+            IsPaymentOnly = true;
+            if ((PaidAmount ?? 0m) <= 0 || PaidAmount > ExistingBalance)
+                PaidAmount = ExistingBalance;
+        }
+        else
+        {
+            IsPaymentOnly = false;
         }
     }
 
@@ -116,11 +172,12 @@ public partial class AddPaymentViewModel : ObservableObject
 
     private void UpdateCalculations()
     {
-        if (Quantity < 1) Quantity = 1;
-        TotalCharged = ChargedAmount * Quantity;
+        var rate = ChargedAmount ?? 0m;
+        var qty = Quantity ?? 0;
+        TotalCharged = rate * qty;
 
-        decimal unitDiff = ChargedAmount - DefaultAmount;
-        decimal totalVariance = Math.Abs(unitDiff) * Quantity;
+        decimal unitDiff = rate - DefaultAmount;
+        decimal totalVariance = Math.Abs(unitDiff) * qty;
 
         if (unitDiff < 0)
         {
@@ -145,15 +202,9 @@ public partial class AddPaymentViewModel : ObservableObject
     {
         if (IsSaving) return;
 
-        if (SelectedFeeCategory == null)
-        {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Please select a fee category.", "OK");
-            return;
-        }
-
         if (!int.TryParse(ProfileIdStr, out int profileId))
         {
-            await Shell.Current.DisplayAlertAsync("Error", "Invalid profile specified.", "OK");
+            await ShowAlertAsync("Error", "Invalid profile specified.");
             return;
         }
 
@@ -162,25 +213,76 @@ public partial class AddPaymentViewModel : ObservableObject
             side = PaymentSide.Groom;
         }
 
+        var paid = PaidAmount ?? 0m;
+        if (paid < 0)
+        {
+            await ShowAlertAsync("Validation Error", "Paid amount cannot be negative.");
+            return;
+        }
+
+        if (IsPaymentOnly)
+        {
+            if (paid <= 0)
+            {
+                await ShowAlertAsync("Validation Error", "Payment amount must be greater than zero.");
+                return;
+            }
+
+            IsSaving = true;
+            try
+            {
+                var payment = await _paymentService.GetOrCreatePaymentAsync(profileId, side);
+                if (paid > payment.Balance)
+                {
+                    await ShowAlertAsync("Validation Error", $"Paid amount (₹{paid:N0}) cannot exceed the pending balance (₹{payment.Balance:N0}).");
+                    return;
+                }
+
+                await _paymentService.AddPaymentHistoryAsync(
+                    payment.Id,
+                    paid,
+                    SelectedPaymentMode,
+                    ReceiptNumber,
+                    Notes,
+                    PaymentDate);
+
+                await NavigateAfterSaveAsync($"Payment of ₹{paid:N0} collected successfully!");
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Failed to collect payment for profile {profileId}: {ex}");
+                await ShowAlertAsync("Error", $"Failed to save payment: {ex.Message}");
+            }
+            finally
+            {
+                IsSaving = false;
+            }
+            return;
+        }
+
+        if (SelectedFeeCategory == null)
+        {
+            await ShowAlertAsync("Validation Error", "Please select a fee category.");
+            return;
+        }
+
+        var charged = ChargedAmount ?? 0m;
+        var qty = Quantity ?? 0;
+
         // Validate up front so the broker gets a clear message (the service enforces the same rules).
-        if (ChargedAmount < 0)
+        if (charged < 0)
         {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Charged amount cannot be negative.", "OK");
+            await ShowAlertAsync("Validation Error", "Charged amount cannot be negative.");
             return;
         }
-        if (Quantity < 1)
+        if (qty < 1)
         {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Quantity must be at least 1.", "OK");
+            await ShowAlertAsync("Validation Error", "Quantity must be at least 1.");
             return;
         }
-        if (PaidAmount < 0)
+        if (paid > charged * qty)
         {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Paid amount cannot be negative.", "OK");
-            return;
-        }
-        if (PaidAmount > ChargedAmount * Quantity)
-        {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Paid amount cannot exceed the total charged.", "OK");
+            await ShowAlertAsync("Validation Error", "Paid amount cannot exceed the total charged.");
             return;
         }
 
@@ -194,9 +296,9 @@ public partial class AddPaymentViewModel : ObservableObject
             await _paymentService.RecordPaymentAsync(
                 payment.Id,
                 SelectedFeeCategory.Id,
-                ChargedAmount,
-                Quantity,
-                PaidAmount,
+                charged,
+                qty,
+                paid,
                 Notes,
                 string.IsNullOrWhiteSpace(CustomTitle) ? null : CustomTitle,
                 SelectedPaymentMode,
@@ -204,17 +306,12 @@ public partial class AddPaymentViewModel : ObservableObject
                 PaymentDate
             );
 
-            await MainThread.InvokeOnMainThreadAsync(async () =>
-            {
-                await Shell.Current.DisplayAlertAsync("Success", $"Payment of ₹{PaidAmount:N0} recorded successfully for {SelectedFeeCategory.Name}!", "OK");
-                await Shell.Current.GoToAsync("..");
-            });
+            await NavigateAfterSaveAsync($"Payment of ₹{paid:N0} recorded successfully for {SelectedFeeCategory.Name}!");
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to save payment for profile {profileId}: {ex}");
-            await MainThread.InvokeOnMainThreadAsync(async () =>
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to save payment: {ex.Message}", "OK"));
+            await ShowAlertAsync("Error", $"Failed to save payment: {ex.Message}");
         }
         finally
         {
@@ -222,9 +319,27 @@ public partial class AddPaymentViewModel : ObservableObject
         }
     }
 
+    private static async Task ShowAlertAsync(string title, string message)
+    {
+        if (Shell.Current is null) return;
+        await MainThread.InvokeOnMainThreadAsync(async () =>
+            await Shell.Current.DisplayAlertAsync(title, message, "OK"));
+    }
+
+    private static async Task NavigateAfterSaveAsync(string message)
+    {
+        if (Shell.Current is null) return;
+        await MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            await Shell.Current.DisplayAlertAsync("Success", message, "OK");
+            await Shell.Current.GoToAsync("..");
+        });
+    }
+
     [RelayCommand]
     private async Task CancelAsync()
     {
-        await Shell.Current.GoToAsync("..");
+        if (Shell.Current is not null)
+            await Shell.Current.GoToAsync("..");
     }
 }

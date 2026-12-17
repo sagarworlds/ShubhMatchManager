@@ -27,7 +27,7 @@ public partial class SettingsViewModel : ObservableObject
         [ObservableProperty] private bool isBiometricEnabled;
         [ObservableProperty] private bool isBiometricAvailable;
         [ObservableProperty] private string newCategoryName;
-        [ObservableProperty] private decimal newCategoryAmount;
+        [ObservableProperty] private decimal? newCategoryAmount;
         [ObservableProperty] private DateTime? lastBackupDate;
         [ObservableProperty] private bool isLoading;
 
@@ -59,6 +59,13 @@ public partial class SettingsViewModel : ObservableObject
             var settings = await db.AppSettings.FindAsync(1);
             if (settings != null)
             {
+                if (!settings.IsPinEnabled && settings.IsBiometricEnabled)
+                {
+                    settings.IsBiometricEnabled = false;
+                    settings.UpdatedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync();
+                }
+
                 _isApplyingLoadedSettings = true;
                 try
                 {
@@ -68,7 +75,7 @@ public partial class SettingsViewModel : ObservableObject
                     SelectedLanguage = settings.PreferredLanguage;
                     ThemeIndex = (int)settings.ThemePreference;
                     IsPinEnabled = settings.IsPinEnabled;
-                    IsBiometricEnabled = settings.IsBiometricEnabled;
+                    IsBiometricEnabled = settings.IsPinEnabled && settings.IsBiometricEnabled;
                     LastBackupDate = settings.LastBackupDate;
                 }
                 finally
@@ -83,7 +90,9 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await Shell.Current.DisplayAlertAsync("Error", $"Failed to load settings: {ex.Message}", "OK");
+            System.Diagnostics.Debug.WriteLine($"Settings load failed: {ex}");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load settings: {ex.Message}", "OK");
         }
         finally
         {
@@ -200,6 +209,20 @@ public partial class SettingsViewModel : ObservableObject
         {
             await using var db = _factory.CreateDbContext();
             var settings = await db.AppSettings.FindAsync(1);
+            if (enable && (!IsPinEnabled || settings?.IsPinEnabled != true))
+            {
+                IsBiometricEnabled = false;
+                if (settings is not null && settings.IsBiometricEnabled)
+                {
+                    settings.IsBiometricEnabled = false;
+                    settings.UpdatedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync();
+                }
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync("PIN Required", "Please enable 6-digit PIN Lock before turning on Biometric Lock.", "OK");
+                return;
+            }
+
             if (settings != null)
             {
                 settings.IsBiometricEnabled = enable;
@@ -304,8 +327,10 @@ public partial class SettingsViewModel : ObservableObject
         if (settings != null)
         {
             settings.IsPinEnabled = false;
+            settings.IsBiometricEnabled = false;
             settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+            IsBiometricEnabled = false;
             await Shell.Current.DisplayAlertAsync("Success", "PIN lock disabled.", "OK");
             return true;
         }
@@ -335,21 +360,25 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(NewCategoryName))
         {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Please enter a fee category name.", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Validation Error", "Please enter a fee category name.", "OK");
             return;
         }
 
-        if (NewCategoryAmount <= 0)
+        var amount = NewCategoryAmount ?? 0m;
+        if (amount <= 0)
         {
-            await Shell.Current.DisplayAlertAsync("Validation Error", "Default amount must be greater than 0.", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync("Validation Error", "Default amount must be greater than 0.", "OK");
             return;
         }
 
-        await _paymentService.CreateFeeCategoryAsync(NewCategoryName.Trim(), NewCategoryAmount);
+        await _paymentService.CreateFeeCategoryAsync(NewCategoryName.Trim(), amount);
         NewCategoryName = string.Empty;
-        NewCategoryAmount = 0;
+        NewCategoryAmount = null;
         await ReloadFeeCategoriesAsync();
-        await Shell.Current.DisplayAlertAsync("Success", "Custom fee category added successfully!", "OK");
+        if (Shell.Current is not null)
+            await Shell.Current.DisplayAlertAsync("Success", "Custom fee category added successfully!", "OK");
     }
 
     [RelayCommand]

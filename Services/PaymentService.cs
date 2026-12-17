@@ -111,35 +111,46 @@ public class PaymentService(IDbContextFactory<AppDbContext> factory) : IPaymentS
         if (amount <= 0)
             throw new ArgumentOutOfRangeException(nameof(amount), "Payment amount must be greater than zero.");
 
-        await using var db = _factory.CreateDbContext();
-        var payment = await db.Payments
-            .Include(p => p.LineItems)
-            .Include(p => p.History)
-            .FirstOrDefaultAsync(p => p.Id == paymentId)
-            ?? throw new InvalidOperationException("Payment record not found.");
-
-        var totalCharged = payment.LineItems.Sum(li => li.TotalCharged);
-        var newTotalPaid = payment.History.Sum(h => h.Amount) + amount;
-        if (newTotalPaid > totalCharged)
-            throw new InvalidOperationException(
-                $"Total paid (₹{newTotalPaid:N0}) cannot exceed total charged (₹{totalCharged:N0}).");
-
-        var history = new PaymentHistory
+        await _paymentLock.WaitAsync();
+        try
         {
-            PaymentId = paymentId,
-            Amount = amount,
-            PaymentMode = mode,
-            ReceiptNumber = receipt,
-            Notes = notes,
-            Date = date ?? DateTime.Today,
-            CreatedAt = DateTime.UtcNow
-        };
-        db.PaymentHistories.Add(history);
-        payment.History.Add(history);
-        payment.UpdatedAt = DateTime.UtcNow;
+            await using var db = _factory.CreateDbContext();
+            var payment = await db.Payments
+                .Include(p => p.LineItems)
+                .Include(p => p.History)
+                .FirstOrDefaultAsync(p => p.Id == paymentId)
+                ?? throw new InvalidOperationException("Payment record not found.");
 
-        ReconcileLineItemPaidAmounts(payment);
-        await db.SaveChangesAsync();
+            var totalCharged = payment.LineItems.Sum(li => li.TotalCharged);
+            var newTotalPaid = payment.History.Sum(h => h.Amount) + amount;
+            if (newTotalPaid > totalCharged)
+                throw new InvalidOperationException(
+                    $"Total paid (₹{newTotalPaid:N0}) cannot exceed total charged (₹{totalCharged:N0}).");
+
+            var history = new PaymentHistory
+            {
+                PaymentId = paymentId,
+                Amount = amount,
+                PaymentMode = mode,
+                ReceiptNumber = receipt,
+                Notes = notes,
+                Date = date ?? DateTime.Today,
+                CreatedAt = DateTime.UtcNow
+            };
+            db.PaymentHistories.Add(history);
+            // EF fix-up adds history to the tracked payment.History list when PaymentId matches;
+            // guard against adding a second duplicate reference before reconciling.
+            if (!payment.History.Contains(history))
+                payment.History.Add(history);
+            payment.UpdatedAt = DateTime.UtcNow;
+
+            ReconcileLineItemPaidAmounts(payment);
+            await db.SaveChangesAsync();
+        }
+        finally
+        {
+            _paymentLock.Release();
+        }
     }
 
     public async Task UpsertLineItemAsync(int paymentId, int feeCategoryId,

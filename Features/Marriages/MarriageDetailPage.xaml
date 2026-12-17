@@ -31,11 +31,11 @@
                     <Grid ColumnDefinitions="*, *">
                         <VerticalStackLayout Grid.Column="0" Margin="0,0,5,0">
                             <Label Text="{loc:Translate MarriageDetail_GroomSide}" Style="{StaticResource FormLabel}"/>
-                            <Entry Text="{Binding GroomFinalPayment}" Keyboard="Numeric" />
+                            <Entry Text="{Binding GroomFinalPayment}" Keyboard="Numeric" Placeholder="0" />
                         </VerticalStackLayout>
                         <VerticalStackLayout Grid.Column="1" Margin="5,0,0,0">
                             <Label Text="{loc:Translate MarriageDetail_BrideSide}" Style="{StaticResource FormLabel}"/>
-                            <Entry Text="{Binding BrideFinalPayment}" Keyboard="Numeric" />
+                            <Entry Text="{Binding BrideFinalPayment}" Keyboard="Numeric" Placeholder="0" />
                         </VerticalStackLayout>
                     </Grid>
                     <Label Text="{Binding TotalFinalPayment, StringFormat='Total: ₹{0:N2}'}" FontAttributes="Bold" HorizontalOptions="End" />

@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ShubhMatchManager</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);MVVMTK0045</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.7" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.60" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="Plugin.Fingerprint" Version="3.0.0-beta.1" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\GlobalUsings.cs" Link="AppSrc\GlobalUsings.cs" />
+    <Compile Include="..\..\Models\*.cs" Link="AppSrc\Models\%(Filename)%(Extension)" />
+    <Compile Include="..\..\Data\AppDbContext.cs" Link="AppSrc\Data\AppDbContext.cs" />
+    <Compile Include="..\..\Helpers\Constants.cs" Link="AppSrc\Helpers\Constants.cs" />
+    <Compile Include="..\..\Helpers\MatchCompatibilityCalculator.cs" Link="AppSrc\Helpers\MatchCompatibilityCalculator.cs" />
+    <Compile Include="..\..\Helpers\ProfileIdGenerator.cs" Link="AppSrc\Helpers\ProfileIdGenerator.cs" />
+    <Compile Include="..\..\Services\PaymentService.cs" Link="AppSrc\Services\PaymentService.cs" />
+    <Compile Include="..\..\Services\MatchService.cs" Link="AppSrc\Services\MatchService.cs" />
+    <Compile Include="..\..\Services\ReportService.cs" Link="AppSrc\Services\ReportService.cs" />
+    <Compile Include="..\..\Services\ProfileService.cs" Link="AppSrc\Services\ProfileService.cs" />
+    <Compile Include="..\..\Services\FileStorageService.cs" Link="AppSrc\Services\FileStorageService.cs" />
+    <Compile Include="..\..\Services\PdfExportService.cs" Link="AppSrc\Services\PdfExportService.cs" />
+    <Compile Include="..\..\Services\SecurityLocalizationService.cs" Link="AppSrc\Services\SecurityLocalizationService.cs" />
+    <Compile Include="..\..\Features\Payments\AddPaymentViewModel.cs" Link="AppSrc\Features\Payments\AddPaymentViewModel.cs" />
+    <Compile Include="..\..\Features\Payments\PaymentDetailViewModel.cs" Link="AppSrc\Features\Payments\PaymentDetailViewModel.cs" />
+    <Compile Include="..\..\Features\Marriages\MarriageDetailViewModel.cs" Link="AppSrc\Features\Marriages\MarriageDetailViewModel.cs" />
+    <Compile Include="..\..\Features\Settings\SettingsViewModel.cs" Link="AppSrc\Features\Settings\SettingsViewModel.cs" />
+    <Compile Include="..\..\Services\BackupService.cs" Link="AppSrc\Services\BackupService.cs" />
+    <Compile Include="..\..\Features\Matches\MatchDetailViewModel.cs" Link="AppSrc\Features\Matches\MatchDetailViewModel.cs" />
+    <Compile Include="..\..\Features\Matches\MatchListViewModel.cs" Link="AppSrc\Features\Matches\MatchListViewModel.cs" />
+    <Compile Include="..\..\Features\Lock\LockViewModel.cs" Link="AppSrc\Features\Lock\LockViewModel.cs" />
+    <Compile Include="..\..\Features\Profiles\AddEditProfileViewModel.cs" Link="AppSrc\Features\Profiles\AddEditProfileViewModel.cs" />
+    <Compile Include="..\..\Features\Profiles\ProfileDetailViewModel.cs" Link="AppSrc\Features\Profiles\ProfileDetailViewModel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\Resources\Localization\*.resx" Link="Resources\Localization\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -174,9 +174,11 @@
   <data name="Payment_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Payment_Charged" xml:space="preserve"><value>Charged</value></data>
   <data name="Payment_ChargeDetails" xml:space="preserve"><value>CHARGE DETAILS</value></data>
+  <data name="Payment_CollectPaymentButton" xml:space="preserve"><value>💵 Collect Payment</value></data>
   <data name="Payment_Concession" xml:space="preserve"><value>Concession</value></data>
   <data name="Payment_CustomTitle" xml:space="preserve"><value>Custom Title / Title Override</value></data>
   <data name="Payment_Default" xml:space="preserve"><value>Default</value></data>
+  <data name="Payment_ExistingBalance" xml:space="preserve"><value>Pending Balance Due:</value></data>
   <data name="Payment_ExtraCharge" xml:space="preserve"><value>Extra Charge</value></data>
   <data name="Payment_FeeBreakdown" xml:space="preserve"><value>FEE BREAKDOWN &amp; CHARGES</value></data>
   <data name="Payment_FeeCategory" xml:space="preserve"><value>Fee Category</value></data>
@@ -190,6 +192,8 @@
   <data name="Payment_Mode_Cash" xml:space="preserve"><value>Cash</value></data>
   <data name="Payment_Mode_Cheque" xml:space="preserve"><value>Cheque</value></data>
   <data name="Payment_Mode_UPI" xml:space="preserve"><value>UPI</value></data>
+  <data name="Payment_ModeCollectDue" xml:space="preserve"><value>Collect Due</value></data>
+  <data name="Payment_ModeNewCharge" xml:space="preserve"><value>New Charge</value></data>
   <data name="Payment_NoPending" xml:space="preserve"><value>No pending payments! All caught up.</value></data>
   <data name="Payment_Paid" xml:space="preserve"><value>Paid</value></data>
   <data name="Payment_PaymentCollection" xml:space="preserve"><value>PAYMENT COLLECTION</value></data>
@@ -204,10 +208,12 @@
   <data name="Payment_Rate" xml:space="preserve"><value>Rate</value></data>
   <data name="Payment_ReceiptNumber" xml:space="preserve"><value>Receipt / Ref Number (Optional)</value></data>
   <data name="Payment_RecordChargeButton" xml:space="preserve"><value>➕ Record Charge / Payment</value></data>
+  <data name="Payment_RecordChargeOnlyButton" xml:space="preserve"><value>➕ New Charge</value></data>
   <data name="Payment_RecordChargeTitle" xml:space="preserve"><value>Record Charge &amp; Payment</value></data>
   <data name="Payment_RecordPayment" xml:space="preserve"><value>Record Payment</value></data>
   <data name="Payment_Registration" xml:space="preserve"><value>Registration Fee</value></data>
   <data name="Payment_SaveChargePayment" xml:space="preserve"><value>Save Charge &amp; Payment</value></data>
+  <data name="Payment_SavePayment" xml:space="preserve"><value>Save Payment</value></data>
   <data name="Payment_SearchPlaceholder" xml:space="preserve"><value>Search profile name or ID...</value></data>
   <data name="Payment_SelectFeeType" xml:space="preserve"><value>Select Fee Type</value></data>
   <data name="Payment_SelectMode" xml:space="preserve"><value>Mode</value></data>

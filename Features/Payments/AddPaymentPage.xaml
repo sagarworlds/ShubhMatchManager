@@ -24,10 +24,29 @@
                 </HorizontalStackLayout>
             </Border>
 
+            <!-- Existing Balance & Mode Switch (when dues exist) -->
+            <Border Style="{StaticResource SmallCard}" IsVisible="{Binding HasExistingBalance}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*, Auto">
+                        <Label Grid.Column="0" Text="{loc:Translate Payment_ExistingBalance}" FontAttributes="Bold" FontSize="13" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="{Binding ExistingBalance, StringFormat='₹{0:N0}'}" FontAttributes="Bold" FontSize="18" TextColor="{StaticResource Danger}" VerticalOptions="Center"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
+                        <Border Grid.Column="0" BackgroundColor="{Binding ActiveMode, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='collect'}" StrokeShape="RoundRectangle 8" Padding="2">
+                            <Button Text="{loc:Translate Payment_ModeCollectDue}" Command="{Binding SetModeCommand}" CommandParameter="collect" BackgroundColor="Transparent" TextColor="{Binding ActiveMode, Converter={StaticResource ActiveFilterTextColorConverter}, ConverterParameter='collect'}" HeightRequest="40" FontSize="13" FontAttributes="Bold" />
+                        </Border>
+                        <Border Grid.Column="1" BackgroundColor="{Binding ActiveMode, Converter={StaticResource ActiveFilterConverter}, ConverterParameter='charge'}" StrokeShape="RoundRectangle 8" Padding="2">
+                            <Button Text="{loc:Translate Payment_ModeNewCharge}" Command="{Binding SetModeCommand}" CommandParameter="charge" BackgroundColor="Transparent" TextColor="{Binding ActiveMode, Converter={StaticResource ActiveFilterTextColorConverter}, ConverterParameter='charge'}" HeightRequest="40" FontSize="13" FontAttributes="Bold" />
+                        </Border>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
             <!-- Charge & Payment Form Card -->
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="14">
-                    
+
+                    <VerticalStackLayout Spacing="14" IsVisible="{Binding IsChargeMode}">
                     <Label Text="{loc:Translate Payment_ChargeDetails}" Style="{StaticResource SectionHeader}"/>
 
                     <!-- Fee Category -->
@@ -76,6 +95,7 @@
                     </Border>
 
                     <BoxView Style="{StaticResource Divider}"/>
+                    </VerticalStackLayout>
 
                     <Label Text="{loc:Translate Payment_PaymentCollection}" Style="{StaticResource SectionHeader}"/>
 
@@ -108,7 +128,8 @@
             </Border>
 
             <!-- Buttons -->
-            <Button Text="{loc:Translate Payment_SaveChargePayment}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsSaving, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}" />
+            <Button Text="{loc:Translate Payment_SavePayment}" Style="{StaticResource SuccessButton}" Command="{Binding SaveCommand}" IsVisible="{Binding IsPaymentOnly}" IsEnabled="{Binding IsSaving, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}" />
+            <Button Text="{loc:Translate Payment_SaveChargePayment}" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsVisible="{Binding IsChargeMode}" IsEnabled="{Binding IsSaving, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}" />
             <Button Text="{loc:Translate Payment_Cancel}" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
 
         </VerticalStackLayout>

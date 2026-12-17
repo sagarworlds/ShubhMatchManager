@@ -124,10 +124,21 @@ public partial class ProfileDetailViewModel : ObservableObject
     {
         try
         {
-            if (PhoneDialer.Default.IsSupported && !string.IsNullOrEmpty(CurrentProfile?.MobileNumber))
+            if (string.IsNullOrWhiteSpace(CurrentProfile?.MobileNumber))
             {
-                PhoneDialer.Default.Open(CurrentProfile.MobileNumber);
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync("Call", "No mobile number is saved for this profile.", "OK");
+                return;
             }
+
+            if (!PhoneDialer.Default.IsSupported)
+            {
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync("Call", "Phone dialer is not supported on this device.", "OK");
+                return;
+            }
+
+            PhoneDialer.Default.Open(CurrentProfile.MobileNumber.Trim());
         }
         catch (Exception ex)
         {

@@ -21,10 +21,14 @@ public partial class PaymentDetailViewModel : ObservableObject
     [ObservableProperty] private decimal totalDefault;
     [ObservableProperty] private decimal totalCharged;
     [ObservableProperty] private decimal totalPaid;
-    [ObservableProperty] private decimal balance;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPendingBalance))]
+    private decimal balance;
     [ObservableProperty] private decimal totalConcession;
     [ObservableProperty] private decimal totalSurcharge;
     [ObservableProperty] private bool hasVariance;
+
+    public bool HasPendingBalance => Balance > 0;
 
     public ObservableCollection<PaymentLineItem> LineItems { get; } = new();
     public ObservableCollection<PaymentHistory> PaymentHistoryItems { get; } = new();
@@ -83,7 +87,15 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task NavigateToAddPaymentAsync()
     {
-        await Shell.Current.GoToAsync($"add-payment?ProfileIdStr={ProfileIdStr}&SideStr={SideStr}");
+        var side = CurrentPayment?.Side.ToString() ?? SideStr;
+        await Shell.Current.GoToAsync($"add-payment?ProfileIdStr={ProfileIdStr}&SideStr={side}&Mode=charge");
+    }
+
+    [RelayCommand]
+    private async Task NavigateToCollectPaymentAsync()
+    {
+        var side = CurrentPayment?.Side.ToString() ?? SideStr;
+        await Shell.Current.GoToAsync($"add-payment?ProfileIdStr={ProfileIdStr}&SideStr={side}&Mode=collect");
     }
 
     [RelayCommand]

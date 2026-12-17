@@ -1,6 +1,7 @@
 using System.Resources;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace ShubhMatchManager.Services;
 
@@ -74,6 +75,7 @@ public interface ISecurityService
     TimeSpan GetLockoutRemaining();
     Task<bool> IsBiometricAvailableAsync();
     Task<bool> AuthenticateWithBiometricAsync(string reason);
+    string? LastBiometricError => null;
     bool IsSessionAuthenticated { get; }
     void SetSessionAuthenticated(bool value);
     event EventHandler<bool>? AuthenticationChanged;
@@ -82,7 +84,11 @@ public interface ISecurityService
 public class SecurityService : ISecurityService
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
+    private readonly ILogger<SecurityService>? _logger;
     private bool _isAuthenticated = false;
+    private string? _lastBiometricError;
+
+    public string? LastBiometricError => _lastBiometricError;
 
     public event EventHandler<bool>? AuthenticationChanged;
 
@@ -100,7 +106,11 @@ public class SecurityService : ISecurityService
     private const string FailedAttemptsKey = "PinFailedAttempts";
     private const string LockoutUntilKey = "PinLockoutUntilUtcTicks";
 
-    public SecurityService(IDbContextFactory<AppDbContext> factory) => _factory = factory;
+    public SecurityService(IDbContextFactory<AppDbContext> factory, ILogger<SecurityService>? logger = null)
+    {
+        _factory = factory;
+        _logger = logger;
+    }
 
     public TimeSpan GetLockoutRemaining()
     {
@@ -186,30 +196,53 @@ public class SecurityService : ISecurityService
         return true;
     }
 
-    public Task<bool> IsBiometricAvailableAsync()
+    public async Task<bool> IsBiometricAvailableAsync()
     {
         try
         {
-            return Plugin.Fingerprint.CrossFingerprint.Current
+            return await Plugin.Fingerprint.CrossFingerprint.Current
                 .IsAvailableAsync(allowAlternativeAuthentication: false);
         }
-        catch
+        catch (Exception ex)
         {
-            return Task.FromResult(false);
+            System.Diagnostics.Debug.WriteLine($"Biometric availability check failed: {ex}");
+            _logger?.LogWarning(ex, "Biometric availability check failed.");
+            return false;
         }
     }
 
     public async Task<bool> AuthenticateWithBiometricAsync(string reason)
     {
+        _lastBiometricError = null;
         try
         {
             var request = new Plugin.Fingerprint.Abstractions.AuthenticationRequestConfiguration(
                 "Shubh Match Manager", reason);
             var result = await Plugin.Fingerprint.CrossFingerprint.Current.AuthenticateAsync(request);
+            if (!result.Authenticated)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Biometric authentication did not succeed: Status={result.Status}, Error={result.ErrorMessage}");
+                _logger?.LogWarning(
+                    "Biometric authentication did not succeed: Status={Status}, Error={Error}",
+                    result.Status, result.ErrorMessage);
+
+                if (result.Status is not Plugin.Fingerprint.Abstractions.FingerprintAuthenticationResultStatus.Canceled
+                    and not Plugin.Fingerprint.Abstractions.FingerprintAuthenticationResultStatus.FallbackRequested
+                    and not Plugin.Fingerprint.Abstractions.FingerprintAuthenticationResultStatus.Failed)
+                {
+                    _lastBiometricError = !string.IsNullOrWhiteSpace(result.ErrorMessage)
+                        ? result.ErrorMessage
+                        : $"Biometric authentication unavailable ({result.Status}).";
+                }
+            }
             return result.Authenticated;
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"Biometric authentication failed: {ex}");
+            _logger?.LogError(ex, "Biometric authentication failed.");
+            _lastBiometricError = ex.Message;
             return false;
         }
     }

@@ -92,9 +92,25 @@ public partial class MatchDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task UpdateStatusAsync()
     {
-        if (CurrentMatch is null) return;
+        if (CurrentMatch is null || Shell.Current is null) return;
 
-        var action = await Shell.Current.DisplayActionSheetAsync("Update Status", "Cancel", null, "Suggested", "FamilyContacted", "MeetingDone", "Accepted", "Rejected", "Married");
+        if (CurrentMatch.Marriage is not null)
+        {
+            bool openMarriage = await Shell.Current.DisplayAlertAsync(
+                "Marriage Recorded",
+                "This match already has a marriage record. Open marriage details to view or update it?",
+                "Open",
+                "Cancel");
+            if (openMarriage)
+                await FinalizeMarriageAsync();
+            return;
+        }
+
+        var action = await Shell.Current.DisplayActionSheetAsync(
+            "Update Status",
+            "Cancel",
+            null,
+            "Suggested", "FamilyContacted", "MeetingDone", "Accepted", "Rejected");
         if (action != "Cancel" && Enum.TryParse(action, out MatchStatus status))
         {
             try
@@ -102,11 +118,13 @@ public partial class MatchDetailViewModel : ObservableObject
                 // Persist first; only reflect the new status in the UI once it is saved.
                 await _matchService.UpdateStatusAsync(CurrentMatch.Id, status);
                 CurrentStatus = status;
+                CurrentMatch.Status = status;
             }
             catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
             {
                 System.Diagnostics.Debug.WriteLine($"UpdateStatus failed for match {CurrentMatch.Id}: {ex}");
-                await Shell.Current.DisplayAlertAsync("Error", "Could not update the status.", "OK");
+                var msg = ex is InvalidOperationException ? ex.Message : "Could not update the status.";
+                await Shell.Current.DisplayAlertAsync("Error", msg, "OK");
             }
         }
     }

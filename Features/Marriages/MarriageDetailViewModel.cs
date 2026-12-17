@@ -18,17 +18,17 @@ public partial class MarriageDetailViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TotalFinalPayment))]
-    private decimal groomFinalPayment;
+    private decimal? groomFinalPayment;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TotalFinalPayment))]
-    private decimal brideFinalPayment;
+    private decimal? brideFinalPayment;
 
     [ObservableProperty] private string remarks;
     [ObservableProperty] private bool isCaseClosed;
     [ObservableProperty] private bool isLoading;
 
-    public decimal TotalFinalPayment => GroomFinalPayment + BrideFinalPayment;
+    public decimal TotalFinalPayment => (GroomFinalPayment ?? 0m) + (BrideFinalPayment ?? 0m);
 
     public MarriageDetailViewModel(IMatchService matchService)
     {
@@ -105,7 +105,10 @@ public partial class MarriageDetailViewModel : ObservableObject
             return false;
         }
 
-        if (GroomFinalPayment < 0 || BrideFinalPayment < 0)
+        var groomPayment = GroomFinalPayment ?? 0m;
+        var bridePayment = BrideFinalPayment ?? 0m;
+
+        if (groomPayment < 0 || bridePayment < 0)
         {
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync("Validation Error", "Final payment amounts cannot be negative.", "OK");
@@ -118,8 +121,8 @@ public partial class MarriageDetailViewModel : ObservableObject
             await _matchService.SaveMarriageAsync(
                 matchId,
                 MarriageDate,
-                GroomFinalPayment,
-                BrideFinalPayment,
+                groomPayment,
+                bridePayment,
                 Remarks,
                 IsCaseClosed);
 

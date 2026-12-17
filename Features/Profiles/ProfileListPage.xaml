@@ -73,16 +73,19 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
         
-        <AbsoluteLayout Grid.Row="2" HorizontalOptions="Fill" VerticalOptions="Fill" InputTransparent="True">
-            <Button Text="+" FontSize="28" WidthRequest="60" HeightRequest="60" CornerRadius="30"
-                    BackgroundColor="{StaticResource Primary}" TextColor="White"
-                    AbsoluteLayout.LayoutFlags="PositionProportional"
-                    AbsoluteLayout.LayoutBounds="1, 1, 60, 60"
-                    Margin="0,0,20,20"
-                    Shadow="{Shadow Brush=Black, Offset='0,4', Opacity=0.3}"
-                    InputTransparent="False"
-                    Command="{Binding NavigateToAddProfileCommand}"
-                    CommandParameter="Male" />
-        </AbsoluteLayout>
+        <Button Grid.Row="2"
+                Text="+"
+                FontSize="28"
+                WidthRequest="60"
+                HeightRequest="60"
+                CornerRadius="30"
+                HorizontalOptions="End"
+                VerticalOptions="End"
+                Margin="0,0,20,20"
+                BackgroundColor="{StaticResource Primary}"
+                TextColor="White"
+                Shadow="{Shadow Brush=Black, Offset='0,4', Opacity=0.3}"
+                Command="{Binding NavigateToAddProfileCommand}"
+                CommandParameter="Male" />
     </Grid>
 </ContentPage>

@@ -49,14 +49,22 @@ public class ReportService(IDbContextFactory<AppDbContext> factory) : IReportSer
         var newThisMonth = await db.Profiles.AsNoTracking().CountAsync(p => p.CreatedAt >= monthStart && p.CreatedAt < nextMonthStart && !p.IsDeleted);
         var autoMatchPending = await db.MatchRecords
             .AsNoTracking()
-            .CountAsync(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested);
+            .CountAsync(m => m.IsAutoMatch
+                          && m.Status == MatchStatus.Suggested
+                          && !m.GroomProfile.IsDeleted
+                          && !m.BrideProfile.IsDeleted);
         var activeMatches = await db.MatchRecords
             .AsNoTracking()
-            .CountAsync(m => m.Status != MatchStatus.Rejected && m.Status != MatchStatus.Married);
+            .CountAsync(m => m.Status != MatchStatus.Rejected
+                          && m.Status != MatchStatus.Married
+                          && !m.GroomProfile.IsDeleted
+                          && !m.BrideProfile.IsDeleted);
         var upcomingMeetings = await db.Meetings
             .AsNoTracking()
             .CountAsync(m => m.MeetingDate >= today && m.MeetingDate <= nextWeek
-                          && m.Status == MeetingStatus.Scheduled);
+                          && m.Status == MeetingStatus.Scheduled
+                          && !m.MatchRecord.GroomProfile.IsDeleted
+                          && !m.MatchRecord.BrideProfile.IsDeleted);
 
         // Pending payments (exclude soft-deleted profiles)
         var allPayments = await db.Payments

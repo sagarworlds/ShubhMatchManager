@@ -24,7 +24,7 @@
         
         <BoxView HeightRequest="40" Color="Transparent" />
         
-        <Label Text="{loc:Translate Lock_EnterPIN}" TextColor="White" FontSize="14" HorizontalOptions="Center" />
+        <Label Text="{loc:Translate Lock_EnterPin}" TextColor="White" FontSize="14" HorizontalOptions="Center" />
         
         <Label Text="{Binding PinDots}" TextColor="White" FontSize="24" FontAttributes="Bold" HorizontalOptions="Center" CharacterSpacing="5" HeightRequest="40" />
         

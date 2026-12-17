@@ -31,6 +31,11 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
+#if ANDROID
+        Plugin.Fingerprint.CrossFingerprint.SetCurrentActivityResolver(
+            () => Microsoft.Maui.ApplicationModel.Platform.CurrentActivity!);
+#endif
+
         // ── Database ──────────────────────────────────────────────────────
         var dbPath = Constants.GetDbPath();
         // DbContext is NOT thread-safe, so we register a factory and every operation creates

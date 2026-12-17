@@ -86,6 +86,10 @@ public partial class LockViewModel : ObservableObject
         {
             await UnlockAsync();
         }
+        else if (!string.IsNullOrWhiteSpace(_securityService.LastBiometricError))
+        {
+            await ShowAlertAsync("Biometric Authentication", _securityService.LastBiometricError);
+        }
     }
 
     private async Task ValidatePinAsync()
@@ -155,7 +159,7 @@ public partial class LockViewModel : ObservableObject
 
         await using var db = _factory.CreateDbContext();
         var settings = await db.AppSettings.FindAsync(1);
-        bool biometricEnabled = settings?.IsBiometricEnabled == true;
+        bool biometricEnabled = settings?.IsPinEnabled == true && settings.IsBiometricEnabled;
         BiometricVisible = biometricEnabled && await _securityService.IsBiometricAvailableAsync();
 
         if (BiometricVisible && !_biometricPrompted)

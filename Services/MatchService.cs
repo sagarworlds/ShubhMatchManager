@@ -39,7 +39,7 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)
             .Include(m => m.Marriage)
-            .AsQueryable();
+            .Where(m => !m.GroomProfile.IsDeleted && !m.BrideProfile.IsDeleted);
 
         if (status.HasValue) q = q.Where(m => m.Status == status.Value);
         return await q.OrderByDescending(m => m.CreatedAt).ToListAsync();
@@ -116,7 +116,9 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)
-            .Where(m => m.GroomProfileId == profileId || m.BrideProfileId == profileId)
+            .Where(m => (m.GroomProfileId == profileId || m.BrideProfileId == profileId)
+                     && !m.GroomProfile.IsDeleted
+                     && !m.BrideProfile.IsDeleted)
             .OrderByDescending(m => m.CreatedAt)
             .ToListAsync();
     }
@@ -181,8 +183,18 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
     public async Task UpdateStatusAsync(int id, MatchStatus newStatus, string? notes = null)
     {
         await using var db = _factory.CreateDbContext();
-        var match = await db.MatchRecords.FindAsync(id)
+        var match = await db.MatchRecords
+            .Include(m => m.Marriage)
+            .FirstOrDefaultAsync(m => m.Id == id)
             ?? throw new InvalidOperationException("Match not found");
+
+        if (newStatus == MatchStatus.Married && match.Marriage is null)
+            throw new InvalidOperationException(
+                "Cannot set match status to Married without a Marriage record. Use Finalize Marriage instead.");
+
+        if (match.Marriage is not null && newStatus != MatchStatus.Married)
+            throw new InvalidOperationException(
+                "Cannot change status of a match that already has a Marriage record.");
 
         match.Status = newStatus;
         match.UpdatedAt = DateTime.UtcNow;
@@ -239,7 +251,10 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
     {
         await using var db = _factory.CreateDbContext();
         return await db.MatchRecords
-            .Where(m => m.IsAutoMatch && m.Status == MatchStatus.Suggested)
+            .Where(m => m.IsAutoMatch
+                     && m.Status == MatchStatus.Suggested
+                     && !m.GroomProfile.IsDeleted
+                     && !m.BrideProfile.IsDeleted)
             .CountAsync();
     }
 
