@@ -80,7 +80,10 @@ public partial class MatchResultsViewModel : ObservableObject
         if (BaseProfile is null)
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Select Base Profile", "Please select a base profile on the Search page first to create a match.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("MatchResults_SelectBaseTitle", "Select Base Profile"),
+                    LocalizationResourceManager.Instance.GetString("MatchResults_SelectBaseMessage", "Please select a base profile on the Search page first to create a match."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
 
@@ -93,7 +96,10 @@ public partial class MatchResultsViewModel : ObservableObject
         {
             await _matchService.CreateManualMatchAsync(groom.Id, bride.Id);
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Success", "Match created!", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                    LocalizationResourceManager.Instance.GetString("MatchResults_MatchCreated", "Match created!"),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         catch (InvalidOperationException ex)
         {
@@ -101,7 +107,10 @@ public partial class MatchResultsViewModel : ObservableObject
             System.Diagnostics.Debug.WriteLine(
                 $"CreateMatchAsync failed (base={BaseProfile.Id}, candidate={candidate.Id}): {ex.Message}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Cannot create match", ex.Message, "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("MatchResults_CannotCreateTitle", "Cannot create match"),
+                    ex.Message,
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
     }
 

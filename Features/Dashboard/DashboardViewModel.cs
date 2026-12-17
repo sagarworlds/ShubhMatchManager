@@ -38,18 +38,21 @@ public partial class DashboardViewModel : ObservableObject
     {
         RecentProfiles = new();
         GreetingText = string.Empty;
-        BrokerName = "Broker";
         _reportService = reportService;
         _profileService = profileService;
         _factory = factory;
+        BrokerName = LocalizationResourceManager.Instance.GetString("Dashboard_BrokerDefault", "Broker");
 
         SetGreetingText();
+        LocalizationResourceManager.Instance.PropertyChanged += (_, _) => SetGreetingText();
     }
 
     private void SetGreetingText()
     {
         int hour = DateTime.Now.Hour;
-        string greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+        string key = hour < 12 ? "Dashboard_Greeting_Morning" : hour < 17 ? "Dashboard_Greeting_Afternoon" : "Dashboard_Greeting_Evening";
+        string fallback = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+        string greeting = LocalizationResourceManager.Instance.GetString(key, fallback);
         GreetingText = $"{greeting}, {BrokerName}";
     }
 
@@ -65,11 +68,10 @@ public partial class DashboardViewModel : ObservableObject
             // Load broker name from settings
             await using var db = _factory.CreateDbContext();
             var settings = await db.AppSettings.FindAsync(1);
-            if (settings is not null && !string.IsNullOrWhiteSpace(settings.BrokerName))
-            {
-                BrokerName = settings.BrokerName;
-                SetGreetingText();
-            }
+            BrokerName = !string.IsNullOrWhiteSpace(settings?.BrokerName)
+                ? settings.BrokerName
+                : LocalizationResourceManager.Instance.GetString("Dashboard_BrokerDefault", "Broker");
+            SetGreetingText();
 
             // Load dashboard stats from ReportService
             var stats = await _reportService.GetDashboardStatsAsync();
@@ -93,7 +95,10 @@ public partial class DashboardViewModel : ObservableObject
         catch (Exception ex)
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load dashboard: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("Dashboard_LoadFailedFormat", "Failed to load dashboard: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {

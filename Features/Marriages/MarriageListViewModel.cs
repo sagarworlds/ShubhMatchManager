@@ -38,7 +38,10 @@ public partial class MarriageListViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"MarriageList load failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not load marriages.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("MarriageList_LoadError", "Could not load marriages."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {

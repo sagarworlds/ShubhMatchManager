@@ -11,6 +11,7 @@ public interface IBackupService
     Task<BackupItem?> CreateBackupAsync();
     Task<List<BackupItem>> GetBackupsAsync();
     Task<bool> RestoreBackupAsync(string backupFilePath);
+    Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null);
     Task<bool> DeleteBackupAsync(string backupFilePath);
 }
 
@@ -20,26 +21,39 @@ public class BackupService : IBackupService
 
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly SemaphoreSlim _ioLock = new(1, 1);
-    private static readonly string BackupsFolder = Path.Combine(FileSystem.AppDataDirectory, "backups");
+    private readonly string? _dbPathOverride;
+    private readonly string? _backupsFolderOverride;
 
-    public BackupService(IDbContextFactory<AppDbContext> factory) => _factory = factory;
+    public BackupService(IDbContextFactory<AppDbContext> factory)
+        : this(factory, dbPath: null, backupsFolder: null) { }
+
+    internal BackupService(IDbContextFactory<AppDbContext> factory, string? dbPath, string? backupsFolder)
+    {
+        _factory = factory;
+        _dbPathOverride = dbPath;
+        _backupsFolderOverride = backupsFolder;
+    }
+
+    private string GetDbPath() => _dbPathOverride ?? Constants.GetDbPath();
+    private string GetBackupsFolder() => _backupsFolderOverride ?? Path.Combine(FileSystem.AppDataDirectory, "backups");
 
     public async Task<BackupItem?> CreateBackupAsync()
     {
         await _ioLock.WaitAsync();
         try
         {
-            Directory.CreateDirectory(BackupsFolder);
+            var backupsFolder = GetBackupsFolder();
+            Directory.CreateDirectory(backupsFolder);
 
-            var dbPath = Constants.GetDbPath();
+            var dbPath = GetDbPath();
             if (!File.Exists(dbPath)) return null;
 
             var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
-            var destPath = Path.Combine(BackupsFolder, $"shubhmatch_backup_{timestamp}.db3");
+            var destPath = Path.Combine(backupsFolder, $"shubhmatch_backup_{timestamp}.db3");
             var counter = 1;
             while (File.Exists(destPath))
             {
-                destPath = Path.Combine(BackupsFolder, $"shubhmatch_backup_{timestamp}_{counter++}.db3");
+                destPath = Path.Combine(backupsFolder, $"shubhmatch_backup_{timestamp}_{counter++}.db3");
             }
 
             // VACUUM INTO produces a consistent, WAL-merged snapshot through SQLite itself.
@@ -58,7 +72,7 @@ public class BackupService : IBackupService
                 await db.SaveChangesAsync();
             }
 
-            PruneOldBackups();
+            PruneOldBackups(backupsFolder);
 
             return new BackupItem(fi.Name, fi.FullName, fi.Length, fi.CreationTime);
         }
@@ -73,13 +87,13 @@ public class BackupService : IBackupService
         }
     }
 
-    private static void PruneOldBackups()
+    private static void PruneOldBackups(string backupsFolder)
     {
         try
         {
-            if (!Directory.Exists(BackupsFolder)) return;
+            if (!Directory.Exists(backupsFolder)) return;
 
-            var backups = new DirectoryInfo(BackupsFolder)
+            var backups = new DirectoryInfo(backupsFolder)
                 .GetFiles("*.db3")
                 .OrderByDescending(f => f.CreationTimeUtc)
                 .ThenByDescending(f => f.Name, StringComparer.Ordinal)
@@ -105,12 +119,13 @@ public class BackupService : IBackupService
 
     public Task<List<BackupItem>> GetBackupsAsync()
     {
+        var backupsFolder = GetBackupsFolder();
         return Task.Run(() =>
         {
             var list = new List<BackupItem>();
-            if (!Directory.Exists(BackupsFolder)) return list;
+            if (!Directory.Exists(backupsFolder)) return list;
 
-            var files = Directory.GetFiles(BackupsFolder, "*.db3");
+            var files = Directory.GetFiles(backupsFolder, "*.db3");
             foreach (var f in files)
             {
                 var fi = new FileInfo(f);
@@ -128,33 +143,13 @@ public class BackupService : IBackupService
         {
             if (!File.Exists(backupFilePath)) return false;
 
-            var dbPath = Constants.GetDbPath();
+            var dbPath = GetDbPath();
             var tempPath = dbPath + ".restore.tmp";
 
             // Stage the backup next to the live DB first so a failed/partial copy never
             // touches the live file, and the final swap is a same-volume move.
             await Task.Run(() => File.Copy(backupFilePath, tempPath, overwrite: true));
-            if (!await Task.Run(() => IsSqliteFile(tempPath)))
-            {
-                File.Delete(tempPath);
-                System.Diagnostics.Debug.WriteLine($"RestoreBackupAsync: '{backupFilePath}' is not a SQLite database");
-                return false;
-            }
-
-            // Release every handle on the live DB. Contexts are created per operation and
-            // disposed, so no tracked state remains; clearing the pool drops idle connections.
-            SqliteConnection.ClearAllPools();
-
-            // The old -wal/-shm belong to the OLD database. Leaving them would let SQLite
-            // replay them against the restored file and mix data.
-            foreach (var suffix in new[] { "-wal", "-shm" })
-            {
-                var sidecar = dbPath + suffix;
-                if (File.Exists(sidecar)) File.Delete(sidecar);
-            }
-
-            await Task.Run(() => File.Move(tempPath, dbPath, overwrite: true));
-            return true;
+            return await RestoreFromStagedFileAsync(tempPath, dbPath, backupFilePath);
         }
         catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
         {
@@ -164,6 +159,95 @@ public class BackupService : IBackupService
         finally
         {
             _ioLock.Release();
+        }
+    }
+
+    public async Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null)
+    {
+        if (sourceStream is null) return false;
+
+        await _ioLock.WaitAsync();
+        var dbPath = GetDbPath();
+        var tempPath = dbPath + ".restore.tmp";
+        try
+        {
+            var dbDir = Path.GetDirectoryName(dbPath);
+            if (!string.IsNullOrWhiteSpace(dbDir))
+                Directory.CreateDirectory(dbDir);
+
+            await using (var fs = File.Create(tempPath))
+            {
+                await sourceStream.CopyToAsync(fs);
+            }
+
+            return await RestoreFromStagedFileAsync(tempPath, dbPath, sourceFileName ?? "imported backup");
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"ImportAndRestoreBackupAsync failed for '{sourceFileName}': {ex}");
+            TryDeleteFile(tempPath);
+            return false;
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
+    }
+
+    private async Task<bool> RestoreFromStagedFileAsync(string tempPath, string dbPath, string sourceLabel)
+    {
+        if (!await Task.Run(() => IsValidBackupDatabase(tempPath)))
+        {
+            TryDeleteFile(tempPath);
+            System.Diagnostics.Debug.WriteLine($"RestoreBackup: '{sourceLabel}' is not a valid Shubh Match Manager SQLite database.");
+            return false;
+        }
+
+        // Release every handle on the live DB. Contexts are created per operation and
+        // disposed, so no tracked state remains; clearing the pool drops idle connections.
+        SqliteConnection.ClearAllPools();
+
+        // The old -wal/-shm belong to the OLD database. Leaving them would let SQLite
+        // replay them against the restored file and mix data.
+        foreach (var suffix in new[] { "-wal", "-shm" })
+        {
+            TryDeleteFile(dbPath + suffix);
+        }
+
+        await Task.Run(() => File.Move(tempPath, dbPath, overwrite: true));
+
+        // Upgrade pre-migration backups transparently so the active DB matches current migrations.
+        await using var db = _factory.CreateDbContext();
+        DatabaseInitializer.Initialize(db);
+        return true;
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch (IOException) { }
+    }
+
+    /// <summary>Verifies the SQLite header and required application tables before swapping the live DB.</summary>
+    private static bool IsValidBackupDatabase(string path)
+    {
+        if (!IsSqliteFile(path)) return false;
+
+        try
+        {
+            using var conn = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('Profiles', 'AppSettings');";
+            var count = Convert.ToInt64(cmd.ExecuteScalar());
+            return count == 2;
+        }
+        catch (SqliteException)
+        {
+            return false;
         }
     }
 

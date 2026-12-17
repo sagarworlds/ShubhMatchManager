@@ -105,7 +105,10 @@ public partial class ProfileDetailViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"ProfileDetail load failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not load profile details.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("ProfileDetail_LoadError", "Could not load profile details."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -127,14 +130,20 @@ public partial class ProfileDetailViewModel : ObservableObject
             if (string.IsNullOrWhiteSpace(CurrentProfile?.MobileNumber))
             {
                 if (Shell.Current is not null)
-                    await Shell.Current.DisplayAlertAsync("Call", "No mobile number is saved for this profile.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("ProfileDetail_CallTitle", "Call"),
+                        LocalizationResourceManager.Instance.GetString("ProfileDetail_NoMobileNumber", "No mobile number is saved for this profile."),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                 return;
             }
 
             if (!PhoneDialer.Default.IsSupported)
             {
                 if (Shell.Current is not null)
-                    await Shell.Current.DisplayAlertAsync("Call", "Phone dialer is not supported on this device.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("ProfileDetail_CallTitle", "Call"),
+                        LocalizationResourceManager.Instance.GetString("ProfileDetail_DialerUnsupported", "Phone dialer is not supported on this device."),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                 return;
             }
 
@@ -144,7 +153,10 @@ public partial class ProfileDetailViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"PhoneDialer failed: {ex.Message}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Call Error", $"Unable to open dialer: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("ProfileDetail_CallErrorTitle", "Call Error"),
+                    LocalizationResourceManager.Instance.Format("ProfileDetail_DialerFailedFormat", "Unable to open dialer: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
     }
 
@@ -173,7 +185,10 @@ public partial class ProfileDetailViewModel : ObservableObject
         catch (Exception ex)
         {
             await MainThread.InvokeOnMainThreadAsync(async () =>
-                await Shell.Current.DisplayAlertAsync("WhatsApp Error", $"Unable to open WhatsApp: {ex.Message}", "OK"));
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("ProfileDetail_WhatsAppErrorTitle", "WhatsApp Error"),
+                    LocalizationResourceManager.Instance.Format("ProfileDetail_WhatsAppFailedFormat", "Unable to open WhatsApp: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK")));
         }
     }
 
@@ -220,7 +235,10 @@ public partial class ProfileDetailViewModel : ObservableObject
         catch (Exception ex)
         {
             await MainThread.InvokeOnMainThreadAsync(async () =>
-                await Shell.Current.DisplayAlertAsync("Export Error", $"Failed to share profile: {ex.Message}", "OK"));
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("ProfileDetail_ExportErrorTitle", "Export Error"),
+                    LocalizationResourceManager.Instance.Format("ProfileDetail_ExportFailedFormat", "Failed to share profile: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK")));
         }
     }
 
@@ -249,7 +267,11 @@ public partial class ProfileDetailViewModel : ObservableObject
     {
         if (!int.TryParse(ProfileId, out int pid)) return;
 
-        bool confirm = await Shell.Current.DisplayAlertAsync("Delete Profile", "Are you sure you want to delete this profile? All related records will also be removed.", "Yes", "No");
+        bool confirm = await Shell.Current.DisplayAlertAsync(
+            LocalizationResourceManager.Instance.GetString("Profile_Delete", "Delete Profile"),
+            LocalizationResourceManager.Instance.GetString("ProfileDetail_DeleteConfirm", "Are you sure you want to delete this profile? All related records will also be removed."),
+            LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
+            LocalizationResourceManager.Instance.GetString("Common_No", "No"));
         if (confirm)
         {
             try
@@ -260,7 +282,10 @@ public partial class ProfileDetailViewModel : ObservableObject
             {
                 // Raised by the service when related records (matches) block the delete.
                 System.Diagnostics.Debug.WriteLine($"DeleteProfileAsync failed for {pid}: {ex.Message}");
-                await Shell.Current.DisplayAlertAsync("Cannot delete profile", ex.Message, "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("ProfileDetail_CannotDelete", "Cannot delete profile"),
+                    ex.Message,
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                 return;
             }
             await Shell.Current.GoToAsync("..");

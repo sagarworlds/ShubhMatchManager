@@ -1,4 +1,5 @@
 using System.Globalization;
+using ShubhMatchManager.Helpers;
 using ShubhMatchManager.Models;
 
 namespace ShubhMatchManager.Converters;
@@ -46,12 +47,12 @@ public class StatusToLabelConverter : IValueConverter
         if (value is MatchStatus s)
             return s switch
             {
-                MatchStatus.Suggested => "Suggested",
-                MatchStatus.FamilyContacted => "Family Contacted",
-                MatchStatus.MeetingDone => "Meeting Done",
-                MatchStatus.Accepted => "Accepted",
-                MatchStatus.Rejected => "Rejected",
-                MatchStatus.Married => "Married 🎉",
+                MatchStatus.Suggested => LocalizationResourceManager.Instance.GetString("Status_Suggested", "Suggested"),
+                MatchStatus.FamilyContacted => LocalizationResourceManager.Instance.GetString("Status_FamilyContacted", "Family Contacted"),
+                MatchStatus.MeetingDone => LocalizationResourceManager.Instance.GetString("Status_MeetingDone", "Meeting Done"),
+                MatchStatus.Accepted => LocalizationResourceManager.Instance.GetString("Status_Accepted", "Accepted"),
+                MatchStatus.Rejected => LocalizationResourceManager.Instance.GetString("Status_Rejected", "Rejected"),
+                MatchStatus.Married => LocalizationResourceManager.Instance.GetString("Status_Married", "Married 🎉"),
                 _ => s.ToString()
             };
         return value?.ToString() ?? string.Empty;
@@ -130,9 +131,9 @@ public class VarianceToLabelConverter : IValueConverter
         if (value is VarianceType vt)
             return vt switch
             {
-                VarianceType.Concession => "Concession",
-                VarianceType.Surcharge => "Extra Charge",
-                _ => "Standard Rate"
+                VarianceType.Concession => LocalizationResourceManager.Instance.GetString("Payment_Concession", "Concession"),
+                VarianceType.Surcharge => LocalizationResourceManager.Instance.GetString("Payment_ExtraCharge", "Extra Charge"),
+                _ => LocalizationResourceManager.Instance.GetString("Payment_StandardRate", "Standard Rate")
             };
         return string.Empty;
     }
@@ -263,7 +264,9 @@ public class BoolToColorConverter : IValueConverter
 public class BoolToStatusConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is bool closed && closed ? "Case Closed" : "Open";
+        => value is bool closed && closed
+            ? LocalizationResourceManager.Instance.GetString("Marriage_CaseClosed", "Case Closed")
+            : LocalizationResourceManager.Instance.GetString("Marriage_CaseOpen", "Open");
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => null;
 }

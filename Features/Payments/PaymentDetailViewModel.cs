@@ -76,7 +76,13 @@ public partial class PaymentDetailViewModel : ObservableObject
         catch (Exception ex)
         {
             await MainThread.InvokeOnMainThreadAsync(async () =>
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load payment details: {ex.Message}", "OK"));
+            {
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                        LocalizationResourceManager.Instance.Format("PaymentDetail_LoadFailedFormat", "Failed to load payment details: {0}", ex.Message),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            });
         }
         finally
         {
@@ -101,10 +107,14 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteHistoryAsync(PaymentHistory history)
     {
-        if (history == null) return;
+        if (history == null || Shell.Current is null) return;
 
         bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync("Confirm Delete", $"Are you sure you want to delete this payment transaction of ₹{history.Amount:N0}?", "Delete", "Cancel"));
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
+                LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteReceiptConfirmFormat", "Are you sure you want to delete this payment transaction of ₹{0:N0}?", history.Amount),
+                LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
+                LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel")));
 
         if (confirm)
         {
@@ -116,7 +126,13 @@ public partial class PaymentDetailViewModel : ObservableObject
             catch (Exception ex)
             {
                 await MainThread.InvokeOnMainThreadAsync(async () =>
-                    await Shell.Current.DisplayAlertAsync("Error", $"Failed to delete receipt: {ex.Message}", "OK"));
+                {
+                    if (Shell.Current is not null)
+                        await Shell.Current.DisplayAlertAsync(
+                            LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                            LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteReceiptFailedFormat", "Failed to delete receipt: {0}", ex.Message),
+                            LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                });
             }
         }
     }
@@ -124,12 +140,12 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task EditHistoryAsync(PaymentHistory history)
     {
-        if (history == null) return;
+        if (history == null || Shell.Current is null) return;
 
         string? result = await MainThread.InvokeOnMainThreadAsync(async () =>
             await Shell.Current.DisplayPromptAsync(
-                "Edit Transaction Amount",
-                $"Enter new amount for payment on {history.Date:dd MMM yyyy}:",
+                LocalizationResourceManager.Instance.GetString("PaymentDetail_EditReceiptTitle", "Edit Transaction Amount"),
+                LocalizationResourceManager.Instance.Format("PaymentDetail_EditReceiptPromptFormat", "Enter new amount for payment on {0:dd MMM yyyy}:", history.Date),
                 initialValue: history.Amount.ToString("F0"),
                 keyboard: Keyboard.Numeric));
 
@@ -150,7 +166,13 @@ public partial class PaymentDetailViewModel : ObservableObject
             catch (Exception ex)
             {
                 await MainThread.InvokeOnMainThreadAsync(async () =>
-                    await Shell.Current.DisplayAlertAsync("Error", $"Failed to update receipt: {ex.Message}", "OK"));
+                {
+                    if (Shell.Current is not null)
+                        await Shell.Current.DisplayAlertAsync(
+                            LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                            LocalizationResourceManager.Instance.Format("PaymentDetail_UpdateReceiptFailedFormat", "Failed to update receipt: {0}", ex.Message),
+                            LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                });
             }
         }
     }
@@ -158,10 +180,14 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteLineItemAsync(PaymentLineItem item)
     {
-        if (item == null) return;
+        if (item == null || Shell.Current is null) return;
 
         bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync("Confirm Delete", $"Delete fee item '{item.DisplayName}'?", "Delete", "Cancel"));
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
+                LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteLineItemConfirmFormat", "Delete fee item '{0}'?", item.DisplayName),
+                LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
+                LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel")));
 
         if (confirm)
         {
@@ -173,7 +199,13 @@ public partial class PaymentDetailViewModel : ObservableObject
             catch (Exception ex)
             {
                 await MainThread.InvokeOnMainThreadAsync(async () =>
-                    await Shell.Current.DisplayAlertAsync("Cannot Delete Item", ex.Message, "OK"));
+                {
+                    if (Shell.Current is not null)
+                        await Shell.Current.DisplayAlertAsync(
+                            LocalizationResourceManager.Instance.GetString("PaymentDetail_CannotDeleteItemTitle", "Cannot Delete Item"),
+                            ex.Message,
+                            LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                });
             }
         }
     }

@@ -41,7 +41,7 @@ The application utilizes the modern MVVM architectural pattern powered by the `.
 - 🎨 **Dynamic Theming:** Deep integration with native System Themes, supporting Light and Dark modes.
 - 💑 **Smart Auto-Matching:** Advanced algorithm that pairs candidate profiles based on expectations, age, height, and social details.
 - 💳 **Financial Tracking:** Built-in ledger for managing registration fees, matching fees, concessions, and outstanding balances.
-- ☁️ **Cloud Backup:** Secure SQLite database snapshots that can be exported or backed up to the cloud.
+- 💾 **Local & Portable Backups:** Automatic daily local SQLite snapshots plus manual backup creation, file sharing/export, and backup file import/restore.
 
 ---
 
@@ -136,13 +136,13 @@ Translations are dynamically pulled from `LocalizationResourceManager.Instance` 
 
 ---
 
-## 🛡️ Database Recovery Protocol
+## 🛡️ Database Migrations & Recovery Protocol
 
-In development environments, Entity Framework Core's `EnsureCreated()` behaves passively if a `.db` file exists. To prevent schema mismatch crashes (e.g., `SQLite Error 1: 'no such table'`), the app utilizes an active self-healing protocol on launch:
+The application manages its SQLite schema with **Entity Framework Core Migrations** (`Migrations/`) via `DatabaseInitializer.Initialize`:
 
-1. Validates the existence of critical schema tables (e.g., `Profiles`).
-2. If tables are missing, the protocol drops the corrupted database and safely triggers a raw `EnsureCreated()` sequence.
-3. Automatically seeds the `AppSettings` row.
+1. New installs apply all EF Core migrations cleanly (`db.Database.Migrate()`).
+2. Existing legacy databases created earlier via `EnsureCreated()` are transparently stamped with the baseline migration in `__EFMigrationsHistory` so data is preserved across updates.
+3. Ensures the default `AppSettings` row exists.
 
 ---
 

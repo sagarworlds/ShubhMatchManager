@@ -92,7 +92,10 @@ public partial class SettingsViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"Settings load failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load settings: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("Settings_LoadFailedFormat", "Failed to load settings: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -122,7 +125,11 @@ public partial class SettingsViewModel : ObservableObject
             settings.MobileNumber = MobileNumber;
             settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
-            await Shell.Current.DisplayAlertAsync("Success", "Broker profile updated successfully!", "OK");
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                    LocalizationResourceManager.Instance.GetString("Settings_BrokerSaved", "Broker profile updated successfully!"),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
     }
 
@@ -140,7 +147,11 @@ public partial class SettingsViewModel : ObservableObject
             await db.SaveChangesAsync();
         }
 
-        await Shell.Current.DisplayAlertAsync("Language Changed", "App language updated successfully.", "OK");
+        if (Shell.Current is not null)
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Settings_LanguageChangedTitle", "Language Changed"),
+                LocalizationResourceManager.Instance.GetString("Settings_LanguageChangedMessage", "App language updated successfully."),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
     }
 
     [RelayCommand]
@@ -188,7 +199,10 @@ public partial class SettingsViewModel : ObservableObject
             System.Diagnostics.Debug.WriteLine($"HandlePinToggleAsync failed: {ex}");
             IsPinEnabled = !enable;
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to update PIN lock: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("Settings_PinUpdateFailedFormat", "Failed to update PIN lock: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -219,7 +233,10 @@ public partial class SettingsViewModel : ObservableObject
                     await db.SaveChangesAsync();
                 }
                 if (Shell.Current is not null)
-                    await Shell.Current.DisplayAlertAsync("PIN Required", "Please enable 6-digit PIN Lock before turning on Biometric Lock.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("Settings_PinRequiredTitle", "PIN Required"),
+                        LocalizationResourceManager.Instance.GetString("Settings_PinRequiredForBiometric", "Please enable 6-digit PIN Lock before turning on Biometric Lock."),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                 return;
             }
 
@@ -235,7 +252,10 @@ public partial class SettingsViewModel : ObservableObject
             System.Diagnostics.Debug.WriteLine($"PersistBiometricAsync failed: {ex}");
             IsBiometricEnabled = !enable;
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to update biometric setting: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("Settings_BiometricUpdateFailedFormat", "Failed to update biometric setting: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -262,18 +282,35 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (Shell.Current is null) return false;
 
-        var pin = await Shell.Current.DisplayPromptAsync("Setup PIN", "Enter new 6-digit Security PIN", maxLength: 6, keyboard: Keyboard.Numeric);
+        var ok = LocalizationResourceManager.Instance.GetString("Common_OK", "OK");
+        var err = LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error");
+
+        var pin = await Shell.Current.DisplayPromptAsync(
+            LocalizationResourceManager.Instance.GetString("Lock_SetupPin", "Setup PIN"),
+            LocalizationResourceManager.Instance.GetString("Lock_EnterNewPin", "Enter new 6-digit Security PIN"),
+            maxLength: 6,
+            keyboard: Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(pin) || pin.Length != 6 || !pin.All(char.IsDigit))
         {
             if (!string.IsNullOrWhiteSpace(pin))
-                await Shell.Current.DisplayAlertAsync("Error", "PIN must be 6 digits.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    err,
+                    LocalizationResourceManager.Instance.GetString("Settings_PinLengthError", "PIN must be 6 digits."),
+                    ok);
             return false;
         }
 
-        var confirm = await Shell.Current.DisplayPromptAsync("Confirm PIN", "Re-enter 6-digit PIN", maxLength: 6, keyboard: Keyboard.Numeric);
+        var confirm = await Shell.Current.DisplayPromptAsync(
+            LocalizationResourceManager.Instance.GetString("Lock_ConfirmPin", "Confirm PIN"),
+            LocalizationResourceManager.Instance.GetString("Settings_ReenterPinPrompt", "Re-enter 6-digit PIN"),
+            maxLength: 6,
+            keyboard: Keyboard.Numeric);
         if (pin != confirm)
         {
-            await Shell.Current.DisplayAlertAsync("Error", "PIN mismatch. Please try again.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                err,
+                LocalizationResourceManager.Instance.GetString("Lock_PinMismatch", "PIN mismatch. Please try again."),
+                ok);
             return false;
         }
 
@@ -281,7 +318,10 @@ public partial class SettingsViewModel : ObservableObject
         if (success)
         {
             _securityService.SetSessionAuthenticated(true);
-            await Shell.Current.DisplayAlertAsync("Success", "App PIN lock enabled successfully!", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                LocalizationResourceManager.Instance.GetString("Settings_PinEnabledSuccess", "App PIN lock enabled successfully!"),
+                ok);
         }
         return success;
     }
@@ -305,20 +345,31 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (Shell.Current is null) return false;
 
+        var ok = LocalizationResourceManager.Instance.GetString("Common_OK", "OK");
         var lockout = _securityService.GetLockoutRemaining();
         if (lockout > TimeSpan.Zero)
         {
-            await Shell.Current.DisplayAlertAsync("Locked", $"Too many incorrect attempts. Try again in {Math.Ceiling(lockout.TotalSeconds)} seconds.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Settings_LockedTitle", "Locked"),
+                LocalizationResourceManager.Instance.Format("Security_LockoutMessageFormat", "Too many incorrect attempts. Try again in {0} seconds.", Math.Ceiling(lockout.TotalSeconds)),
+                ok);
             return false;
         }
 
-        var pin = await Shell.Current.DisplayPromptAsync("Disable PIN", "Enter current 6-digit PIN", maxLength: 6, keyboard: Keyboard.Numeric);
+        var pin = await Shell.Current.DisplayPromptAsync(
+            LocalizationResourceManager.Instance.GetString("Settings_DisablePinTitle", "Disable PIN"),
+            LocalizationResourceManager.Instance.GetString("Settings_EnterCurrentPinPrompt", "Enter current 6-digit PIN"),
+            maxLength: 6,
+            keyboard: Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(pin)) return false;
 
         bool valid = await _securityService.ValidatePinAsync(pin);
         if (!valid)
         {
-            await Shell.Current.DisplayAlertAsync("Error", "Incorrect PIN.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.GetString("Lock_WrongPin", "Incorrect PIN."),
+                ok);
             return false;
         }
 
@@ -331,7 +382,10 @@ public partial class SettingsViewModel : ObservableObject
             settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
             IsBiometricEnabled = false;
-            await Shell.Current.DisplayAlertAsync("Success", "PIN lock disabled.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                LocalizationResourceManager.Instance.GetString("Settings_PinDisabledSuccess", "PIN lock disabled."),
+                ok);
             return true;
         }
         return false;
@@ -361,7 +415,10 @@ public partial class SettingsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(NewCategoryName))
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Validation Error", "Please enter a fee category name.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                    LocalizationResourceManager.Instance.GetString("Settings_CategoryNameRequired", "Please enter a fee category name."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
 
@@ -369,7 +426,10 @@ public partial class SettingsViewModel : ObservableObject
         if (amount <= 0)
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Validation Error", "Default amount must be greater than 0.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                    LocalizationResourceManager.Instance.GetString("Settings_CategoryAmountPositive", "Default amount must be greater than 0."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
 
@@ -378,20 +438,30 @@ public partial class SettingsViewModel : ObservableObject
         NewCategoryAmount = null;
         await ReloadFeeCategoriesAsync();
         if (Shell.Current is not null)
-            await Shell.Current.DisplayAlertAsync("Success", "Custom fee category added successfully!", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                LocalizationResourceManager.Instance.GetString("Settings_CategoryAddedSuccess", "Custom fee category added successfully!"),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
     }
 
     [RelayCommand]
     private async Task DeleteFeeCategoryAsync(FeeCategory cat)
     {
-        if (cat == null) return;
+        if (cat == null || Shell.Current is null) return;
         if (cat.IsSystemCategory)
         {
-            await Shell.Current.DisplayAlertAsync("Protected System Fee", "System default categories cannot be deleted. You can edit their default rate.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Settings_SystemCategoryProtectedTitle", "Protected System Fee"),
+                LocalizationResourceManager.Instance.GetString("Settings_SystemCategoryProtectedMessage", "System default categories cannot be deleted. You can edit their default rate."),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
 
-        bool confirm = await Shell.Current.DisplayAlertAsync("Confirm Delete", $"Delete custom fee category '{cat.Name}'?", "Yes", "No");
+        bool confirm = await Shell.Current.DisplayAlertAsync(
+            LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
+            LocalizationResourceManager.Instance.Format("Settings_DeleteCategoryConfirmFormat", "Delete custom fee category '{0}'?", cat.Name),
+            LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
+            LocalizationResourceManager.Instance.GetString("Common_No", "No"));
         if (confirm)
         {
             await _paymentService.DeleteFeeCategoryAsync(cat.Id);
@@ -402,13 +472,20 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task EditFeeCategoryDefaultAsync(FeeCategory cat)
     {
-        if (cat == null) return;
-        var result = await Shell.Current.DisplayPromptAsync("Edit Default Rate", $"Enter new standard default unit rate for '{cat.Name}'", initialValue: cat.DefaultAmount.ToString("N0"), keyboard: Keyboard.Numeric);
+        if (cat == null || Shell.Current is null) return;
+        var result = await Shell.Current.DisplayPromptAsync(
+            LocalizationResourceManager.Instance.GetString("Settings_EditDefaultRateTitle", "Edit Default Rate"),
+            LocalizationResourceManager.Instance.Format("Settings_EditDefaultRatePromptFormat", "Enter new standard default unit rate for '{0}'", cat.Name),
+            initialValue: cat.DefaultAmount.ToString("N0"),
+            keyboard: Keyboard.Numeric);
         if (decimal.TryParse(result, out decimal amount) && amount >= 0)
         {
             await _paymentService.UpdateFeeCategoryDefaultAsync(cat.Id, amount);
             await ReloadFeeCategoriesAsync();
-            await Shell.Current.DisplayAlertAsync("Success", "Default rate updated!", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                LocalizationResourceManager.Instance.GetString("Settings_DefaultRateUpdated", "Default rate updated!"),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
     }
 
@@ -423,12 +500,91 @@ public partial class SettingsViewModel : ObservableObject
             {
                 LastBackupDate = item.CreatedAt;
                 await ReloadBackupsAsync();
-                await Shell.Current.DisplayAlertAsync("Success", $"Backup created successfully!\nFile: {item.FileName}", "OK");
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                        LocalizationResourceManager.Instance.Format("Settings_BackupCreatedFormat", "Backup created successfully!\nFile: {0}", item.FileName),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            }
+            else if (Shell.Current is not null)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("Settings_BackupCreateFailed", "Failed to create database backup."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportBackupAsync(BackupItem item)
+    {
+        if (item == null) return;
+        try
+        {
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = LocalizationResourceManager.Instance.GetString("Settings_ExportBackupTitle", "Export Database Backup"),
+                File = new ShareFile(item.FilePath)
+            });
+        }
+        catch (Exception ex)
+        {
+            if (Shell.Current is not null)
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("Settings_ExportFailedFormat", "Failed to export backup: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+        }
+    }
+
+    [RelayCommand]
+    private async Task ImportBackupAsync()
+    {
+        if (Shell.Current is null) return;
+        try
+        {
+            var picked = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = LocalizationResourceManager.Instance.GetString("Settings_SelectBackupFile", "Select Backup File (.db3)")
+            });
+            if (picked is null) return;
+
+            bool confirm = await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Settings_RestoreConfirmTitle", "Confirm Restore"),
+                LocalizationResourceManager.Instance.Format("Settings_ImportConfirmFormat", "Restoring from '{0}' will replace all current data. Proceed?", picked.FileName),
+                LocalizationResourceManager.Instance.GetString("Settings_Restore", "Restore"),
+                LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
+            if (!confirm) return;
+
+            IsLoading = true;
+            await using var stream = await picked.OpenReadAsync();
+            bool success = await _backupService.ImportAndRestoreBackupAsync(stream, picked.FileName);
+            if (success)
+            {
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                    LocalizationResourceManager.Instance.GetString("Settings_RestoreSuccessRestart", "Database restored successfully! Please restart the app so all screens reload the restored data."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
             else
             {
-                await Shell.Current.DisplayAlertAsync("Error", "Failed to create database backup.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("Settings_InvalidBackupFile", "The selected file is not a valid Shubh Match Manager backup."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.Format("Settings_RestoreFailed", "Failed to restore database backup: {0}", ex.Message),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -449,8 +605,12 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task RestoreBackupAsync(BackupItem item)
     {
-        if (item == null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync("Confirm Restore", $"Restoring backup '{item.FileName}' will replace all current data with the backed up data. Proceed?", "Restore", "Cancel");
+        if (item == null || Shell.Current is null) return;
+        bool confirm = await Shell.Current.DisplayAlertAsync(
+            LocalizationResourceManager.Instance.GetString("Settings_RestoreConfirmTitle", "Confirm Restore"),
+            LocalizationResourceManager.Instance.Format("Settings_RestoreConfirmFormat", "Restoring backup '{0}' will replace all current data with the backed up data. Proceed?", item.FileName),
+            LocalizationResourceManager.Instance.GetString("Settings_Restore", "Restore"),
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
         if (!confirm) return;
 
         IsLoading = true;
@@ -459,11 +619,17 @@ public partial class SettingsViewModel : ObservableObject
             bool success = await _backupService.RestoreBackupAsync(item.FilePath);
             if (success)
             {
-                await Shell.Current.DisplayAlertAsync("Success", "Database restored successfully! Please restart the app so all screens reload the restored data.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                    LocalizationResourceManager.Instance.GetString("Settings_RestoreSuccessRestart", "Database restored successfully! Please restart the app so all screens reload the restored data."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
             else
             {
-                await Shell.Current.DisplayAlertAsync("Error", "Failed to restore database backup.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("Settings_RestoreFailed", "Failed to restore database backup."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
         }
         finally
@@ -475,8 +641,12 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task RemoveBackupAsync(BackupItem item)
     {
-        if (item == null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync("Delete Backup", $"Delete backup file '{item.FileName}'?", "Delete", "Cancel");
+        if (item == null || Shell.Current is null) return;
+        bool confirm = await Shell.Current.DisplayAlertAsync(
+            LocalizationResourceManager.Instance.GetString("Settings_DeleteBackupTitle", "Delete Backup"),
+            LocalizationResourceManager.Instance.Format("Settings_DeleteBackupConfirmFormat", "Delete backup file '{0}'?", item.FileName),
+            LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
         if (confirm)
         {
             await _backupService.DeleteBackupAsync(item.FilePath);

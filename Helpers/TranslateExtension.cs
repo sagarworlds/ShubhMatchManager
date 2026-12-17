@@ -48,4 +48,24 @@ public class LocalizationResourceManager : INotifyPropertyChanged
     }
 
     public string this[string key] => _localizationService?.GetString(key) ?? key;
+
+    public string GetString(string key, string fallback)
+    {
+        if (_localizationService is null) return fallback;
+        var val = _localizationService.GetString(key);
+        return string.IsNullOrEmpty(val) ? fallback : val;
+    }
+
+    public string Format(string key, string fallbackFormat, params object[] args)
+    {
+        var fmt = GetString(key, fallbackFormat);
+        try
+        {
+            return string.Format(fmt, args);
+        }
+        catch (FormatException)
+        {
+            return string.Format(fallbackFormat, args);
+        }
+    }
 }

@@ -121,6 +121,7 @@ public class SecurityAndSettingsTests
         public Task<BackupItem?> CreateBackupAsync() => Task.FromResult<BackupItem?>(null);
         public Task<List<BackupItem>> GetBackupsAsync() => Task.FromResult(new List<BackupItem>());
         public Task<bool> RestoreBackupAsync(string backupFilePath) => Task.FromResult(false);
+        public Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null) => Task.FromResult(false);
         public Task<bool> DeleteBackupAsync(string backupFilePath) => Task.FromResult(false);
     }
 

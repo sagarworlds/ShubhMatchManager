@@ -39,7 +39,7 @@ public partial class AddEditProfileViewModel : ObservableObject
         Notes = "";
         IsActive = true;
         PhotoPath = "";
-        PageTitle = "Add Profile";
+        PageTitle = LocalizationResourceManager.Instance.GetString("AddEditProfile_AddTitle", "Add Profile");
         _profileService = profileService;
         _matchService = matchService;
         PropertyChanged += async (_, e) =>
@@ -155,7 +155,7 @@ public partial class AddEditProfileViewModel : ObservableObject
         if (profile != null)
         {
             IsEditMode = true;
-            PageTitle = "Edit Profile";
+            PageTitle = LocalizationResourceManager.Instance.GetString("Profile_Edit", "Edit Profile");
             
             FullName = profile.FullName;
             DateOfBirth = profile.DateOfBirth;
@@ -207,25 +207,37 @@ public partial class AddEditProfileViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(FullName))
         {
-            await Shell.Current.DisplayAlertAsync("Validation", "Full Name is required.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                LocalizationResourceManager.Instance.GetString("AddEditProfile_FullNameRequired", "Full Name is required."),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
         // Indian mobile numbers: exactly 10 digits starting with 6-9 (rejects letters/spaces).
         var mobile = MobileNumber?.Trim() ?? "";
         if (!MobileNumberRegex.IsMatch(mobile))
         {
-            await Shell.Current.DisplayAlertAsync("Validation", "Valid 10-digit Mobile Number (starting with 6-9) is required.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                LocalizationResourceManager.Instance.GetString("AddEditProfile_MobileRequired", "Valid 10-digit Mobile Number (starting with 6-9) is required."),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
         if (DateOfBirth > DateTime.Now)
         {
-            await Shell.Current.DisplayAlertAsync("Validation", "Date of Birth cannot be in the future.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                LocalizationResourceManager.Instance.GetString("AddEditProfile_DobFutureError", "Date of Birth cannot be in the future."),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
         // Without a lower bound a year-0001 date produces an absurd Age and breaks age filters.
         if (DateOfBirth < MinDateOfBirth)
         {
-            await Shell.Current.DisplayAlertAsync("Validation", $"Date of Birth cannot be before {MinDateOfBirth:yyyy}.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                LocalizationResourceManager.Instance.Format("AddEditProfile_DobMinErrorFormat", "Date of Birth cannot be before {0:yyyy}.", MinDateOfBirth),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
 
@@ -240,7 +252,10 @@ public partial class AddEditProfileViewModel : ObservableObject
                 if (existing is null)
                 {
                     // Deleted (e.g. from another screen) while the edit form was open.
-                    await Shell.Current.DisplayAlertAsync("Error", "This profile no longer exists.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                        LocalizationResourceManager.Instance.GetString("AddEditProfile_NotFoundError", "This profile no longer exists."),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                     await Shell.Current.GoToAsync("..");
                     return;
                 }
@@ -254,8 +269,10 @@ public partial class AddEditProfileViewModel : ObservableObject
                     if (matches.Count > 0)
                     {
                         SelectedGenderIndex = (int)profile.Gender;
-                        await Shell.Current.DisplayAlertAsync("Validation",
-                            "Gender cannot be changed because this profile already has matches.", "OK");
+                        await Shell.Current.DisplayAlertAsync(
+                            LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                            LocalizationResourceManager.Instance.GetString("AddEditProfile_GenderLockedError", "Gender cannot be changed because this profile already has matches."),
+                            LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                         return;
                     }
                 }
@@ -319,14 +336,20 @@ public partial class AddEditProfileViewModel : ObservableObject
                 }
             }
 
-            await Shell.Current.DisplayAlertAsync("Success", "Profile saved successfully.", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                LocalizationResourceManager.Instance.GetString("Profile_Saved", "Profile saved successfully!"),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             await Shell.Current.GoToAsync("..");
         }
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
             // e.g. unique ProfileId race or a locked database: report instead of crashing the command.
             System.Diagnostics.Debug.WriteLine($"SaveAsync failed for profile '{EditProfileId}': {ex}");
-            await Shell.Current.DisplayAlertAsync("Error", $"Could not save the profile: {ex.Message}", "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.Format("AddEditProfile_SaveFailedFormat", "Could not save the profile: {0}", ex.Message),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -339,7 +362,11 @@ public partial class AddEditProfileViewModel : ObservableObject
     [RelayCommand]
     private async Task CancelAsync()
     {
-        bool confirm = await Shell.Current.DisplayAlertAsync("Cancel", "Discard changes?", "Yes", "No");
+        bool confirm = await Shell.Current.DisplayAlertAsync(
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"),
+            LocalizationResourceManager.Instance.GetString("AddEditProfile_DiscardChangesConfirm", "Discard changes?"),
+            LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
+            LocalizationResourceManager.Instance.GetString("Common_No", "No"));
         if (confirm)
         {
             await Shell.Current.GoToAsync("..");
@@ -376,7 +403,10 @@ public partial class AddEditProfileViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"PickPhotosAsync failed: {ex.Message}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Photos", $"Unable to pick photos: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("AddEditProfile_PhotosTitle", "Photos"),
+                    LocalizationResourceManager.Instance.Format("AddEditProfile_PickPhotosFailedFormat", "Unable to pick photos: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
     }
 

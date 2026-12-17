@@ -47,7 +47,13 @@ public partial class PaymentListViewModel : ObservableObject
         catch (Exception ex)
         {
             await MainThread.InvokeOnMainThreadAsync(async () =>
-                await Shell.Current.DisplayAlertAsync("Error", $"Failed to load payments: {ex.Message}", "OK"));
+            {
+                if (Shell.Current is not null)
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                        LocalizationResourceManager.Instance.Format("PaymentList_LoadFailedFormat", "Failed to load payments: {0}", ex.Message),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            });
         }
         finally
         {

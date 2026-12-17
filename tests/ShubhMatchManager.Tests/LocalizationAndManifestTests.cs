@@ -69,7 +69,7 @@ public class LocalizationAndManifestTests
                      && !f.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        var keyPattern = new Regex(@"(?:loc:Translate\s+([A-Za-z0-9_]+)|LocalizationResourceManager\.Instance\[""([^""]+)""\]|_localizationService\.GetString\(""([^""]+)""\))");
+        var keyPattern = new Regex(@"(?:loc:Translate\s+([A-Za-z0-9_]+)|LocalizationResourceManager\.Instance\[""([^""]+)""\]|LocalizationResourceManager\.Instance\.(?:GetString|Format)\(\s*""([^""]+)""|_localizationService\.GetString\(\s*""([^""]+)"")");
         var referencedKeys = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var file in sourceFiles)
@@ -79,7 +79,8 @@ public class LocalizationAndManifestTests
             {
                 var key = m.Groups[1].Success ? m.Groups[1].Value
                         : m.Groups[2].Success ? m.Groups[2].Value
-                        : m.Groups[3].Value;
+                        : m.Groups[3].Success ? m.Groups[3].Value
+                        : m.Groups[4].Value;
                 referencedKeys.Add(key);
             }
         }
@@ -166,7 +167,12 @@ public class LocalizationAndManifestTests
     {
         var root = FindRepoRoot();
         var code = File.ReadAllText(Path.Combine(root, "Features", "Matches", "MatchDetailViewModel.cs"));
-        Assert.Contains("\"Suggested\", \"FamilyContacted\", \"MeetingDone\", \"Accepted\", \"Rejected\"", code);
-        Assert.DoesNotContain("\"Accepted\", \"Rejected\", \"Married\"", code);
+        var methodStart = code.IndexOf("private async Task UpdateStatusAsync()", StringComparison.Ordinal);
+        var methodEnd = code.IndexOf("private async Task AddMeetingAsync()", methodStart, StringComparison.Ordinal);
+        var updateStatusBody = code[methodStart..methodEnd];
+
+        Assert.Contains("MatchStatus.Rejected", updateStatusBody);
+        Assert.DoesNotContain("MatchStatus.Married", updateStatusBody);
+        Assert.DoesNotContain("Status_Married", updateStatusBody);
     }
 }

@@ -65,6 +65,11 @@
                             IsVisible="{Binding IsBackupFound}"
                             IsEnabled="{Binding IsRestoring, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}"/>
 
+                    <Button Text="{loc:Translate Onboarding_ImportBackupFile}" 
+                            Style="{StaticResource PrimaryButton}" 
+                            Command="{Binding RestoreFromFileCommand}" 
+                            IsEnabled="{Binding IsRestoring, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=invert}"/>
+
                     <Button Text="{loc:Translate Onboarding_StartFresh}" 
                             Style="{StaticResource SecondaryButton}" 
                             Command="{Binding StartFreshCommand}" 

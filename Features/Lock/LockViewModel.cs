@@ -75,7 +75,8 @@ public partial class LockViewModel : ObservableObject
         bool authenticated;
         try
         {
-            authenticated = await _securityService.AuthenticateWithBiometricAsync("Unlock Shubh Match Manager");
+            authenticated = await _securityService.AuthenticateWithBiometricAsync(
+                LocalizationResourceManager.Instance.GetString("Lock_BiometricReason", "Unlock Shubh Match Manager"));
         }
         finally
         {
@@ -88,7 +89,9 @@ public partial class LockViewModel : ObservableObject
         }
         else if (!string.IsNullOrWhiteSpace(_securityService.LastBiometricError))
         {
-            await ShowAlertAsync("Biometric Authentication", _securityService.LastBiometricError);
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Lock_BiometricAuthTitle", "Biometric Authentication"),
+                _securityService.LastBiometricError);
         }
     }
 
@@ -113,9 +116,14 @@ public partial class LockViewModel : ObservableObject
         {
             var lockout = _securityService.GetLockoutRemaining();
             var message = lockout > TimeSpan.Zero
-                ? $"Too many incorrect attempts. Try again in {Math.Ceiling(lockout.TotalSeconds)} seconds."
-                : "Invalid PIN";
-            await ShowAlertAsync("Error", message);
+                ? LocalizationResourceManager.Instance.Format(
+                    "Security_LockoutMessageFormat",
+                    "Too many incorrect attempts. Try again in {0} seconds.",
+                    Math.Ceiling(lockout.TotalSeconds))
+                : LocalizationResourceManager.Instance.GetString("Lock_WrongPin", "Invalid PIN");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                message);
             _enteredPin = "";
             UpdatePinDots();
         }
@@ -139,16 +147,17 @@ public partial class LockViewModel : ObservableObject
 
     private static async Task ShowAlertAsync(string title, string message)
     {
+        var ok = LocalizationResourceManager.Instance.GetString("Common_OK", "OK");
         if (Shell.Current is not null)
         {
-            await Shell.Current.DisplayAlertAsync(title, message, "OK");
+            await Shell.Current.DisplayAlertAsync(title, message, ok);
             return;
         }
 
         var page = Application.Current?.Windows.FirstOrDefault()?.Page;
         if (page is not null)
         {
-            await page.DisplayAlertAsync(title, message, "OK");
+            await page.DisplayAlertAsync(title, message, ok);
         }
     }
 

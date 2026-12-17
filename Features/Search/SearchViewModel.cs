@@ -105,7 +105,10 @@ public partial class SearchViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"Search failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not complete search.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("Search_FailedError", "Could not complete search."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
     }
 

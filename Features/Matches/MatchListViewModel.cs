@@ -50,7 +50,10 @@ public partial class MatchListViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"MatchList load failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not load matches.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("MatchList_LoadError", "Could not load matches."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {

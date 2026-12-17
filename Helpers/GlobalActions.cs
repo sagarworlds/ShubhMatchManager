@@ -29,12 +29,21 @@ public partial class GlobalActions : ObservableObject
     [RelayCommand]
     private async Task ShowThemeOptionsAsync()
     {
-        var action = await ShowActionSheetAsync(
-            LocalizationResourceManager.Instance["Settings_ThemeAppearance"] ?? "Theme",
-            LocalizationResourceManager.Instance["Common_Cancel"] ?? "Cancel",
-            "System", "Light", "Dark");
+        var systemLabel = LocalizationResourceManager.Instance.GetString("Settings_ThemeSystem", "System");
+        var lightLabel = LocalizationResourceManager.Instance.GetString("Settings_ThemeLight", "Light");
+        var darkLabel = LocalizationResourceManager.Instance.GetString("Settings_ThemeDark", "Dark");
 
-        if (Enum.TryParse<ThemePreference>(action, out var theme))
+        var action = await ShowActionSheetAsync(
+            LocalizationResourceManager.Instance.GetString("Settings_ThemeAppearance", "Theme"),
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"),
+            systemLabel, lightLabel, darkLabel);
+
+        ThemePreference? selectedTheme = action == systemLabel ? ThemePreference.System
+            : action == lightLabel ? ThemePreference.Light
+            : action == darkLabel ? ThemePreference.Dark
+            : null;
+
+        if (selectedTheme is ThemePreference theme)
         {
             var factory = IPlatformApplication.Current?.Services.GetService<IDbContextFactory<Data.AppDbContext>>();
             if (factory != null)

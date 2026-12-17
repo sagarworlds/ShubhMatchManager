@@ -57,7 +57,10 @@ public partial class ProfileListViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"ProfileList load failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not load profiles.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("ProfileList_LoadError", "Could not load profiles."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -137,10 +140,10 @@ public partial class ProfileListViewModel : ObservableObject
         
         bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
             await Shell.Current.DisplayAlertAsync(
-                Helpers.LocalizationResourceManager.Instance["Common_Confirm"] ?? "Confirm",
-                "Are you sure you want to delete this profile? Associated records like payments will be preserved.",
-                Helpers.LocalizationResourceManager.Instance["Common_Yes"] ?? "Yes",
-                Helpers.LocalizationResourceManager.Instance["Common_No"] ?? "No")
+                LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
+                LocalizationResourceManager.Instance.GetString("Profile_SoftDeleteConfirm", "Are you sure you want to delete this profile? Associated records like payments will be preserved."),
+                LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
+                LocalizationResourceManager.Instance.GetString("Common_No", "No"))
         );
 
         if (confirm)

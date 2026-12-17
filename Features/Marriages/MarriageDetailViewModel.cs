@@ -51,7 +51,10 @@ public partial class MarriageDetailViewModel : ObservableObject
             {
                 if (Shell.Current is not null)
                 {
-                    await Shell.Current.DisplayAlertAsync("Marriage", "Match record not found.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("MarriageDetail_Title", "Marriage"),
+                        LocalizationResourceManager.Instance.GetString("MarriageDetail_MatchNotFound", "Match record not found."),
+                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                     await Shell.Current.GoToAsync("..");
                 }
                 return;
@@ -82,7 +85,10 @@ public partial class MarriageDetailViewModel : ObservableObject
         {
             System.Diagnostics.Debug.WriteLine($"MarriageDetail load failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Could not load marriage details.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("MarriageDetail_LoadError", "Could not load marriage details."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {
@@ -101,7 +107,10 @@ public partial class MarriageDetailViewModel : ObservableObject
         if (!int.TryParse(MatchRecordIdStr, out int matchId))
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", "Invalid match reference.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("MarriageDetail_InvalidMatch", "Invalid match reference."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return false;
         }
 
@@ -111,7 +120,10 @@ public partial class MarriageDetailViewModel : ObservableObject
         if (groomPayment < 0 || bridePayment < 0)
         {
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Validation Error", "Final payment amounts cannot be negative.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                    LocalizationResourceManager.Instance.GetString("MarriageDetail_NegativePaymentError", "Final payment amounts cannot be negative."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return false;
         }
 
@@ -127,14 +139,20 @@ public partial class MarriageDetailViewModel : ObservableObject
                 IsCaseClosed);
 
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Success", "Marriage record saved", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                    LocalizationResourceManager.Instance.GetString("MarriageDetail_SavedSuccess", "Marriage record saved"),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return true;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"MarriageDetail save failed: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Error", $"Could not save marriage record: {ex.Message}", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("MarriageDetail_SaveFailedFormat", "Could not save marriage record: {0}", ex.Message),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return false;
         }
         finally
@@ -147,7 +165,11 @@ public partial class MarriageDetailViewModel : ObservableObject
     private async Task CloseCaseAsync()
     {
         if (Shell.Current is null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync("Confirm", "⚠️ Closing case is permanent. Marks this marriage as complete. Proceed?", "Yes", "No");
+        bool confirm = await Shell.Current.DisplayAlertAsync(
+            LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
+            LocalizationResourceManager.Instance.GetString("MarriageDetail_CloseCaseConfirm", "⚠️ Closing case is permanent. Marks this marriage as complete. Proceed?"),
+            LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
+            LocalizationResourceManager.Instance.GetString("Common_No", "No"));
         if (!confirm) return;
 
         IsCaseClosed = true;

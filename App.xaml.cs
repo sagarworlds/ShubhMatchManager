@@ -74,10 +74,7 @@ public partial class App : Application
         var logger = _serviceProvider.GetService<ILogger<App>>();
         try
         {
-            db.Database.EnsureCreated();
-            // Touch the Profiles table to verify the schema is fully applied.
-            _ = db.Profiles.FirstOrDefault();
-            EnsureDefaultSettings(db);
+            DatabaseInitializer.Initialize(db);
 
 #if DEBUG
             // Fake profiles are for development only; never seed a real/restored DB.
@@ -91,34 +88,14 @@ public partial class App : Application
             // disposable, so release builds only log and keep the user's data untouched.
             logger?.LogError(ex, "Database initialization failed (SQLite error {Code}).", ex.SqliteErrorCode);
 #if DEBUG
-            // Development convenience only: rebuild the schema (there are no EF migrations yet).
+            // Development convenience only: rebuild the schema cleanly from migrations.
             logger?.LogWarning("DEBUG build: deleting and recreating the database.");
             db.Database.EnsureDeleted();
-            db.Database.EnsureCreated();
-            EnsureDefaultSettings(db);
+            DatabaseInitializer.Initialize(db);
             Data.DbSeeder.SeedDummyData(db);
             _dbInitialized = true;
 #endif
         }
-    }
-
-    private static void EnsureDefaultSettings(AppDbContext db)
-    {
-        if (db.AppSettings.Find(1) is not null) return;
-
-        db.AppSettings.Add(new Models.AppSettings
-        {
-            Id = 1,
-            BrokerName = string.Empty,
-            BusinessName = "Shubh Match Manager",
-            PreferredLanguage = "mr",
-            ThemePreference = Models.ThemePreference.System,
-            IsPinEnabled = false,
-            IsBiometricEnabled = false,
-            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-        });
-        db.SaveChanges();
     }
 
     protected override async void OnStart()

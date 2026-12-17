@@ -85,7 +85,10 @@ public partial class ReportsViewModel : ObservableObject
             // Report the failure instead of silently showing stale or fabricated numbers.
             System.Diagnostics.Debug.WriteLine($"Reports load failed for year {SelectedYear}: {ex}");
             if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync("Reports", "Could not load the report data.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Nav_Reports", "Reports"),
+                    LocalizationResourceManager.Instance.GetString("Reports_LoadError", "Could not load the report data."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
         }
         finally
         {

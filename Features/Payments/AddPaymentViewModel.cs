@@ -138,7 +138,9 @@ public partial class AddPaymentViewModel : ObservableObject
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"AddPayment load failed: {ex}");
-            await ShowAlertAsync("Error", "Could not load fee categories or profile.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_LoadError", "Could not load fee categories or profile."));
         }
     }
 
@@ -182,17 +184,23 @@ public partial class AddPaymentViewModel : ObservableObject
         if (unitDiff < 0)
         {
             decimal pct = DefaultAmount > 0 ? Math.Round(Math.Abs(unitDiff) / DefaultAmount * 100, 1) : 0;
-            VarianceDisplay = $"🟢 Concession: ₹{totalVariance:N0} ({pct}% off)";
+            VarianceDisplay = LocalizationResourceManager.Instance.Format(
+                "Payment_ConcessionFormat",
+                "🟢 Concession: ₹{0:N0} ({1}% off)",
+                totalVariance, pct);
             VarianceColor = Color.FromArgb("#10B981");
         }
         else if (unitDiff > 0)
         {
-            VarianceDisplay = $"🟡 Extra Charge: ₹{totalVariance:N0}";
+            VarianceDisplay = LocalizationResourceManager.Instance.Format(
+                "Payment_ExtraChargeFormat",
+                "🟡 Extra Charge: ₹{0:N0}",
+                totalVariance);
             VarianceColor = Color.FromArgb("#F59E0B");
         }
         else
         {
-            VarianceDisplay = "✓ Standard Rate";
+            VarianceDisplay = "✓ " + LocalizationResourceManager.Instance.GetString("Payment_StandardRate", "Standard Rate");
             VarianceColor = Color.FromArgb("#64748B");
         }
     }
@@ -204,7 +212,9 @@ public partial class AddPaymentViewModel : ObservableObject
 
         if (!int.TryParse(ProfileIdStr, out int profileId))
         {
-            await ShowAlertAsync("Error", "Invalid profile specified.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_InvalidProfileError", "Invalid profile specified."));
             return;
         }
 
@@ -216,7 +226,9 @@ public partial class AddPaymentViewModel : ObservableObject
         var paid = PaidAmount ?? 0m;
         if (paid < 0)
         {
-            await ShowAlertAsync("Validation Error", "Paid amount cannot be negative.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_NegativePaidError", "Paid amount cannot be negative."));
             return;
         }
 
@@ -224,7 +236,9 @@ public partial class AddPaymentViewModel : ObservableObject
         {
             if (paid <= 0)
             {
-                await ShowAlertAsync("Validation Error", "Payment amount must be greater than zero.");
+                await ShowAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                    LocalizationResourceManager.Instance.GetString("Payment_PositivePaidError", "Payment amount must be greater than zero."));
                 return;
             }
 
@@ -234,7 +248,9 @@ public partial class AddPaymentViewModel : ObservableObject
                 var payment = await _paymentService.GetOrCreatePaymentAsync(profileId, side);
                 if (paid > payment.Balance)
                 {
-                    await ShowAlertAsync("Validation Error", $"Paid amount (₹{paid:N0}) cannot exceed the pending balance (₹{payment.Balance:N0}).");
+                    await ShowAlertAsync(
+                        LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                        LocalizationResourceManager.Instance.Format("Payment_ExceedsBalanceFormat", "Paid amount (₹{0:N0}) cannot exceed the pending balance (₹{1:N0}).", paid, payment.Balance));
                     return;
                 }
 
@@ -246,12 +262,15 @@ public partial class AddPaymentViewModel : ObservableObject
                     Notes,
                     PaymentDate);
 
-                await NavigateAfterSaveAsync($"Payment of ₹{paid:N0} collected successfully!");
+                await NavigateAfterSaveAsync(
+                    LocalizationResourceManager.Instance.Format("Payment_CollectSuccessFormat", "Payment of ₹{0:N0} collected successfully!", paid));
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
             {
                 System.Diagnostics.Debug.WriteLine($"Failed to collect payment for profile {profileId}: {ex}");
-                await ShowAlertAsync("Error", $"Failed to save payment: {ex.Message}");
+                await ShowAlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.Format("Payment_SaveFailedFormat", "Failed to save payment: {0}", ex.Message));
             }
             finally
             {
@@ -262,7 +281,9 @@ public partial class AddPaymentViewModel : ObservableObject
 
         if (SelectedFeeCategory == null)
         {
-            await ShowAlertAsync("Validation Error", "Please select a fee category.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_SelectCategoryError", "Please select a fee category."));
             return;
         }
 
@@ -272,17 +293,23 @@ public partial class AddPaymentViewModel : ObservableObject
         // Validate up front so the broker gets a clear message (the service enforces the same rules).
         if (charged < 0)
         {
-            await ShowAlertAsync("Validation Error", "Charged amount cannot be negative.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_NegativeChargedError", "Charged amount cannot be negative."));
             return;
         }
         if (qty < 1)
         {
-            await ShowAlertAsync("Validation Error", "Quantity must be at least 1.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_MinQuantityError", "Quantity must be at least 1."));
             return;
         }
         if (paid > charged * qty)
         {
-            await ShowAlertAsync("Validation Error", "Paid amount cannot exceed the total charged.");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation Error"),
+                LocalizationResourceManager.Instance.GetString("Payment_ExceedsChargedError", "Paid amount cannot exceed the total charged."));
             return;
         }
 
@@ -306,12 +333,15 @@ public partial class AddPaymentViewModel : ObservableObject
                 PaymentDate
             );
 
-            await NavigateAfterSaveAsync($"Payment of ₹{paid:N0} recorded successfully for {SelectedFeeCategory.Name}!");
+            await NavigateAfterSaveAsync(
+                LocalizationResourceManager.Instance.Format("Payment_RecordSuccessFormat", "Payment of ₹{0:N0} recorded successfully for {1}!", paid, SelectedFeeCategory.Name));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to save payment for profile {profileId}: {ex}");
-            await ShowAlertAsync("Error", $"Failed to save payment: {ex.Message}");
+            await ShowAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.Format("Payment_SaveFailedFormat", "Failed to save payment: {0}", ex.Message));
         }
         finally
         {
@@ -323,7 +353,10 @@ public partial class AddPaymentViewModel : ObservableObject
     {
         if (Shell.Current is null) return;
         await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync(title, message, "OK"));
+            await Shell.Current.DisplayAlertAsync(
+                title,
+                message,
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK")));
     }
 
     private static async Task NavigateAfterSaveAsync(string message)
@@ -331,7 +364,10 @@ public partial class AddPaymentViewModel : ObservableObject
         if (Shell.Current is null) return;
         await MainThread.InvokeOnMainThreadAsync(async () =>
         {
-            await Shell.Current.DisplayAlertAsync("Success", message, "OK");
+            await Shell.Current.DisplayAlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
+                message,
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             await Shell.Current.GoToAsync("..");
         });
     }

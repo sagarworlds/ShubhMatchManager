@@ -27,7 +27,7 @@ namespace ShubhMatchManager.Tests
 
             Factory = new TestDbContextFactory(options);
             using var db = Factory.CreateDbContext();
-            db.Database.EnsureCreated();
+            DatabaseInitializer.Initialize(db);
         }
 
         public void Dispose() => _connection.Dispose();

@@ -12,6 +12,10 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.7">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.7" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.60" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -28,6 +32,8 @@
     <Compile Include="..\..\GlobalUsings.cs" Link="AppSrc\GlobalUsings.cs" />
     <Compile Include="..\..\Models\*.cs" Link="AppSrc\Models\%(Filename)%(Extension)" />
     <Compile Include="..\..\Data\AppDbContext.cs" Link="AppSrc\Data\AppDbContext.cs" />
+    <Compile Include="..\..\Data\DatabaseInitializer.cs" Link="AppSrc\Data\DatabaseInitializer.cs" />
+    <Compile Include="..\..\Migrations\*.cs" Link="AppSrc\Migrations\%(Filename)%(Extension)" />
     <Compile Include="..\..\Helpers\Constants.cs" Link="AppSrc\Helpers\Constants.cs" />
     <Compile Include="..\..\Helpers\MatchCompatibilityCalculator.cs" Link="AppSrc\Helpers\MatchCompatibilityCalculator.cs" />
     <Compile Include="..\..\Helpers\ProfileIdGenerator.cs" Link="AppSrc\Helpers\ProfileIdGenerator.cs" />
@@ -35,19 +41,31 @@
     <Compile Include="..\..\Services\MatchService.cs" Link="AppSrc\Services\MatchService.cs" />
     <Compile Include="..\..\Services\ReportService.cs" Link="AppSrc\Services\ReportService.cs" />
     <Compile Include="..\..\Services\ProfileService.cs" Link="AppSrc\Services\ProfileService.cs" />
+    <Compile Include="..\..\Services\BackupService.cs" Link="AppSrc\Services\BackupService.cs" />
+    <Compile Include="..\..\Services\CloudBackupService.cs" Link="AppSrc\Services\CloudBackupService.cs" />
     <Compile Include="..\..\Services\FileStorageService.cs" Link="AppSrc\Services\FileStorageService.cs" />
     <Compile Include="..\..\Services\PdfExportService.cs" Link="AppSrc\Services\PdfExportService.cs" />
     <Compile Include="..\..\Services\SecurityLocalizationService.cs" Link="AppSrc\Services\SecurityLocalizationService.cs" />
+    <Compile Include="..\..\Features\Onboarding\FirstRunRestoreViewModel.cs" Link="AppSrc\Features\Onboarding\FirstRunRestoreViewModel.cs" />
+    <Compile Include="..\..\Features\Dashboard\DashboardViewModel.cs" Link="AppSrc\Features\Dashboard\DashboardViewModel.cs" />
     <Compile Include="..\..\Features\Payments\AddPaymentViewModel.cs" Link="AppSrc\Features\Payments\AddPaymentViewModel.cs" />
     <Compile Include="..\..\Features\Payments\PaymentDetailViewModel.cs" Link="AppSrc\Features\Payments\PaymentDetailViewModel.cs" />
+    <Compile Include="..\..\Features\Payments\PaymentListViewModel.cs" Link="AppSrc\Features\Payments\PaymentListViewModel.cs" />
     <Compile Include="..\..\Features\Marriages\MarriageDetailViewModel.cs" Link="AppSrc\Features\Marriages\MarriageDetailViewModel.cs" />
+    <Compile Include="..\..\Features\Marriages\MarriageListViewModel.cs" Link="AppSrc\Features\Marriages\MarriageListViewModel.cs" />
     <Compile Include="..\..\Features\Settings\SettingsViewModel.cs" Link="AppSrc\Features\Settings\SettingsViewModel.cs" />
-    <Compile Include="..\..\Services\BackupService.cs" Link="AppSrc\Services\BackupService.cs" />
     <Compile Include="..\..\Features\Matches\MatchDetailViewModel.cs" Link="AppSrc\Features\Matches\MatchDetailViewModel.cs" />
     <Compile Include="..\..\Features\Matches\MatchListViewModel.cs" Link="AppSrc\Features\Matches\MatchListViewModel.cs" />
+    <Compile Include="..\..\Features\Reports\ReportsViewModel.cs" Link="AppSrc\Features\Reports\ReportsViewModel.cs" />
+    <Compile Include="..\..\Features\Search\SearchViewModel.cs" Link="AppSrc\Features\Search\SearchViewModel.cs" />
+    <Compile Include="..\..\Features\Search\MatchResultsViewModel.cs" Link="AppSrc\Features\Search\MatchResultsViewModel.cs" />
     <Compile Include="..\..\Features\Lock\LockViewModel.cs" Link="AppSrc\Features\Lock\LockViewModel.cs" />
     <Compile Include="..\..\Features\Profiles\AddEditProfileViewModel.cs" Link="AppSrc\Features\Profiles\AddEditProfileViewModel.cs" />
     <Compile Include="..\..\Features\Profiles\ProfileDetailViewModel.cs" Link="AppSrc\Features\Profiles\ProfileDetailViewModel.cs" />
+    <Compile Include="..\..\Features\Profiles\ProfileListViewModel.cs" Link="AppSrc\Features\Profiles\ProfileListViewModel.cs" />
+    <Compile Include="..\..\Converters\Converters.cs" Link="AppSrc\Converters\Converters.cs" />
+    <Compile Include="..\..\Helpers\TranslateExtension.cs" Link="AppSrc\Helpers\TranslateExtension.cs" />
+    <Compile Include="..\..\Helpers\GlobalActions.cs" Link="AppSrc\Helpers\GlobalActions.cs" />
   </ItemGroup>
 
   <ItemGroup>

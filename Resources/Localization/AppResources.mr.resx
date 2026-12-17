@@ -5,6 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="AddEditProfile_Address" xml:space="preserve"><value>पत्ता</value></data>
+  <data name="AddEditProfile_AddTitle" xml:space="preserve"><value>प्रोफाइल जोडा</value></data>
   <data name="AddEditProfile_AnnualSalary" xml:space="preserve"><value>वार्षिक उत्पन्न</value></data>
   <data name="AddEditProfile_BasicInfo" xml:space="preserve"><value>प्राथमिक माहिती</value></data>
   <data name="AddEditProfile_BusinessDetails" xml:space="preserve"><value>व्यवसायाची माहिती</value></data>
@@ -12,12 +13,17 @@
   <data name="AddEditProfile_Caste" xml:space="preserve"><value>जात</value></data>
   <data name="AddEditProfile_City" xml:space="preserve"><value>शहर</value></data>
   <data name="AddEditProfile_Contact" xml:space="preserve"><value>संपर्क</value></data>
+  <data name="AddEditProfile_DiscardChangesConfirm" xml:space="preserve"><value>बदल रद्द करायचे का?</value></data>
   <data name="AddEditProfile_DOB" xml:space="preserve"><value>जन्म तारीख</value></data>
+  <data name="AddEditProfile_DobFutureError" xml:space="preserve"><value>जन्मतारीख भविष्यातील असू शकत नाही.</value></data>
+  <data name="AddEditProfile_DobMinErrorFormat" xml:space="preserve"><value>जन्मतारीख {0:yyyy} पूर्वीची असू शकत नाही.</value></data>
   <data name="AddEditProfile_Education" xml:space="preserve"><value>शिक्षण</value></data>
   <data name="AddEditProfile_Expectations" xml:space="preserve"><value>अपेक्षा</value></data>
   <data name="AddEditProfile_Female" xml:space="preserve"><value>स्त्री</value></data>
   <data name="AddEditProfile_FullName" xml:space="preserve"><value>पूर्ण नाव</value></data>
+  <data name="AddEditProfile_FullNameRequired" xml:space="preserve"><value>पूर्ण नाव आवश्यक आहे.</value></data>
   <data name="AddEditProfile_Gender" xml:space="preserve"><value>लिंग</value></data>
+  <data name="AddEditProfile_GenderLockedError" xml:space="preserve"><value>या प्रोफाइलसाठी आधीच जुळणी असल्यामुळे लिंग बदलता येत नाही.</value></data>
   <data name="AddEditProfile_HeightCm" xml:space="preserve"><value>उंची (सेमी)</value></data>
   <data name="AddEditProfile_HeightPlaceholder" xml:space="preserve"><value>सेमी मध्ये उंची (उदा. १६५)</value></data>
   <data name="AddEditProfile_IsActive" xml:space="preserve"><value>सक्रिय आहे</value></data>
@@ -26,14 +32,19 @@
   <data name="AddEditProfile_Male" xml:space="preserve"><value>पुरुष</value></data>
   <data name="AddEditProfile_MaritalStatus" xml:space="preserve"><value>वैवाहिक स्थिती</value></data>
   <data name="AddEditProfile_MobileNumber" xml:space="preserve"><value>मोबाईल नंबर</value></data>
+  <data name="AddEditProfile_MobileRequired" xml:space="preserve"><value>वैध 10-अंकी मोबाइल नंबर (6-9 ने सुरू होणारा) आवश्यक आहे.</value></data>
   <data name="AddEditProfile_MotherTongue" xml:space="preserve"><value>मातृभाषा</value></data>
   <data name="AddEditProfile_Notes" xml:space="preserve"><value>नोंदी</value></data>
+  <data name="AddEditProfile_NotFoundError" xml:space="preserve"><value>ही प्रोफाइल आता अस्तित्वात नाही.</value></data>
   <data name="AddEditProfile_Occupation" xml:space="preserve"><value>व्यवसाय</value></data>
   <data name="AddEditProfile_ParentContact" xml:space="preserve"><value>पालकांचा संपर्क</value></data>
+  <data name="AddEditProfile_PhotosTitle" xml:space="preserve"><value>फोटो</value></data>
   <data name="AddEditProfile_PhysicalDetails" xml:space="preserve"><value>शारीरिक माहिती</value></data>
+  <data name="AddEditProfile_PickPhotosFailedFormat" xml:space="preserve"><value>फोटो निवडता आले नाहीत: {0}</value></data>
   <data name="AddEditProfile_Preferences" xml:space="preserve"><value>अपेक्षा</value></data>
   <data name="AddEditProfile_ProfDetails" xml:space="preserve"><value>व्यावसायिक माहिती</value></data>
   <data name="AddEditProfile_Religion" xml:space="preserve"><value>धर्म</value></data>
+  <data name="AddEditProfile_SaveFailedFormat" xml:space="preserve"><value>प्रोफाइल जतन करता आली नाही: {0}</value></data>
   <data name="AddEditProfile_SaveProfile" xml:space="preserve"><value>प्रोफाइल सेव्ह करा</value></data>
   <data name="AddEditProfile_SocialDetails" xml:space="preserve"><value>सामाजिक माहिती</value></data>
   <data name="AddEditProfile_State" xml:space="preserve"><value>राज्य</value></data>
@@ -49,14 +60,18 @@
   <data name="Common_Cancel" xml:space="preserve"><value>रद्द करा</value></data>
   <data name="Common_ComingSoon" xml:space="preserve"><value>लवकरच येणार</value></data>
   <data name="Common_Confirm" xml:space="preserve"><value>पुष्टी करा</value></data>
+  <data name="Common_ConfirmDeleteTitle" xml:space="preserve"><value>हटवण्याची पुष्टी करा</value></data>
   <data name="Common_Delete" xml:space="preserve"><value>हटवा</value></data>
   <data name="Common_Edit" xml:space="preserve"><value>संपादित करा</value></data>
   <data name="Common_Error" xml:space="preserve"><value>काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.</value></data>
+  <data name="Common_ErrorTitle" xml:space="preserve"><value>त्रुटी</value></data>
   <data name="Common_Loading" xml:space="preserve"><value>लोड होत आहे...</value></data>
   <data name="Common_No" xml:space="preserve"><value>नाही</value></data>
   <data name="Common_OK" xml:space="preserve"><value>ठीक आहे</value></data>
+  <data name="Common_Open" xml:space="preserve"><value>उघडा</value></data>
   <data name="Common_Save" xml:space="preserve"><value>जतन करा</value></data>
   <data name="Common_Success" xml:space="preserve"><value>यशस्वी</value></data>
+  <data name="Common_ValidationTitle" xml:space="preserve"><value>पडताळणी</value></data>
   <data name="Common_Warning" xml:space="preserve"><value>सूचना</value></data>
   <data name="Common_Yes" xml:space="preserve"><value>होय</value></data>
   <data name="Dashboard_Active" xml:space="preserve"><value>सक्रिय</value></data>
@@ -65,12 +80,14 @@
   <data name="Dashboard_AddMale" xml:space="preserve"><value>पुरुष प्रोफाइल जोडा</value></data>
   <data name="Dashboard_AutoMatch" xml:space="preserve"><value>ऑटो मॅच</value></data>
   <data name="Dashboard_AutoMatches" xml:space="preserve"><value>स्वयंचलित जुळणी</value></data>
+  <data name="Dashboard_BrokerDefault" xml:space="preserve"><value>ब्रोकर</value></data>
   <data name="Dashboard_FemaleProfile" xml:space="preserve"><value>+ महिला प्रोफाइल</value></data>
   <data name="Dashboard_Females" xml:space="preserve"><value>महिला</value></data>
   <data name="Dashboard_Greeting_Afternoon" xml:space="preserve"><value>शुभ दुपार</value></data>
   <data name="Dashboard_Greeting_Evening" xml:space="preserve"><value>शुभ संध्याकाळ</value></data>
   <data name="Dashboard_Greeting_Morning" xml:space="preserve"><value>शुभ प्रभात</value></data>
   <data name="Dashboard_Income" xml:space="preserve"><value>उत्पन्न</value></data>
+  <data name="Dashboard_LoadFailedFormat" xml:space="preserve"><value>डॅशबोर्ड लोड करण्यात अयशस्वी: {0}</value></data>
   <data name="Dashboard_MaleProfile" xml:space="preserve"><value>+ पुरुष प्रोफाइल</value></data>
   <data name="Dashboard_Males" xml:space="preserve"><value>पुरुष</value></data>
   <data name="Dashboard_Marriages" xml:space="preserve"><value>विवाह</value></data>
@@ -108,6 +125,8 @@
   <data name="Field_State" xml:space="preserve"><value>राज्य</value></data>
   <data name="Field_SubCaste" xml:space="preserve"><value>पोटजात</value></data>
   <data name="Field_Weight" xml:space="preserve"><value>वजन (किलो)</value></data>
+  <data name="Lock_BiometricAuthTitle" xml:space="preserve"><value>बायोमेट्रिक प्रमाणीकरण</value></data>
+  <data name="Lock_BiometricReason" xml:space="preserve"><value>शुभ मॅच मॅनेजर अनलॉक करा</value></data>
   <data name="Lock_ConfirmPin" xml:space="preserve"><value>PIN पुष्टी करा</value></data>
   <data name="Lock_EnterNewPin" xml:space="preserve"><value>नवीन 6-अंकी PIN प्रविष्ट करा</value></data>
   <data name="Lock_EnterPin" xml:space="preserve"><value>🔒 पिन प्रविष्ट करा</value></data>
@@ -118,34 +137,62 @@
   <data name="Lock_ShubhMatch" xml:space="preserve"><value>शुभ मॅच</value></data>
   <data name="Lock_UseFingerprint" xml:space="preserve"><value>फिंगरप्रिंट वापरा 👆</value></data>
   <data name="Lock_WrongPin" xml:space="preserve"><value>चुकीचा PIN. कृपया पुन्हा प्रयत्न करा.</value></data>
+  <data name="Marriage_CaseClosed" xml:space="preserve"><value>केस बंद</value></data>
+  <data name="Marriage_CaseOpen" xml:space="preserve"><value>सुरू</value></data>
   <data name="MarriageDetail_BrideSide" xml:space="preserve"><value>वधू पक्ष (₹)</value></data>
   <data name="MarriageDetail_CaseStatus" xml:space="preserve"><value>केसची स्थिती:</value></data>
   <data name="MarriageDetail_CloseCase" xml:space="preserve"><value>केस बंद करा</value></data>
+  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>⚠️ केस बंद करणे कायमस्वरूपी आहे. हा विवाह पूर्ण म्हणून चिन्हांकित होईल. पुढे जायचे का?</value></data>
   <data name="MarriageDetail_Date" xml:space="preserve"><value>विवाहाची तारीख</value></data>
   <data name="MarriageDetail_FinalPayments" xml:space="preserve"><value>अंतिम पेमेंट</value></data>
   <data name="MarriageDetail_GroomSide" xml:space="preserve"><value>वर पक्ष (₹)</value></data>
   <data name="MarriageDetail_Header" xml:space="preserve"><value>🎉 विवाह रेकॉर्ड</value></data>
   <data name="MarriageDetail_HeartIcon" xml:space="preserve"><value> 💖 </value></data>
+  <data name="MarriageDetail_InvalidMatch" xml:space="preserve"><value>अवैध जुळणी संदर्भ.</value></data>
+  <data name="MarriageDetail_LoadError" xml:space="preserve"><value>विवाह तपशील लोड करता आले नाहीत.</value></data>
+  <data name="MarriageDetail_MatchNotFound" xml:space="preserve"><value>जुळणी नोंद सापडली नाही.</value></data>
+  <data name="MarriageDetail_NegativePaymentError" xml:space="preserve"><value>अंतिम देयक रक्कम ऋण असू शकत नाही.</value></data>
   <data name="MarriageDetail_Remarks" xml:space="preserve"><value>शेरा</value></data>
   <data name="MarriageDetail_ReopenCase" xml:space="preserve"><value>केस पुन्हा उघडा</value></data>
   <data name="MarriageDetail_Save" xml:space="preserve"><value>जतन करा</value></data>
+  <data name="MarriageDetail_SavedSuccess" xml:space="preserve"><value>विवाह नोंद जतन केली</value></data>
+  <data name="MarriageDetail_SaveFailedFormat" xml:space="preserve"><value>विवाह नोंद जतन करता आली नाही: {0}</value></data>
   <data name="MarriageDetail_Title" xml:space="preserve"><value>विवाह रेकॉर्ड</value></data>
   <data name="MarriageList_Header" xml:space="preserve"><value>🎉 यशस्वी विवाह</value></data>
+  <data name="MarriageList_LoadError" xml:space="preserve"><value>विवाह यादी लोड करता आली नाही.</value></data>
   <data name="MarriageList_Record" xml:space="preserve"><value>विवाह रेकॉर्ड</value></data>
   <data name="MarriageList_Title" xml:space="preserve"><value>यशस्वी विवाह</value></data>
   <data name="MatchDetail_AddMeeting" xml:space="preserve"><value>भेट जोडा</value></data>
   <data name="MatchDetail_Bride" xml:space="preserve"><value>👰 वधू</value></data>
   <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>दलालच्या नोंदी</value></data>
   <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>सद्यस्थिती</value></data>
+  <data name="MatchDetail_DeleteConfirm" xml:space="preserve"><value>जुळणी हटवायची का?</value></data>
+  <data name="MatchDetail_DeleteFailed" xml:space="preserve"><value>जुळणी हटवता आली नाही (संबंधित नोंदी असू शकतात).</value></data>
   <data name="MatchDetail_DeleteMatch" xml:space="preserve"><value>मॅच हटवा</value></data>
+  <data name="MatchDetail_EnterDatePrompt" xml:space="preserve"><value>तारीख आणि वेळ प्रविष्ट करा (उदा. 25-12-2026 17:30):</value></data>
+  <data name="MatchDetail_EnterLocation" xml:space="preserve"><value>ठिकाण प्रविष्ट करा:</value></data>
   <data name="MatchDetail_FinalizeMarriage" xml:space="preserve"><value>विवाह निश्चित करा</value></data>
   <data name="MatchDetail_Groom" xml:space="preserve"><value>👨 वर</value></data>
+  <data name="MatchDetail_InvalidDate" xml:space="preserve"><value>ती तारीख समजली नाही. कृपया पुन्हा प्रयत्न करा.</value></data>
+  <data name="MatchDetail_LoadError" xml:space="preserve"><value>जुळणी लोड करता आली नाही.</value></data>
+  <data name="MatchDetail_MarriageRecordedMessage" xml:space="preserve"><value>या जुळणीसाठी आधीच विवाह नोंद आहे. पाहण्यासाठी किंवा अद्यतनित करण्यासाठी विवाह तपशील उघडायचे का?</value></data>
+  <data name="MatchDetail_MarriageRecordedTitle" xml:space="preserve"><value>विवाह नोंदवलेला आहे</value></data>
   <data name="MatchDetail_Meetings" xml:space="preserve"><value>भेटी</value></data>
+  <data name="MatchDetail_NotesSaved" xml:space="preserve"><value>नोट्स जतन केल्या</value></data>
+  <data name="MatchDetail_NotFound" xml:space="preserve"><value>ही जुळणी आता अस्तित्वात नाही.</value></data>
+  <data name="MatchDetail_SaveMeetingFailed" xml:space="preserve"><value>बैठक जतन करता आली नाही.</value></data>
   <data name="MatchDetail_SaveNotes" xml:space="preserve"><value>नोंदी जतन करा</value></data>
+  <data name="MatchDetail_SaveNotesFailed" xml:space="preserve"><value>नोट्स जतन करता आल्या नाहीत.</value></data>
   <data name="MatchDetail_Title" xml:space="preserve"><value>मॅच तपशील</value></data>
   <data name="MatchDetail_UpdateStatus" xml:space="preserve"><value>स्थिती अपडेट करा</value></data>
+  <data name="MatchDetail_UpdateStatusFailed" xml:space="preserve"><value>स्थिती अद्यतनित करता आली नाही.</value></data>
   <data name="MatchHistory_NoMatchesFound" xml:space="preserve"><value>कोणतेही मॅच आढळले नाहीत.</value></data>
   <data name="MatchHistory_Title" xml:space="preserve"><value>मॅच इतिहास</value></data>
+  <data name="MatchList_LoadError" xml:space="preserve"><value>जुळणी लोड करता आल्या नाहीत.</value></data>
+  <data name="MatchResults_CannotCreateTitle" xml:space="preserve"><value>जुळणी तयार करता येत नाही</value></data>
+  <data name="MatchResults_MatchCreated" xml:space="preserve"><value>जुळणी तयार झाली!</value></data>
+  <data name="MatchResults_SelectBaseMessage" xml:space="preserve"><value>जुळणी तयार करण्यासाठी कृपया प्रथम शोध पृष्ठावर मूळ प्रोफाइल निवडा.</value></data>
+  <data name="MatchResults_SelectBaseTitle" xml:space="preserve"><value>मूळ प्रोफाइल निवडा</value></data>
   <data name="Nav_Dashboard" xml:space="preserve"><value>डॅशबोर्ड</value></data>
   <data name="Nav_Marriages" xml:space="preserve"><value>विवाह</value></data>
   <data name="Nav_Matches" xml:space="preserve"><value>जुळणी</value></data>
@@ -156,11 +203,17 @@
   <data name="Nav_Search" xml:space="preserve"><value>शोधा</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>सेटिंग्ज</value></data>
   <data name="Onboarding_BackupDate" xml:space="preserve"><value>बॅकअप तारीख:</value></data>
+  <data name="Onboarding_CheckingBackups" xml:space="preserve"><value>क्लाउड बॅकअप उपलब्धता तपासत आहे...</value></data>
+  <data name="Onboarding_CloudUnavailableMessage" xml:space="preserve"><value>या डिव्हाइसवर क्लाउड बॅकअप कॉन्फिगर केलेला नाही. बॅकअप फाइल आयात करा किंवा नवीन सुरुवात करा.</value></data>
   <data name="Onboarding_FileSize" xml:space="preserve"><value>फाइल आकार:</value></data>
   <data name="Onboarding_FirstTimeSetup" xml:space="preserve"><value>प्रथम वेळ सेटअप आणि क्लाउड पुनर्संचयित करा</value></data>
   <data name="Onboarding_Footer" xml:space="preserve"><value>ऑफलाइन-फर्स्ट आर्किटेक्चर • गुगल ड्राईव्ह आणि आयक्लाउड सिंक</value></data>
+  <data name="Onboarding_ImportBackupFile" xml:space="preserve"><value>📂 बॅकअप फाइल आयात करा</value></data>
   <data name="Onboarding_MBMS" xml:space="preserve"><value>मॅरेज ब्रोकर मॅनेजमेंट सिस्टीम</value></data>
   <data name="Onboarding_RestoreCloudBackup" xml:space="preserve"><value>🔄 क्लाउड बॅकअप पुनर्संचयित करा</value></data>
+  <data name="Onboarding_RestoreFailedFormat" xml:space="preserve"><value>पुनर्स्थापना अयशस्वी: {0}</value></data>
+  <data name="Onboarding_RestoreSuccessMessage" xml:space="preserve"><value>तुमच्या प्रोफाइल, देयक इतिहास आणि सेटिंग्ज यशस्वीरित्या पुनर्स्थापित केल्या आहेत.</value></data>
+  <data name="Onboarding_RestoringBackup" xml:space="preserve"><value>तुमची बॅकअप फाइल पुनर्स्थापित करत आहे...</value></data>
   <data name="Onboarding_ShubhMatch" xml:space="preserve"><value>शुभ मॅच</value></data>
   <data name="Onboarding_StartFresh" xml:space="preserve"><value>✨ नवीन सुरुवात (नवीन डिव्हाइस सेटअप)</value></data>
   <data name="Onboarding_WelcomeTitle" xml:space="preserve"><value>शुभ मॅच मॅनेजरमध्ये आपले स्वागत आहे</value></data>
@@ -175,25 +228,35 @@
   <data name="Payment_Charged" xml:space="preserve"><value>आकारलेले</value></data>
   <data name="Payment_ChargeDetails" xml:space="preserve"><value>शुल्क तपशील</value></data>
   <data name="Payment_CollectPaymentButton" xml:space="preserve"><value>💵 पेमेंट घ्या</value></data>
+  <data name="Payment_CollectSuccessFormat" xml:space="preserve"><value>₹{0:N0} चे देयक यशस्वीरित्या जमा झाले!</value></data>
   <data name="Payment_Concession" xml:space="preserve"><value>सवलत</value></data>
+  <data name="Payment_ConcessionFormat" xml:space="preserve"><value>🟢 सवलत: ₹{0:N0} ({1}% सूट)</value></data>
   <data name="Payment_CustomTitle" xml:space="preserve"><value>सानुकूल शीर्षक / शीर्षक बदला</value></data>
   <data name="Payment_Default" xml:space="preserve"><value>डिफॉल्ट</value></data>
+  <data name="Payment_ExceedsBalanceFormat" xml:space="preserve"><value>भरलेली रक्कम (₹{0:N0}) प्रलंबित शिलकीपेक्षा (₹{1:N0}) जास्त असू शकत नाही.</value></data>
+  <data name="Payment_ExceedsChargedError" xml:space="preserve"><value>भरलेली रक्कम एकूण आकारलेल्या शुल्कापेक्षा जास्त असू शकत नाही.</value></data>
   <data name="Payment_ExistingBalance" xml:space="preserve"><value>प्रलंबित शिल्लक:</value></data>
   <data name="Payment_ExtraCharge" xml:space="preserve"><value>अतिरिक्त शुल्क</value></data>
+  <data name="Payment_ExtraChargeFormat" xml:space="preserve"><value>🟡 अतिरिक्त शुल्क: ₹{0:N0}</value></data>
   <data name="Payment_FeeBreakdown" xml:space="preserve"><value>शुल्क विभाजन आणि आकारणी</value></data>
   <data name="Payment_FeeCategory" xml:space="preserve"><value>शुल्क श्रेणी</value></data>
   <data name="Payment_FinancialSummary" xml:space="preserve"><value>आर्थिक सारांश</value></data>
   <data name="Payment_Groom" xml:space="preserve"><value>वर पक्ष</value></data>
+  <data name="Payment_InvalidProfileError" xml:space="preserve"><value>अवैध प्रोफाइल निवडली आहे.</value></data>
   <data name="Payment_ListTitle" xml:space="preserve"><value>पेमेंट्स आणि थकीत देयके</value></data>
+  <data name="Payment_LoadError" xml:space="preserve"><value>शुल्क श्रेणी किंवा प्रोफाइल लोड करता आली नाही.</value></data>
   <data name="Payment_Marriage" xml:space="preserve"><value>विवाह यश शुल्क</value></data>
   <data name="Payment_Matching" xml:space="preserve"><value>जुळणी शुल्क</value></data>
   <data name="Payment_Meeting" xml:space="preserve"><value>बैठक शुल्क</value></data>
+  <data name="Payment_MinQuantityError" xml:space="preserve"><value>प्रमाण किमान 1 असणे आवश्यक आहे.</value></data>
   <data name="Payment_Mode_Bank" xml:space="preserve"><value>बँक हस्तांतरण</value></data>
   <data name="Payment_Mode_Cash" xml:space="preserve"><value>रोख</value></data>
   <data name="Payment_Mode_Cheque" xml:space="preserve"><value>चेक</value></data>
   <data name="Payment_Mode_UPI" xml:space="preserve"><value>UPI</value></data>
   <data name="Payment_ModeCollectDue" xml:space="preserve"><value>थकबाकी घ्या</value></data>
   <data name="Payment_ModeNewCharge" xml:space="preserve"><value>नवीन शुल्क</value></data>
+  <data name="Payment_NegativeChargedError" xml:space="preserve"><value>आकारलेली रक्कम ऋण असू शकत नाही.</value></data>
+  <data name="Payment_NegativePaidError" xml:space="preserve"><value>भरलेली रक्कम ऋण असू शकत नाही.</value></data>
   <data name="Payment_NoPending" xml:space="preserve"><value>कोणतेही प्रलंबित पेमेंट नाही! सर्व पूर्ण झाले.</value></data>
   <data name="Payment_Paid" xml:space="preserve"><value>भरलेले</value></data>
   <data name="Payment_PaymentCollection" xml:space="preserve"><value>पेमेंट संकलन</value></data>
@@ -204,6 +267,7 @@
   <data name="Payment_PlaceholderNotes" xml:space="preserve"><value>येथे कोणत्याही नोट्स जोडा...</value></data>
   <data name="Payment_PlaceholderPhone" xml:space="preserve"><value>उदा. अतिरिक्त फोन पाठपुरावा</value></data>
   <data name="Payment_PlaceholderReceipt" xml:space="preserve"><value>उदा. REC-1002</value></data>
+  <data name="Payment_PositivePaidError" xml:space="preserve"><value>देयक रक्कम शून्यापेक्षा जास्त असणे आवश्यक आहे.</value></data>
   <data name="Payment_Quantity" xml:space="preserve"><value>प्रमाण</value></data>
   <data name="Payment_Rate" xml:space="preserve"><value>दर</value></data>
   <data name="Payment_ReceiptNumber" xml:space="preserve"><value>पावती / संदर्भ क्रमांक (ऐच्छिक)</value></data>
@@ -211,10 +275,13 @@
   <data name="Payment_RecordChargeOnlyButton" xml:space="preserve"><value>➕ नवीन शुल्क</value></data>
   <data name="Payment_RecordChargeTitle" xml:space="preserve"><value>शुल्क आणि पेमेंट नोंदवा</value></data>
   <data name="Payment_RecordPayment" xml:space="preserve"><value>देयक नोंदवा</value></data>
+  <data name="Payment_RecordSuccessFormat" xml:space="preserve"><value>{1} साठी ₹{0:N0} चे देयक यशस्वीरित्या नोंदवले!</value></data>
   <data name="Payment_Registration" xml:space="preserve"><value>नोंदणी शुल्क</value></data>
   <data name="Payment_SaveChargePayment" xml:space="preserve"><value>शुल्क आणि पेमेंट जतन करा</value></data>
+  <data name="Payment_SaveFailedFormat" xml:space="preserve"><value>देयक जतन करण्यात अयशस्वी: {0}</value></data>
   <data name="Payment_SavePayment" xml:space="preserve"><value>पेमेंट जतन करा</value></data>
   <data name="Payment_SearchPlaceholder" xml:space="preserve"><value>प्रोफाइल नाव किंवा आयडी शोधा...</value></data>
+  <data name="Payment_SelectCategoryError" xml:space="preserve"><value>कृपया शुल्क श्रेणी निवडा.</value></data>
   <data name="Payment_SelectFeeType" xml:space="preserve"><value>शुल्क प्रकार निवडा</value></data>
   <data name="Payment_SelectMode" xml:space="preserve"><value>मोड</value></data>
   <data name="Payment_StandardRate" xml:space="preserve"><value>मानक दर</value></data>
@@ -227,6 +294,15 @@
   <data name="Payment_TotalPending" xml:space="preserve"><value>एकूण प्रलंबित थकीत</value></data>
   <data name="Payment_TotalSurcharge" xml:space="preserve"><value>🟡 एकूण अतिरिक्त शुल्क (सरचार्ज):</value></data>
   <data name="Payment_UnitRate" xml:space="preserve"><value>युनिट दर (आकारलेला) ₹</value></data>
+  <data name="PaymentDetail_CannotDeleteItemTitle" xml:space="preserve"><value>घटक हटवता येत नाही</value></data>
+  <data name="PaymentDetail_DeleteLineItemConfirmFormat" xml:space="preserve"><value>&apos;{0}&apos; हा शुल्क घटक हटवायचा का?</value></data>
+  <data name="PaymentDetail_DeleteReceiptConfirmFormat" xml:space="preserve"><value>तुम्हाला ₹{0:N0} चा हा देयक व्यवहार खरोखर हटवायचा आहे का?</value></data>
+  <data name="PaymentDetail_DeleteReceiptFailedFormat" xml:space="preserve"><value>पावती हटवण्यात अयशस्वी: {0}</value></data>
+  <data name="PaymentDetail_EditReceiptPromptFormat" xml:space="preserve"><value>{0:dd MMM yyyy} रोजीच्या देयकासाठी नवीन रक्कम प्रविष्ट करा:</value></data>
+  <data name="PaymentDetail_EditReceiptTitle" xml:space="preserve"><value>व्यवहार रक्कम संपादित करा</value></data>
+  <data name="PaymentDetail_LoadFailedFormat" xml:space="preserve"><value>देयक तपशील लोड करण्यात अयशस्वी: {0}</value></data>
+  <data name="PaymentDetail_UpdateReceiptFailedFormat" xml:space="preserve"><value>पावती अद्यतनित करण्यात अयशस्वी: {0}</value></data>
+  <data name="PaymentList_LoadFailedFormat" xml:space="preserve"><value>देयके लोड करण्यात अयशस्वी: {0}</value></data>
   <data name="Profile_Active" xml:space="preserve"><value>सक्रिय</value></data>
   <data name="Profile_AddFemale" xml:space="preserve"><value>महिला प्रोफाइल जोडा</value></data>
   <data name="Profile_AddMale" xml:space="preserve"><value>पुरुष प्रोफाइल जोडा</value></data>
@@ -241,11 +317,22 @@
   <data name="Profile_Inactive" xml:space="preserve"><value>निष्क्रिय</value></data>
   <data name="Profile_NoProfiles" xml:space="preserve"><value>कोणतीही प्रोफाइल सापडली नाही</value></data>
   <data name="Profile_Saved" xml:space="preserve"><value>प्रोफाइल यशस्वीरित्या जतन झाली!</value></data>
+  <data name="Profile_SoftDeleteConfirm" xml:space="preserve"><value>तुम्हाला ही प्रोफाइल खरोखर हटवायची आहे का? देयकांसारख्या संबंधित नोंदी जतन केल्या जातील.</value></data>
   <data name="ProfileDetail_Call" xml:space="preserve"><value>📞 कॉल करा</value></data>
+  <data name="ProfileDetail_CallErrorTitle" xml:space="preserve"><value>कॉल त्रुटि</value></data>
+  <data name="ProfileDetail_CallTitle" xml:space="preserve"><value>कॉल</value></data>
+  <data name="ProfileDetail_CannotDelete" xml:space="preserve"><value>प्रोफाइल हटवता येत नाही</value></data>
+  <data name="ProfileDetail_DeleteConfirm" xml:space="preserve"><value>तुम्हाला ही प्रोफाइल खरोखर हटवायची आहे का? सर्व संबंधित नोंदीही काढून टाकल्या जातील.</value></data>
   <data name="ProfileDetail_DeleteProfile" xml:space="preserve"><value>प्रोफाइल हटवा</value></data>
+  <data name="ProfileDetail_DialerFailedFormat" xml:space="preserve"><value>डायलर उघडता आला नाही: {0}</value></data>
+  <data name="ProfileDetail_DialerUnsupported" xml:space="preserve"><value>या डिव्हाइसवर फोन डायलर समर्थित नाही.</value></data>
   <data name="ProfileDetail_Edit" xml:space="preserve"><value>✏️ संपादित करा</value></data>
+  <data name="ProfileDetail_ExportErrorTitle" xml:space="preserve"><value>निर्यात त्रुटि</value></data>
+  <data name="ProfileDetail_ExportFailedFormat" xml:space="preserve"><value>प्रोफाइल शेअर करण्यात अयशस्वी: {0}</value></data>
   <data name="ProfileDetail_Favorite" xml:space="preserve"><value>⭐ आवडते</value></data>
+  <data name="ProfileDetail_LoadError" xml:space="preserve"><value>प्रोफाइल तपशील लोड करता आले नाहीत.</value></data>
   <data name="ProfileDetail_MatchesTab" xml:space="preserve"><value>स्थळे</value></data>
+  <data name="ProfileDetail_NoMobileNumber" xml:space="preserve"><value>या प्रोफाइलसाठी कोणताही मोबाइल नंबर जतन केलेला नाही.</value></data>
   <data name="ProfileDetail_PaymentsTab" xml:space="preserve"><value>पेमेंट्स</value></data>
   <data name="ProfileDetail_PersonalInfo" xml:space="preserve"><value>वैयक्तिक माहिती</value></data>
   <data name="ProfileDetail_PersonalTab" xml:space="preserve"><value>वैयक्तिक</value></data>
@@ -253,18 +340,22 @@
   <data name="ProfileDetail_ProfessionalTab" xml:space="preserve"><value>व्यावसायिक</value></data>
   <data name="ProfileDetail_Title" xml:space="preserve"><value>प्रोफाइल तपशील</value></data>
   <data name="ProfileDetail_WhatsApp" xml:space="preserve"><value>💬 व्हॉट्सॲप</value></data>
+  <data name="ProfileDetail_WhatsAppErrorTitle" xml:space="preserve"><value>व्हॉट्सॲप त्रुटि</value></data>
+  <data name="ProfileDetail_WhatsAppFailedFormat" xml:space="preserve"><value>व्हॉट्सॲप उघडता आले नाही: {0}</value></data>
   <data name="ProfileList_Delete" xml:space="preserve"><value>हटवा</value></data>
   <data name="ProfileList_Edit" xml:space="preserve"><value>संपादित करा</value></data>
   <data name="ProfileList_Favorite" xml:space="preserve"><value>आवडते ⭐</value></data>
   <data name="ProfileList_FilterAll" xml:space="preserve"><value>सर्व</value></data>
   <data name="ProfileList_FilterFemale" xml:space="preserve"><value>स्त्री</value></data>
   <data name="ProfileList_FilterMale" xml:space="preserve"><value>पुरुष</value></data>
+  <data name="ProfileList_LoadError" xml:space="preserve"><value>प्रोफाइल लोड करता आल्या नाहीत.</value></data>
   <data name="ProfileList_NoProfiles" xml:space="preserve"><value>💔 एकही प्रोफाइल आढळले नाही</value></data>
   <data name="ProfileList_Search" xml:space="preserve"><value>नाव किंवा आयडीने शोधा</value></data>
   <data name="ProfileList_Title" xml:space="preserve"><value>प्रोफाइल्स</value></data>
   <data name="ProfileList_ToggleActive" xml:space="preserve"><value>सक्रिय/निष्क्रिय करा</value></data>
   <data name="Reports_ExportReport" xml:space="preserve"><value>अहवाल निर्यात करा (लवकरच येत आहे)</value></data>
   <data name="Reports_IncomeMTD" xml:space="preserve"><value>या महिन्याचे उत्पन्न</value></data>
+  <data name="Reports_LoadError" xml:space="preserve"><value>अहवाल माहिती लोड करता आली नाही.</value></data>
   <data name="Reports_Marriages" xml:space="preserve"><value>विवाह</value></data>
   <data name="Reports_MonthlyIncome" xml:space="preserve"><value>मासिक उत्पन्न</value></data>
   <data name="Reports_Pending" xml:space="preserve"><value>प्रलंबित (₹)</value></data>
@@ -273,6 +364,7 @@
   <data name="Search_AgeRange" xml:space="preserve"><value>वयोगट</value></data>
   <data name="Search_Bride" xml:space="preserve"><value>वधू</value></data>
   <data name="Search_ClearFilters" xml:space="preserve"><value>फिल्टर साफ करा</value></data>
+  <data name="Search_FailedError" xml:space="preserve"><value>शोध पूर्ण करता आला नाही.</value></data>
   <data name="Search_FilterCriteria" xml:space="preserve"><value>फिल्टर निकष</value></data>
   <data name="Search_FindMatches" xml:space="preserve"><value>जोडीदार शोधा</value></data>
   <data name="Search_Groom" xml:space="preserve"><value>वर</value></data>
@@ -284,25 +376,57 @@
   <data name="Search_SelectReligion" xml:space="preserve"><value>धर्म निवडा</value></data>
   <data name="Search_SelectStatus" xml:space="preserve"><value>स्थिती निवडा</value></data>
   <data name="Search_Title" xml:space="preserve"><value>प्रोफाइल शोधा</value></data>
+  <data name="Security_LockoutMessageFormat" xml:space="preserve"><value>खूप वेळा चुकीचे प्रयत्न झाले. {0} सेकंदांनंतर पुन्हा प्रयत्न करा.</value></data>
   <data name="Settings_Add" xml:space="preserve"><value>➕ जोडा</value></data>
   <data name="Settings_AddNewFeeType" xml:space="preserve"><value>नवीन सानुकूल शुल्क प्रकार जोडा</value></data>
   <data name="Settings_AgencyName" xml:space="preserve"><value>एजन्सी / व्यवसायाचे नाव</value></data>
   <data name="Settings_AvailableBackupFiles" xml:space="preserve"><value>उपलब्ध बॅकअप फाइल्स</value></data>
+  <data name="Settings_BackupCreatedFormat" xml:space="preserve"><value>बॅकअप यशस्वीरित्या तयार झाला!
+फाइल: {0}</value></data>
+  <data name="Settings_BackupCreateFailed" xml:space="preserve"><value>डेटाबेस बॅकअप तयार करण्यात अयशस्वी.</value></data>
   <data name="Settings_BackupDesc" xml:space="preserve"><value>तुमच्या उमेदवार प्रोफाइल आणि आर्थिक नोंदींचे संरक्षण करण्यासाठी तुमच्या SQLite डेटाबेसचा त्वरित ऑफलाइन बॅकअप तयार करा.</value></data>
   <data name="Settings_BiometricLock" xml:space="preserve"><value>बायोमेट्रिक / फिंगरप्रिंट लॉक</value></data>
+  <data name="Settings_BiometricUpdateFailedFormat" xml:space="preserve"><value>बायोमेट्रिक सेटिंग अद्यतनित करण्यात अयशस्वी: {0}</value></data>
   <data name="Settings_BrokerName" xml:space="preserve"><value>ब्रोकरचे नाव</value></data>
   <data name="Settings_BrokerProfileAgency" xml:space="preserve"><value>ब्रोकर प्रोफाइल आणि एजन्सी</value></data>
+  <data name="Settings_BrokerSaved" xml:space="preserve"><value>ब्रोकर प्रोफाइल यशस्वीरित्या अद्यतनित झाली!</value></data>
+  <data name="Settings_CategoryAddedSuccess" xml:space="preserve"><value>कस्टम शुल्क श्रेणी यशस्वीरित्या जोडली!</value></data>
+  <data name="Settings_CategoryAmountPositive" xml:space="preserve"><value>डिफॉल्ट रक्कम 0 पेक्षा जास्त असणे आवश्यक आहे.</value></data>
+  <data name="Settings_CategoryNameRequired" xml:space="preserve"><value>कृपया शुल्क श्रेणीचे नाव प्रविष्ट करा.</value></data>
   <data name="Settings_CreateInstantBackup" xml:space="preserve"><value>💾 त्वरित बॅकअप तयार करा</value></data>
   <data name="Settings_Default" xml:space="preserve"><value>डीफॉल्ट</value></data>
+  <data name="Settings_DefaultRateUpdated" xml:space="preserve"><value>डिफॉल्ट दर अद्यतनित केला!</value></data>
+  <data name="Settings_DeleteBackupConfirmFormat" xml:space="preserve"><value>&apos;{0}&apos; ही बॅकअप फाइल हटवायची का?</value></data>
+  <data name="Settings_DeleteBackupTitle" xml:space="preserve"><value>बॅकअप हटवा</value></data>
+  <data name="Settings_DeleteCategoryConfirmFormat" xml:space="preserve"><value>&apos;{0}&apos; ही कस्टम शुल्क श्रेणी हटवायची का?</value></data>
+  <data name="Settings_DisablePinTitle" xml:space="preserve"><value>पिन बंद करा</value></data>
+  <data name="Settings_EditDefaultRatePromptFormat" xml:space="preserve"><value>&apos;{0}&apos; साठी नवीन मानक डिफॉल्ट दर प्रविष्ट करा</value></data>
+  <data name="Settings_EditDefaultRateTitle" xml:space="preserve"><value>डिफॉल्ट दर संपादित करा</value></data>
+  <data name="Settings_EnterCurrentPinPrompt" xml:space="preserve"><value>सध्याचा 6-अंकी पिन प्रविष्ट करा</value></data>
+  <data name="Settings_ExportBackupTitle" xml:space="preserve"><value>डेटाबेस बॅकअप निर्यात करा</value></data>
+  <data name="Settings_ExportFailedFormat" xml:space="preserve"><value>बॅकअप निर्यात करण्यात अयशस्वी: {0}</value></data>
   <data name="Settings_FeeCategories" xml:space="preserve"><value>शुल्क श्रेण्या आणि सानुकूल शुल्क</value></data>
   <data name="Settings_FeeDesc" xml:space="preserve"><value>मानक दर आणि सानुकूल शुल्क प्रकार परिभाषित करा. डीफॉल्ट मूल्ये केवळ नवीन पेमेंट्सवर परिणाम करतात.</value></data>
+  <data name="Settings_ImportBackup" xml:space="preserve"><value>📂 बॅकअप फाइल आयात करा</value></data>
+  <data name="Settings_ImportConfirmFormat" xml:space="preserve"><value>&apos;{0}&apos; मधून पुनर्स्थापना केल्यास सध्याची सर्व माहिती बदलली जाईल. पुढे जायचे का?</value></data>
+  <data name="Settings_InvalidBackupFile" xml:space="preserve"><value>निवडलेली फाइल वैध शुभ मॅच मॅनेजर बॅकअप नाही.</value></data>
   <data name="Settings_LangEnglish" xml:space="preserve"><value>English</value></data>
   <data name="Settings_LangHindi" xml:space="preserve"><value>हिंदी</value></data>
   <data name="Settings_LangMarathi" xml:space="preserve"><value>मराठी (डीफॉल्ट)</value></data>
+  <data name="Settings_LanguageChangedMessage" xml:space="preserve"><value>ॲपची भाषा यशस्वीरित्या बदलली.</value></data>
+  <data name="Settings_LanguageChangedTitle" xml:space="preserve"><value>भाषा बदलली</value></data>
+  <data name="Settings_LoadFailedFormat" xml:space="preserve"><value>सेटिंग्ज लोड करण्यात अयशस्वी: {0}</value></data>
   <data name="Settings_LocalBackupRestore" xml:space="preserve"><value>स्थानिक बॅकअप आणि पुनर्संचयित करा 💾</value></data>
+  <data name="Settings_LockedTitle" xml:space="preserve"><value>लॉक केलेले</value></data>
   <data name="Settings_MobileNumber" xml:space="preserve"><value>मोबाईल नंबर</value></data>
   <data name="Settings_NoBackupFiles" xml:space="preserve"><value>अद्याप कोणतीही बॅकअप फाइल तयार केलेली नाही.</value></data>
+  <data name="Settings_PinDisabledSuccess" xml:space="preserve"><value>पिन लॉक बंद केले.</value></data>
+  <data name="Settings_PinEnabledSuccess" xml:space="preserve"><value>ॲप पिन लॉक यशस्वीरित्या सुरू केले!</value></data>
+  <data name="Settings_PinLengthError" xml:space="preserve"><value>पिन 6 अंकांचा असावा.</value></data>
   <data name="Settings_PinLock" xml:space="preserve"><value>६-अंकी सुरक्षा पिन लॉक</value></data>
+  <data name="Settings_PinRequiredForBiometric" xml:space="preserve"><value>बायोमेट्रिक लॉक सुरू करण्यापूर्वी कृपया 6-अंकी पिन लॉक सुरू करा.</value></data>
+  <data name="Settings_PinRequiredTitle" xml:space="preserve"><value>पिन आवश्यक</value></data>
+  <data name="Settings_PinUpdateFailedFormat" xml:space="preserve"><value>पिन लॉक अद्यतनित करण्यात अयशस्वी: {0}</value></data>
   <data name="Settings_PlaceholderAgencyName" xml:space="preserve"><value>उदा. शुभ मॅच मॅनेजर</value></data>
   <data name="Settings_PlaceholderChargeTitle" xml:space="preserve"><value>शुल्क शीर्षक (उदा. विशेष पूजा)</value></data>
   <data name="Settings_PlaceholderDefaultRate" xml:space="preserve"><value>₹ डीफॉल्ट दर</value></data>
@@ -310,11 +434,19 @@
   <data name="Settings_PlaceholderMobile" xml:space="preserve"><value>१० अंकी संपर्क</value></data>
   <data name="Settings_PreferredLanguage" xml:space="preserve"><value>प्राधान्याची भाषा</value></data>
   <data name="Settings_Rate" xml:space="preserve"><value>✏️ दर</value></data>
+  <data name="Settings_ReenterPinPrompt" xml:space="preserve"><value>6-अंकी पिन पुन्हा प्रविष्ट करा</value></data>
   <data name="Settings_RequirePin" xml:space="preserve"><value>अॅप उघडताना पिन आवश्यक आहे</value></data>
   <data name="Settings_Restore" xml:space="preserve"><value>🔄 पुनर्संचयित करा</value></data>
+  <data name="Settings_RestoreConfirmFormat" xml:space="preserve"><value>&apos;{0}&apos; बॅकअप पुनर्स्थापित केल्यास सध्याची सर्व माहिती बदलली जाईल. पुढे जायचे का?</value></data>
+  <data name="Settings_RestoreConfirmTitle" xml:space="preserve"><value>पुनर्स्थापनेची पुष्टी करा</value></data>
+  <data name="Settings_RestoreFailed" xml:space="preserve"><value>डेटाबेस बॅकअप पुनर्स्थापित करण्यात अयशस्वी.</value></data>
+  <data name="Settings_RestoreSuccessRestart" xml:space="preserve"><value>डेटाबेस यशस्वीरित्या पुनर्स्थापित झाला! सर्व स्क्रीनवर नवीन माहिती येण्यासाठी कृपया ॲप रीस्टार्ट करा.</value></data>
   <data name="Settings_SaveBrokerProfile" xml:space="preserve"><value>ब्रोकर प्रोफाइल सेव्ह करा</value></data>
   <data name="Settings_SecurityAppLock" xml:space="preserve"><value>सुरक्षा आणि अॅप लॉक</value></data>
+  <data name="Settings_SelectBackupFile" xml:space="preserve"><value>बॅकअप फाइल निवडा (.db3)</value></data>
   <data name="Settings_SetupPin" xml:space="preserve"><value>🔑 सुरक्षा पिन सेट करा / बदला</value></data>
+  <data name="Settings_SystemCategoryProtectedMessage" xml:space="preserve"><value>सिस्टम डिफॉल्ट श्रेण्या हटवता येत नाहीत. तुम्ही त्यांचा डिफॉल्ट दर संपादित करू शकता.</value></data>
+  <data name="Settings_SystemCategoryProtectedTitle" xml:space="preserve"><value>संरक्षित सिस्टम शुल्क</value></data>
   <data name="Settings_ThemeAppearance" xml:space="preserve"><value>थीम आणि देखावा</value></data>
   <data name="Settings_ThemeDark" xml:space="preserve"><value>🌙 डार्क</value></data>
   <data name="Settings_ThemeLight" xml:space="preserve"><value>☀️ लाइट</value></data>

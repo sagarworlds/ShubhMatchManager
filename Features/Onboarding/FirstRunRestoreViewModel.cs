@@ -7,6 +7,8 @@ namespace ShubhMatchManager.Features.Onboarding;
 public partial class FirstRunRestoreViewModel : ObservableObject
 {
     private readonly ICloudBackupService _cloudBackupService;
+    private readonly IBackupService _backupService;
+    private readonly ILocalizationService _localizationService;
 
         [ObservableProperty] private bool isCheckingCloud;
         [ObservableProperty] private bool isBackupFound;
@@ -16,14 +18,19 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         [ObservableProperty] private string providerNameText;
         [ObservableProperty] private string statusMessage;
 
-    public FirstRunRestoreViewModel(ICloudBackupService cloudBackupService)
+    public FirstRunRestoreViewModel(
+        ICloudBackupService cloudBackupService,
+        IBackupService backupService,
+        ILocalizationService localizationService)
     {
         IsCheckingCloud = true;
         BackupDateText = string.Empty;
         BackupSizeText = string.Empty;
         ProviderNameText = string.Empty;
-        StatusMessage = "Checking Google Drive & iCloud for existing backups...";
         _cloudBackupService = cloudBackupService;
+        _backupService = backupService;
+        _localizationService = localizationService;
+        StatusMessage = _localizationService.GetString("Onboarding_CheckingBackups");
     }
 
     [RelayCommand]
@@ -37,7 +44,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
             if (!await _cloudBackupService.IsCloudAvailableAsync())
             {
                 IsBackupFound = false;
-                StatusMessage = "Cloud backup is not configured on this device. Start fresh, or restore a local backup in Settings.";
+                StatusMessage = _localizationService.GetString("Onboarding_CloudUnavailableMessage");
                 return;
             }
 
@@ -112,6 +119,55 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         if (page is not null)
         {
             await page.DisplayAlertAsync(title, message, cancel);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestoreFromFileAsync()
+    {
+        try
+        {
+            var picked = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = _localizationService.GetString("Settings_SelectBackupFile")
+            });
+            if (picked is null) return;
+
+            IsRestoring = true;
+            StatusMessage = _localizationService.GetString("Onboarding_RestoringBackup");
+
+            await using var stream = await picked.OpenReadAsync();
+            bool success = await _backupService.ImportAndRestoreBackupAsync(stream, picked.FileName);
+            if (success)
+            {
+                Preferences.Set("IsInitialSetupDone", true);
+                await ShowAlertAsync(
+                    _localizationService.GetString("Common_Success"),
+                    _localizationService.GetString("Onboarding_RestoreSuccessMessage"),
+                    _localizationService.GetString("Common_OK"));
+
+                if (Application.Current?.Windows.Count > 0)
+                    Application.Current.Windows[0].Page = IPlatformApplication.Current?.Services.GetService<AppShell>();
+            }
+            else
+            {
+                StatusMessage = _localizationService.GetString("Settings_InvalidBackupFile");
+                await ShowAlertAsync(
+                    _localizationService.GetString("Common_Error"),
+                    _localizationService.GetString("Settings_InvalidBackupFile"),
+                    _localizationService.GetString("Common_OK"));
+            }
+        }
+        catch (Exception ex)
+        {
+            await ShowAlertAsync(
+                _localizationService.GetString("Common_Error"),
+                string.Format(_localizationService.GetString("Onboarding_RestoreFailedFormat"), ex.Message),
+                _localizationService.GetString("Common_OK"));
+        }
+        finally
+        {
+            IsRestoring = false;
         }
     }
 
