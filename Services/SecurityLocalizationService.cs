@@ -78,6 +78,12 @@ public interface ISecurityService
     string? LastBiometricError => null;
     bool IsSessionAuthenticated { get; }
     void SetSessionAuthenticated(bool value);
+    /// <summary>
+    /// Completes when the app may be used: at once if the PIN lock is off or the session is unlocked,
+    /// otherwise at the next successful unlock. Await it before acting on the result of an external
+    /// screen such as the file picker, during which the app locks itself again.
+    /// </summary>
+    Task WaitForUnlockAsync();
     event EventHandler<bool>? AuthenticationChanged;
 }
 
@@ -145,6 +151,34 @@ public class SecurityService : ISecurityService
     {
         _isAuthenticated = value;
         AuthenticationChanged?.Invoke(this, value);
+    }
+
+    public async Task WaitForUnlockAsync()
+    {
+        if (_isAuthenticated) return;
+
+        // Asynchronous continuations: the waiter must resume after the unlock screen has finished
+        // switching to the app, not in the middle of SetSessionAuthenticated.
+        var unlocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnAuthenticationChanged(object? sender, bool authenticated)
+        {
+            if (authenticated) unlocked.TrySetResult();
+        }
+
+        // Subscribe before reading the setting so that an unlock in between is not missed.
+        AuthenticationChanged += OnAuthenticationChanged;
+        try
+        {
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
+            if (settings?.IsPinEnabled != true || _isAuthenticated) return;
+
+            await unlocked.Task;
+        }
+        finally
+        {
+            AuthenticationChanged -= OnAuthenticationChanged;
+        }
     }
 
     public async Task<bool> SetPinAsync(string pin)

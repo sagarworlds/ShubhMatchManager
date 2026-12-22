@@ -15,6 +15,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IDbContextFactory<AppDbContext> _factory;
 
     private readonly IBackupService _backupService;
+    private readonly IDialogService _dialogs;
     private bool _isApplyingLoadedSettings;
     private bool _isHandlingSecurityToggle;
 
@@ -34,7 +35,7 @@ public partial class SettingsViewModel : ObservableObject
     public ObservableCollection<FeeCategory> FeeCategories { get; } = new();
     public ObservableCollection<BackupItem> Backups { get; } = new();
 
-    public SettingsViewModel(ISecurityService securityService, IPaymentService paymentService, ILocalizationService localizationService, IBackupService backupService, IDbContextFactory<AppDbContext> factory)
+    public SettingsViewModel(ISecurityService securityService, IPaymentService paymentService, ILocalizationService localizationService, IBackupService backupService, IDbContextFactory<AppDbContext> factory, IDialogService dialogs)
     {
         BrokerName = string.Empty;
         BusinessName = string.Empty;
@@ -47,6 +48,7 @@ public partial class SettingsViewModel : ObservableObject
         _localizationService = localizationService;
         _backupService = backupService;
         _factory = factory;
+        _dialogs = dialogs;
     }
 
     [RelayCommand]
@@ -542,10 +544,11 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
+    // Nothing here may rely on Shell.Current: the picker stops the activity, and with PIN lock on
+    // the app replaces the Shell with the lock screen before the pick result arrives.
     [RelayCommand]
     private async Task ImportBackupAsync()
     {
-        if (Shell.Current is null) return;
         try
         {
             var picked = await FilePicker.Default.PickAsync(new PickOptions
@@ -554,42 +557,71 @@ public partial class SettingsViewModel : ObservableObject
             });
             if (picked is null) return;
 
-            bool confirm = await Shell.Current.DisplayAlertAsync(
-                LocalizationResourceManager.Instance.GetString("Settings_RestoreConfirmTitle", "Confirm Restore"),
-                LocalizationResourceManager.Instance.Format("Settings_ImportConfirmFormat", "Restoring from '{0}' will replace all current data. Proceed?", picked.FileName),
-                LocalizationResourceManager.Instance.GetString("Settings_Restore", "Restore"),
-                LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
-            if (!confirm) return;
+            await RestorePickedBackupAsync(picked.FileName, picked.OpenReadAsync);
+        }
+        catch (Exception ex)
+        {
+            // Last resort for a UI command: anything escaping it would crash the app.
+            System.Diagnostics.Debug.WriteLine($"ImportBackupAsync failed: {ex}");
+            await _dialogs.AlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.Format("Settings_RestoreFailed", "Failed to restore database backup: {0}", ex.Message),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+        }
+    }
 
-            IsLoading = true;
-            await using var stream = await picked.OpenReadAsync();
-            bool success = await _backupService.ImportAndRestoreBackupAsync(stream, picked.FileName);
+    /// <summary>Confirms and restores a backup chosen in the file picker.</summary>
+    internal async Task RestorePickedBackupAsync(string fileName, Func<Task<Stream>> openBackupAsync)
+    {
+        if (!await ConfirmRestoreAsync(
+                LocalizationResourceManager.Instance.Format("Settings_ImportConfirmFormat", "Restoring from '{0}' will replace all current data. Proceed?", fileName)))
+            return;
+
+        IsLoading = true;
+        try
+        {
+            await using var stream = await openBackupAsync();
+            bool success = await _backupService.ImportAndRestoreBackupAsync(stream, fileName);
             if (success)
             {
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                     LocalizationResourceManager.Instance.GetString("Settings_RestoreSuccessRestart", "Database restored successfully! Please restart the app so all screens reload the restored data."),
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
             else
             {
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                     LocalizationResourceManager.Instance.GetString("Settings_InvalidBackupFile", "The selected file is not a valid Shubh Match Manager backup."),
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
         }
-        catch (Exception ex)
-        {
-            await Shell.Current.DisplayAlertAsync(
-                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
-                LocalizationResourceManager.Instance.Format("Settings_RestoreFailed", "Failed to restore database backup: {0}", ex.Message),
-                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-        }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>
+    /// Asks before a restore replaces all data. Returns true only once the user has agreed and the
+    /// app is unlocked: a restore also overwrites the PIN settings, and the app may have re-locked
+    /// behind the file picker or behind the dialog itself.
+    /// </summary>
+    private async Task<bool> ConfirmRestoreAsync(string message)
+    {
+        await _securityService.WaitForUnlockAsync();
+
+        bool confirm = await _dialogs.ConfirmAsync(
+            LocalizationResourceManager.Instance.GetString("Settings_RestoreConfirmTitle", "Confirm Restore"),
+            message,
+            LocalizationResourceManager.Instance.GetString("Settings_Restore", "Restore"),
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
+        if (!confirm) return false;
+
+        // A dialog can stay open and tappable across a re-lock, so check again.
+        await _securityService.WaitForUnlockAsync();
+        return true;
     }
 
     private async Task ReloadBackupsAsync()
@@ -605,13 +637,10 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task RestoreBackupAsync(BackupItem item)
     {
-        if (item == null || Shell.Current is null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync(
-            LocalizationResourceManager.Instance.GetString("Settings_RestoreConfirmTitle", "Confirm Restore"),
-            LocalizationResourceManager.Instance.Format("Settings_RestoreConfirmFormat", "Restoring backup '{0}' will replace all current data with the backed up data. Proceed?", item.FileName),
-            LocalizationResourceManager.Instance.GetString("Settings_Restore", "Restore"),
-            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
-        if (!confirm) return;
+        if (item == null) return;
+        if (!await ConfirmRestoreAsync(
+                LocalizationResourceManager.Instance.Format("Settings_RestoreConfirmFormat", "Restoring backup '{0}' will replace all current data with the backed up data. Proceed?", item.FileName)))
+            return;
 
         IsLoading = true;
         try
@@ -619,14 +648,14 @@ public partial class SettingsViewModel : ObservableObject
             bool success = await _backupService.RestoreBackupAsync(item.FilePath);
             if (success)
             {
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                     LocalizationResourceManager.Instance.GetString("Settings_RestoreSuccessRestart", "Database restored successfully! Please restart the app so all screens reload the restored data."),
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
             else
             {
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                     LocalizationResourceManager.Instance.GetString("Settings_RestoreFailed", "Failed to restore database backup."),
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));

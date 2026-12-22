@@ -28,7 +28,8 @@ public class SecurityAndSettingsTests
             new PaymentService(dbEnv.Factory),
             new StubLocalizationService(),
             new StubBackupService(),
-            dbEnv.Factory);
+            dbEnv.Factory,
+            new RecordingDialogs());
 
         await vm.LoadSettingsCommand.ExecuteAsync(null);
         Assert.False(vm.IsPinEnabled);
@@ -91,8 +92,123 @@ public class SecurityAndSettingsTests
         }
     }
 
+    // ── Issue #63: the file picker re-locks the app; the import must neither crash nor skip the PIN ──
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ImportAfterFilePicker_RestoresOnlyOnceTheAppIsUnlocked(bool pinEnabled)
+    {
+        using var dbEnv = new TestSqliteDb();
+        await SetPinEnabledAsync(dbEnv, pinEnabled);
+        var security = new SecurityService(dbEnv.Factory); // not authenticated, as App.OnSleep leaves it
+        var backups = new StubBackupService();
+        var dialogs = new RecordingDialogs();
+        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, dialogs);
+
+        var import = vm.RestorePickedBackupAsync("picked.db3", OpenEmptyBackup);
+
+        if (pinEnabled)
+        {
+            Assert.False(import.IsCompleted);
+            Assert.Empty(dialogs.Confirmations);
+            Assert.Empty(backups.Imported);
+            security.SetSessionAuthenticated(true);
+        }
+
+        await import.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(dialogs.Confirmations);
+        Assert.Equal(["picked.db3"], backups.Imported);
+    }
+
+    [Fact]
+    public async Task ImportAfterFilePicker_AppLocksWhileTheConfirmationIsOpen_WaitsForUnlockAgain()
+    {
+        using var dbEnv = new TestSqliteDb();
+        await SetPinEnabledAsync(dbEnv, true);
+        var security = new SecurityService(dbEnv.Factory);
+        security.SetSessionAuthenticated(true);
+        var backups = new StubBackupService();
+        var dialogs = new RecordingDialogs { WhileConfirming = () => security.SetSessionAuthenticated(false) };
+        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, dialogs);
+
+        var import = vm.RestorePickedBackupAsync("picked.db3", OpenEmptyBackup);
+
+        Assert.False(import.IsCompleted);
+        Assert.Empty(backups.Imported);
+
+        security.SetSessionAuthenticated(true);
+        await import.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(backups.Imported);
+    }
+
+    [Fact]
+    public async Task RestoreFromList_AppLocksWhileTheConfirmationIsOpen_WaitsForUnlock()
+    {
+        using var dbEnv = new TestSqliteDb();
+        await SetPinEnabledAsync(dbEnv, true);
+        var security = new SecurityService(dbEnv.Factory);
+        security.SetSessionAuthenticated(true);
+        var backups = new StubBackupService();
+        var dialogs = new RecordingDialogs { WhileConfirming = () => security.SetSessionAuthenticated(false) };
+        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, dialogs);
+
+        var restore = vm.RestoreBackupCommand.ExecuteAsync(new BackupItem("old.db3", "old.db3", 0, DateTime.UtcNow));
+
+        Assert.False(restore.IsCompleted);
+        Assert.Empty(backups.Restored);
+
+        security.SetSessionAuthenticated(true);
+        await restore.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["old.db3"], backups.Restored);
+    }
+
+    [Fact]
+    public async Task ImportBackup_WhenItFailsWithoutAShell_ReportsTheErrorInsteadOfThrowing()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var dialogs = new RecordingDialogs();
+        var vm = new SettingsViewModel(new FakeSecurityService(), new PaymentService(dbEnv.Factory), new StubLocalizationService(), new StubBackupService(), dbEnv.Factory, dialogs);
+
+        // The headless file picker throws, and there is no Shell, as after a re-lock.
+        await vm.ImportBackupCommand.ExecuteAsync(null);
+
+        Assert.Single(dialogs.Alerts);
+    }
+
+    private static async Task SetPinEnabledAsync(TestSqliteDb dbEnv, bool enabled)
+    {
+        await using var db = dbEnv.Factory.CreateDbContext();
+        var settings = await db.AppSettings.FindAsync(1);
+        settings!.IsPinEnabled = enabled;
+        await db.SaveChangesAsync();
+    }
+
+    private static Task<Stream> OpenEmptyBackup() => Task.FromResult<Stream>(new MemoryStream());
+
+    private sealed class RecordingDialogs : IDialogService
+    {
+        public List<string> Confirmations { get; } = [];
+        public List<string> Alerts { get; } = [];
+        public Action? WhileConfirming { get; init; }
+
+        public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+        {
+            Confirmations.Add(message);
+            WhileConfirming?.Invoke();
+            return Task.FromResult(true);
+        }
+
+        public Task AlertAsync(string title, string message, string cancel)
+        {
+            Alerts.Add(message);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class FakeSecurityService : ISecurityService
     {
+        public Task WaitForUnlockAsync() => Task.CompletedTask;
         public bool IsSessionAuthenticated { get; private set; }
         public event EventHandler<bool>? AuthenticationChanged { add { } remove { } }
         public Task<bool> SetPinAsync(string pin) => Task.FromResult(true);
@@ -118,10 +234,20 @@ public class SecurityAndSettingsTests
 
     private sealed class StubBackupService : IBackupService
     {
+        public List<string> Imported { get; } = [];
+        public List<string> Restored { get; } = [];
         public Task<BackupItem?> CreateBackupAsync() => Task.FromResult<BackupItem?>(null);
         public Task<List<BackupItem>> GetBackupsAsync() => Task.FromResult(new List<BackupItem>());
-        public Task<bool> RestoreBackupAsync(string backupFilePath) => Task.FromResult(false);
-        public Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null) => Task.FromResult(false);
+        public Task<bool> RestoreBackupAsync(string backupFilePath)
+        {
+            Restored.Add(backupFilePath);
+            return Task.FromResult(false);
+        }
+        public Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null)
+        {
+            Imported.Add(sourceFileName ?? string.Empty);
+            return Task.FromResult(false);
+        }
         public Task<bool> DeleteBackupAsync(string backupFilePath) => Task.FromResult(false);
     }
 

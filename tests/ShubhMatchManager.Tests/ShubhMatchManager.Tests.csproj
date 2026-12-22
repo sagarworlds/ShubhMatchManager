@@ -47,6 +47,7 @@
     <Compile Include="..\..\Services\PdfExportService.cs" Link="AppSrc\Services\PdfExportService.cs" />
     <Compile Include="..\..\Services\BioDataDocument.cs" Link="AppSrc\Services\BioDataDocument.cs" />
     <Compile Include="..\..\Services\BioDataPageLayout.cs" Link="AppSrc\Services\BioDataPageLayout.cs" />
+    <Compile Include="..\..\Services\DialogService.cs" Link="AppSrc\Services\DialogService.cs" />
     <Compile Include="..\..\Services\SecurityLocalizationService.cs" Link="AppSrc\Services\SecurityLocalizationService.cs" />
     <Compile Include="..\..\Features\Onboarding\FirstRunRestoreViewModel.cs" Link="AppSrc\Features\Onboarding\FirstRunRestoreViewModel.cs" />
     <Compile Include="..\..\Features\Dashboard\DashboardViewModel.cs" Link="AppSrc\Features\Dashboard\DashboardViewModel.cs" />
