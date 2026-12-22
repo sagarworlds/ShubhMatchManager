@@ -25,8 +25,15 @@ public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
                 using var builder = new PdfDocument.PageInfo.Builder(BioDataPageLayout.PageWidth, BioDataPageLayout.PageHeight, i + 1);
                 using var info = builder.Create()!;
                 var page = pdf.StartPage(info)!;
-                painter.Draw(page.Canvas!, pages[i]);
-                pdf.FinishPage(page);
+                try
+                {
+                    painter.Draw(page.Canvas!, pages[i]);
+                }
+                finally
+                {
+                    // Close() refuses an unfinished page, which would hide the real failure.
+                    pdf.FinishPage(page);
+                }
             }
 
             using var stream = System.IO.File.Create(filePath);
