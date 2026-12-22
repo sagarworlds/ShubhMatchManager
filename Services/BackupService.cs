@@ -18,6 +18,14 @@ public interface IBackupService
 public class BackupService : IBackupService
 {
     private const int MaxBackupsToKeep = 7;
+    private const string StagedSuffix = ".restore.tmp";
+
+    // SQLite primary result codes meaning the file on disk cannot be read as a database.
+    private const int SqliteCorrupt = 11;
+    private const int SqliteNotADatabase = 26;
+
+    // A database and its WAL/journal files belong together: they are moved or deleted as one.
+    private static readonly string[] DatabaseFileSuffixes = ["", "-wal", "-shm", "-journal"];
 
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly SemaphoreSlim _ioLock = new(1, 1);
@@ -136,90 +144,182 @@ public class BackupService : IBackupService
         });
     }
 
+    /// <summary>
+    /// Replaces the live database with a backup. The backup is checked and upgraded on a staged
+    /// copy first, so a failure leaves the live database exactly as it was.
+    /// </summary>
     public async Task<bool> RestoreBackupAsync(string backupFilePath)
     {
         await _ioLock.WaitAsync();
+        var dbPath = GetDbPath();
+        var stagedPath = dbPath + StagedSuffix;
         try
         {
             if (!File.Exists(backupFilePath)) return false;
 
-            var dbPath = GetDbPath();
-            var tempPath = dbPath + ".restore.tmp";
-
-            // Stage the backup next to the live DB first so a failed/partial copy never
-            // touches the live file, and the final swap is a same-volume move.
-            await Task.Run(() => File.Copy(backupFilePath, tempPath, overwrite: true));
-            return await RestoreFromStagedFileAsync(tempPath, dbPath, backupFilePath);
+            // Stale sidecars from an interrupted restore would be replayed into the new copy.
+            DeleteDatabaseFiles(stagedPath);
+            await Task.Run(() => File.Copy(backupFilePath, stagedPath, overwrite: true));
+            return await RestoreFromStagedFileAsync(stagedPath, dbPath, backupFilePath);
         }
-        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (IsRestoreFailure(ex))
         {
             System.Diagnostics.Debug.WriteLine($"RestoreBackupAsync failed for '{backupFilePath}': {ex}");
             return false;
         }
         finally
         {
+            DeleteDatabaseFiles(stagedPath);
             _ioLock.Release();
         }
     }
 
+    /// <summary>
+    /// Like <see cref="RestoreBackupAsync"/>, for a backup picked from outside the app.
+    /// </summary>
     public async Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null)
     {
         if (sourceStream is null) return false;
 
         await _ioLock.WaitAsync();
         var dbPath = GetDbPath();
-        var tempPath = dbPath + ".restore.tmp";
+        var stagedPath = dbPath + StagedSuffix;
         try
         {
             var dbDir = Path.GetDirectoryName(dbPath);
             if (!string.IsNullOrWhiteSpace(dbDir))
                 Directory.CreateDirectory(dbDir);
 
-            await using (var fs = File.Create(tempPath))
+            DeleteDatabaseFiles(stagedPath);
+            await using (var fs = File.Create(stagedPath))
             {
                 await sourceStream.CopyToAsync(fs);
             }
 
-            return await RestoreFromStagedFileAsync(tempPath, dbPath, sourceFileName ?? "imported backup");
+            return await RestoreFromStagedFileAsync(stagedPath, dbPath, sourceFileName ?? "imported backup");
         }
-        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (IsRestoreFailure(ex))
         {
             System.Diagnostics.Debug.WriteLine($"ImportAndRestoreBackupAsync failed for '{sourceFileName}': {ex}");
-            TryDeleteFile(tempPath);
             return false;
         }
         finally
         {
+            DeleteDatabaseFiles(stagedPath);
             _ioLock.Release();
         }
     }
 
-    private async Task<bool> RestoreFromStagedFileAsync(string tempPath, string dbPath, string sourceLabel)
+    // Everything a bad or unreadable file can raise. Each leaves the live database as it was:
+    // the checks run on the staged copy, and the replacement itself is transactional.
+    private static bool IsRestoreFailure(Exception ex) => ex is SqliteException or DbUpdateException
+        or InvalidOperationException or InvalidCastException or FormatException or OverflowException
+        or InvalidDataException or IOException or UnauthorizedAccessException;
+
+    private static async Task<bool> RestoreFromStagedFileAsync(string stagedPath, string dbPath, string sourceLabel)
     {
-        if (!await Task.Run(() => IsValidBackupDatabase(tempPath)))
+        if (!await Task.Run(() => IsValidBackupDatabase(stagedPath)))
         {
-            TryDeleteFile(tempPath);
             System.Diagnostics.Debug.WriteLine($"RestoreBackup: '{sourceLabel}' is not a valid Shubh Match Manager SQLite database.");
             return false;
         }
 
-        // Release every handle on the live DB. Contexts are created per operation and
-        // disposed, so no tracked state remains; clearing the pool drops idle connections.
-        SqliteConnection.ClearAllPools();
-
-        // The old -wal/-shm belong to the OLD database. Leaving them would let SQLite
-        // replay them against the restored file and mix data.
-        foreach (var suffix in new[] { "-wal", "-shm" })
+        await Task.Run(() =>
         {
-            TryDeleteFile(dbPath + suffix);
+            PrepareStagedDatabase(stagedPath);
+            ReplaceLiveDatabase(stagedPath, dbPath);
+        });
+        return true;
+    }
+
+    /// <summary>
+    /// Checks the staged copy and upgrades it to the current schema. Every problem with the file
+    /// surfaces here, while the live database is still untouched.
+    /// </summary>
+    private static void PrepareStagedDatabase(string stagedPath)
+    {
+        // Integrity first: a damaged file is never migrated, and the queries below would only read
+        // some of its pages, so damage elsewhere would otherwise reach the live database.
+        using (var connection = OpenUnpooled(stagedPath))
+        {
+            var result = Scalar(connection, "PRAGMA quick_check;") as string;
+            if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Integrity check failed: {result}");
         }
 
-        await Task.Run(() => File.Move(tempPath, dbPath, overwrite: true));
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(ConnectionString(stagedPath))
+            .Options;
+        using var staged = new AppDbContext(options);
+        DatabaseInitializer.Initialize(staged);
+        DatabaseInitializer.VerifySchema(staged);
+    }
 
-        // Upgrade pre-migration backups transparently so the active DB matches current migrations.
-        await using var db = _factory.CreateDbContext();
-        DatabaseInitializer.Initialize(db);
-        return true;
+    private static void ReplaceLiveDatabase(string stagedPath, string dbPath)
+    {
+        // Drop idle pooled connections so none of them keeps pages of the old data.
+        SqliteConnection.ClearAllPools();
+        try
+        {
+            CopyDatabase(stagedPath, dbPath);
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is SqliteCorrupt or SqliteNotADatabase)
+        {
+            // The staged copy passed its checks, so the damage is in the current file: the very
+            // situation a restore is for. Set it aside (never delete it) and move the copy in.
+            System.Diagnostics.Debug.WriteLine($"Live database is damaged ({ex.SqliteErrorCode}); setting it aside: {ex.Message}");
+            SwapOutDamagedDatabase(stagedPath, dbPath);
+        }
+    }
+
+    // SQLite's online backup API writes the destination in one transaction, so an error or a
+    // process kill part-way keeps the old content. No file is moved or deleted.
+    private static void CopyDatabase(string sourcePath, string destinationPath)
+    {
+        using var source = OpenUnpooled(sourcePath);
+        using var destination = OpenUnpooled(destinationPath);
+        Execute(destination, "PRAGMA busy_timeout = 5000;");
+
+        // The backup API cannot change the page size of a WAL database, so make the copy match.
+        var pageSize = Convert.ToInt64(Scalar(destination, "PRAGMA page_size;"));
+        if (Convert.ToInt64(Scalar(source, "PRAGMA page_size;")) != pageSize)
+        {
+            Execute(source, "PRAGMA journal_mode = DELETE;");
+            Execute(source, $"PRAGMA page_size = {pageSize};");
+            Execute(source, "VACUUM;");
+        }
+
+        source.BackupDatabase(destination);
+    }
+
+    private static void SwapOutDamagedDatabase(string stagedPath, string dbPath)
+    {
+        SqliteConnection.ClearAllPools();
+        var asidePath = $"{dbPath}.damaged-{DateTime.Now:yyyyMMdd_HHmmss_fff}";
+        try
+        {
+            MoveDatabaseFiles(dbPath, asidePath);
+            MoveDatabaseFiles(stagedPath, dbPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Put the original files back before reporting the failure.
+            MoveDatabaseFiles(asidePath, dbPath);
+            throw;
+        }
+    }
+
+    private static void MoveDatabaseFiles(string fromPath, string toPath)
+    {
+        foreach (var suffix in DatabaseFileSuffixes)
+        {
+            if (File.Exists(fromPath + suffix)) File.Move(fromPath + suffix, toPath + suffix, overwrite: true);
+        }
+    }
+
+    private static void DeleteDatabaseFiles(string path)
+    {
+        foreach (var suffix in DatabaseFileSuffixes) TryDeleteFile(path + suffix);
     }
 
     private static void TryDeleteFile(string path)
@@ -228,10 +328,37 @@ public class BackupService : IBackupService
         {
             if (File.Exists(path)) File.Delete(path);
         }
-        catch (IOException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Could not delete '{path}': {ex.Message}");
+        }
     }
 
-    /// <summary>Verifies the SQLite header and required application tables before swapping the live DB.</summary>
+    private static string ConnectionString(string path) =>
+        new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString();
+
+    private static SqliteConnection OpenUnpooled(string path)
+    {
+        var connection = new SqliteConnection(ConnectionString(path));
+        connection.Open();
+        return connection;
+    }
+
+    private static object? Scalar(SqliteConnection connection, string sql)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        return cmd.ExecuteScalar();
+    }
+
+    private static void Execute(SqliteConnection connection, string sql)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Cheap first check of the SQLite header and required application tables.</summary>
     private static bool IsValidBackupDatabase(string path)
     {
         if (!IsSqliteFile(path)) return false;
