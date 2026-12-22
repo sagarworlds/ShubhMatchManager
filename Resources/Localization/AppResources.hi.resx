@@ -324,6 +324,7 @@
   <data name="ProfileDetail_CannotDelete" xml:space="preserve"><value>प्रोफ़ाइल हटाई नहीं जा सकती</value></data>
   <data name="ProfileDetail_DeleteConfirm" xml:space="preserve"><value>क्या आप वाकई इस प्रोफ़ाइल को हटाना चाहते हैं? इससे जुड़े सभी रिकॉर्ड भी हटा दिए जाएंगे।</value></data>
   <data name="ProfileDetail_DeleteProfile" xml:space="preserve"><value>प्रोफाइल हटाएं</value></data>
+  <data name="ProfileDetail_DeletedProfileMatch" xml:space="preserve"><value>इसमें एक हटाई गई प्रोफ़ाइल है</value></data>
   <data name="ProfileDetail_DialerFailedFormat" xml:space="preserve"><value>डायलर नहीं खोला जा सका: {0}</value></data>
   <data name="ProfileDetail_DialerUnsupported" xml:space="preserve"><value>इस डिवाइस पर फ़ोन डायलर समर्थित नहीं है।</value></data>
   <data name="ProfileDetail_Edit" xml:space="preserve"><value>✏️ संपादित करें</value></data>

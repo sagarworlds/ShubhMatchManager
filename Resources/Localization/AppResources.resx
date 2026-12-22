@@ -324,6 +324,7 @@
   <data name="ProfileDetail_CannotDelete" xml:space="preserve"><value>Cannot delete profile</value></data>
   <data name="ProfileDetail_DeleteConfirm" xml:space="preserve"><value>Are you sure you want to delete this profile? All related records will also be removed.</value></data>
   <data name="ProfileDetail_DeleteProfile" xml:space="preserve"><value>Delete Profile</value></data>
+  <data name="ProfileDetail_DeletedProfileMatch" xml:space="preserve"><value>Includes a deleted profile</value></data>
   <data name="ProfileDetail_DialerFailedFormat" xml:space="preserve"><value>Unable to open dialer: {0}</value></data>
   <data name="ProfileDetail_DialerUnsupported" xml:space="preserve"><value>Phone dialer is not supported on this device.</value></data>
   <data name="ProfileDetail_Edit" xml:space="preserve"><value>✏️ Edit</value></data>

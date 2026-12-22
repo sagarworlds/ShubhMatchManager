@@ -78,7 +78,8 @@ public partial class ProfileDetailViewModel : ObservableObject
                 ProfilePayments.Clear();
                 foreach (var p in payments) ProfilePayments.Add(p);
 
-                var matches = await _matchService.GetByProfileIdAsync(pid);
+                // Includes matches with deleted profiles: they still block deleting this one.
+                var matches = await _matchService.GetByProfileIdAsync(pid, includeDeletedPartners: true);
                 GroomMatches.Clear();
                 BrideMatches.Clear();
                 ProfileMatches.Clear();
