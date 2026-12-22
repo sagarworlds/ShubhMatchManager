@@ -15,17 +15,48 @@ public record PdfExportOptions(
 
 public interface IPdfExportService
 {
+    /// <summary>Exports the profile's bio-data to a shareable file and returns the file's path.</summary>
     Task<string> GenerateProfilePdfAsync(Profile profile, PdfExportOptions? options = null);
+}
+
+/// <summary>Draws a bio-data into a PDF file with the platform's own PDF and text engines.</summary>
+public interface IBioDataPdfWriter
+{
+    /// <summary>Writes the PDF, replacing any file already at <paramref name="filePath"/>.</summary>
+    Task WriteAsync(BioDataDocument document, string filePath);
 }
 
 public class PdfExportService : IPdfExportService
 {
+    private readonly IBioDataPdfWriter? _pdfWriter;
+    private readonly string? _outputDirectory;
+
+    /// <param name="pdfWriter">
+    /// Registered only where the platform can draw a PDF (Android). Without one the bio-data is
+    /// exported as an HTML page.
+    /// </param>
+    /// <param name="outputDirectory">Where to write; the app's cache directory if null.</param>
+    public PdfExportService(IBioDataPdfWriter? pdfWriter = null, string? outputDirectory = null)
+    {
+        _pdfWriter = pdfWriter;
+        _outputDirectory = outputDirectory;
+    }
+
     public async Task<string> GenerateProfilePdfAsync(Profile profile, PdfExportOptions? options = null)
     {
         options ??= new PdfExportOptions();
 
-        string safeFileName = SanitizeFileName($"{profile.ProfileId}_{(profile.FullName ?? "Profile")}_BioData") + ".html";
-        string filePath = Path.Combine(FileSystem.CacheDirectory, safeFileName);
+        string safeFileName = SanitizeFileName($"{profile.ProfileId}_{(profile.FullName ?? "Profile")}_BioData");
+        string directory = _outputDirectory ?? FileSystem.CacheDirectory;
+
+        if (_pdfWriter is not null)
+        {
+            string pdfPath = Path.Combine(directory, safeFileName + ".pdf");
+            await _pdfWriter.WriteAsync(BioDataDocument.From(profile, options), pdfPath);
+            return pdfPath;
+        }
+
+        string filePath = Path.Combine(directory, safeFileName + ".html");
 
         // Embedded as a data URI: a file:// path would not load in a copy shared via WhatsApp/email.
         string? photoSrc = options.IncludePhoto ? await TryGetPhotoDataUriAsync(profile.PhotoPath) : null;
