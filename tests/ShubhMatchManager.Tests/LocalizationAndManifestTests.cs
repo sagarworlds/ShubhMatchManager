@@ -135,6 +135,18 @@ public class LocalizationAndManifestTests
     }
 
     [Fact]
+    public void AndroidManifest_KeepsAppDataOutOfGoogleBackup()
+    {
+        var root = FindRepoRoot();
+        var doc = XDocument.Load(Path.Combine(root, "Platforms", "Android", "AndroidManifest.xml"));
+        XNamespace androidNs = "http://schemas.android.com/apk/res/android";
+
+        var allowBackup = doc.Root!.Element("application")!.Attribute(androidNs + "allowBackup");
+
+        Assert.Equal("false", allowBackup?.Value);
+    }
+
+    [Fact]
     public void ProfileListPage_FloatingAddButtonIsNotBlockedByInputTransparentCascade()
     {
         var root = FindRepoRoot();
