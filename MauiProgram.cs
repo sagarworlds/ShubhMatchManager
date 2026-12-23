@@ -56,6 +56,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<ICloudBackupService, CloudBackupService>();
         builder.Services.AddSingleton<IPdfExportService, PdfExportService>();
         builder.Services.AddSingleton<IDialogService, PageDialogService>();
+#if ANDROID
+        builder.Services.AddSingleton<IBioDataPdfWriter, AndroidBioDataPdfWriter>();
+#endif
 
         // ── ViewModels ────────────────────────────────────────────────────
         builder.Services.AddTransient<Features.Onboarding.FirstRunRestoreViewModel>();
