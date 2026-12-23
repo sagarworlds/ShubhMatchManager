@@ -16,6 +16,7 @@ public partial class AddPaymentViewModel : ObservableObject
     private readonly IProfileService _profileService;
     private readonly IDialogService _dialogs;
     private readonly IAppLockNavigator _lockNavigator;
+    private readonly ILogger<AddPaymentViewModel>? _logger;
     private bool _modeInitialized;
 
         [ObservableProperty] private string profileIdStr;
@@ -69,8 +70,9 @@ public partial class AddPaymentViewModel : ObservableObject
         }
     }
 
-    public AddPaymentViewModel(IPaymentService paymentService, IProfileService profileService, IDialogService dialogs, IAppLockNavigator lockNavigator)
+    public AddPaymentViewModel(IPaymentService paymentService, IProfileService profileService, IDialogService dialogs, IAppLockNavigator lockNavigator, ILogger<AddPaymentViewModel>? logger = null)
     {
+        _logger = logger;
         ProfileIdStr = string.Empty;
         SideStr = string.Empty;
         Quantity = 1;
@@ -141,7 +143,7 @@ public partial class AddPaymentViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"AddPayment load failed: {ex}");
+            _logger?.LogError(ex, "Loading the payment form failed.");
             await ShowAlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.GetString("Payment_LoadError", "Could not load fee categories or profile."));
@@ -271,7 +273,7 @@ public partial class AddPaymentViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to collect payment for profile {profileId}: {ex}");
+                _logger?.LogError(ex, "Collecting a payment failed for profile {ProfileRowId}.", profileId);
                 await ShowAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                     LocalizationResourceManager.Instance.Format("Payment_SaveFailedFormat", "Failed to save payment: {0}", ex.Message));
@@ -342,7 +344,7 @@ public partial class AddPaymentViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or DbUpdateException)
         {
-            System.Diagnostics.Debug.WriteLine($"Failed to save payment for profile {profileId}: {ex}");
+            _logger?.LogError(ex, "Saving a payment failed for profile {ProfileRowId}.", profileId);
             await ShowAlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.Format("Payment_SaveFailedFormat", "Failed to save payment: {0}", ex.Message));

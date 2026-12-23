@@ -10,6 +10,7 @@ namespace ShubhMatchManager.Features.Search;
 public partial class SearchViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;
+    private readonly ILogger<SearchViewModel>? _logger;
 
         [ObservableProperty] private string searchGender;
         [ObservableProperty] private int? minAge;
@@ -32,8 +33,9 @@ public partial class SearchViewModel : ObservableObject
     public ObservableCollection<string> EducationLevels { get; } = new(Constants.CommonEducationLevels);
     public ObservableCollection<string> MaritalStatuses { get; } = new(Enum.GetNames(typeof(MaritalStatus)));
 
-    public SearchViewModel(IProfileService profileService)
+    public SearchViewModel(IProfileService profileService, ILogger<SearchViewModel>? logger = null)
     {
+        _logger = logger;
         SearchGender = "Female";
         City = string.Empty;
         Religion = string.Empty;
@@ -66,7 +68,7 @@ public partial class SearchViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Failed to load base profiles: {ex.Message}");
+            _logger?.LogError(ex, "Loading the profiles to match against failed.");
         }
     }
 
@@ -103,7 +105,7 @@ public partial class SearchViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Search failed: {ex}");
+            _logger?.LogError(ex, "Searching profiles failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),

@@ -29,7 +29,7 @@ public interface IDialogService
 public interface ILockScreen { }
 
 /// <summary>Shows dialogs on the Shell, or on the window's page when the Shell is not the root.</summary>
-public class PageDialogService : IDialogService
+public class PageDialogService(ILogger<PageDialogService>? logger = null) : IDialogService
 {
     // Shell.Current is null whenever the root page is not the Shell, e.g. on the lock screen.
     private static Page? CurrentPage => Shell.Current ?? Application.Current?.Windows.FirstOrDefault()?.Page;
@@ -38,7 +38,7 @@ public class PageDialogService : IDialogService
     {
         if (CurrentPage is { } page) return await page.DisplayAlertAsync(title, message, accept, cancel);
 
-        System.Diagnostics.Debug.WriteLine($"No page to ask '{title}' on; treating it as declined.");
+        logger?.LogWarning("No page to ask a question on; treating it as declined.");
         return false;
     }
 
@@ -47,7 +47,7 @@ public class PageDialogService : IDialogService
         if (CurrentPage is { } page)
             return await page.DisplayPromptAsync(title, message, maxLength: maxLength, keyboard: keyboard, initialValue: initialValue);
 
-        System.Diagnostics.Debug.WriteLine($"No page to ask '{title}' on; treating it as cancelled.");
+        logger?.LogWarning("No page to ask for text on; treating it as cancelled.");
         return null;
     }
 
@@ -55,14 +55,14 @@ public class PageDialogService : IDialogService
     {
         if (CurrentPage is { } page) return await page.DisplayActionSheetAsync(title, cancel, null, buttons);
 
-        System.Diagnostics.Debug.WriteLine($"No page to offer '{title}' on; treating it as cancelled.");
+        logger?.LogWarning("No page to offer choices on; treating it as cancelled.");
         return null;
     }
 
     public async Task AlertAsync(string title, string message, string cancel)
     {
         if (CurrentPage is { } page) await page.DisplayAlertAsync(title, message, cancel);
-        else System.Diagnostics.Debug.WriteLine($"No page to show '{title}: {message}' on.");
+        else logger?.LogWarning("No page to show a message on.");
     }
 }
 

@@ -8,6 +8,7 @@ namespace ShubhMatchManager.Features.Reports;
 public partial class ReportsViewModel : ObservableObject
 {
     private readonly IReportService _reportService;
+    private readonly ILogger<ReportsViewModel>? _logger;
 
         [ObservableProperty] private int totalProfiles;
         [ObservableProperty] private int maleCount;
@@ -26,8 +27,9 @@ public partial class ReportsViewModel : ObservableObject
 
     public ObservableCollection<MonthlyIncome> MonthlyIncomeData { get; } = new();
 
-    public ReportsViewModel(IReportService reportService)
+    public ReportsViewModel(IReportService reportService, ILogger<ReportsViewModel>? logger = null)
     {
+        _logger = logger;
         SelectedYear = DateTime.Now.Year;
         _reportService = reportService;
     }
@@ -83,7 +85,7 @@ public partial class ReportsViewModel : ObservableObject
         catch (Exception ex)
         {
             // Report the failure instead of silently showing stale or fabricated numbers.
-            System.Diagnostics.Debug.WriteLine($"Reports load failed for year {SelectedYear}: {ex}");
+            _logger?.LogError(ex, "Loading the reports for {Year} failed.", SelectedYear);
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Nav_Reports", "Reports"),

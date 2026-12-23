@@ -17,7 +17,7 @@ public interface IFileStorageService
     Task<bool> FileExistsAsync(string filePath);
 }
 
-public class FileStorageService : IFileStorageService
+public class FileStorageService(ILogger<FileStorageService>? logger = null) : IFileStorageService
 {
     private static readonly StringComparison PathComparison = OperatingSystem.IsWindows()
         ? StringComparison.OrdinalIgnoreCase
@@ -56,8 +56,7 @@ public class FileStorageService : IFileStorageService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"SavePhotoAsync failed for profile '{profileId}' from '{sourceFilePath}': {ex}");
+            logger?.LogError(ex, "Saving a profile photo failed.");
             return null;
         }
     }
@@ -81,8 +80,7 @@ public class FileStorageService : IFileStorageService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"ImportPhotoAsync failed for profile '{profileId}' from '{sourceFilePath}': {ex}");
+            logger?.LogError(ex, "Importing a profile photo failed.");
             return null;
         }
     }
@@ -100,7 +98,7 @@ public class FileStorageService : IFileStorageService
                 try { File.Delete(file); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Could not delete removed photo '{file}': {ex}");
+                    logger?.LogWarning(ex, "Deleting a removed photo failed.");
                 }
             }
         });
@@ -129,14 +127,12 @@ public class FileStorageService : IFileStorageService
         }
         catch (ArgumentException ex)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"SaveDocumentAsync rejected file name '{fileName}' for profile '{profileId}': {ex.Message}");
+            logger?.LogWarning(ex, "A document was refused because of its file name.");
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"SaveDocumentAsync failed for profile '{profileId}' from '{sourceFilePath}': {ex}");
+            logger?.LogError(ex, "Saving a profile document failed.");
             return null;
         }
     }

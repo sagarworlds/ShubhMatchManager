@@ -31,12 +31,15 @@ public class BackupService : IBackupService
     private readonly SemaphoreSlim _ioLock = new(1, 1);
     private readonly string? _dbPathOverride;
     private readonly string? _backupsFolderOverride;
+    private readonly ILogger<BackupService>? _logger;
 
-    public BackupService(IDbContextFactory<AppDbContext> factory)
-        : this(factory, dbPath: null, backupsFolder: null) { }
+    public BackupService(IDbContextFactory<AppDbContext> factory, ILogger<BackupService>? logger = null)
+        : this(factory, dbPath: null, backupsFolder: null, logger) { }
 
-    internal BackupService(IDbContextFactory<AppDbContext> factory, string? dbPath, string? backupsFolder)
+    internal BackupService(IDbContextFactory<AppDbContext> factory, string? dbPath, string? backupsFolder,
+        ILogger<BackupService>? logger = null)
     {
+        _logger = logger;
         _factory = factory;
         _dbPathOverride = dbPath;
         _backupsFolderOverride = backupsFolder;
@@ -86,7 +89,7 @@ public class BackupService : IBackupService
         }
         catch (Exception ex) when (ex is SqliteException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine($"CreateBackupAsync failed: {ex}");
+            _logger?.LogError(ex, "Creating a backup failed.");
             return null;
         }
         finally
@@ -95,7 +98,7 @@ public class BackupService : IBackupService
         }
     }
 
-    private static void PruneOldBackups(string backupsFolder)
+    private void PruneOldBackups(string backupsFolder)
     {
         try
         {
@@ -115,13 +118,13 @@ public class BackupService : IBackupService
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    System.Diagnostics.Debug.WriteLine($"PruneOldBackups failed for '{old.Name}': {ex.Message}");
+                    _logger?.LogWarning(ex, "Deleting an old backup failed.");
                 }
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine($"PruneOldBackups scan failed: {ex.Message}");
+            _logger?.LogWarning(ex, "Looking for old backups to delete failed.");
         }
     }
 
@@ -160,11 +163,11 @@ public class BackupService : IBackupService
             // Stale sidecars from an interrupted restore would be replayed into the new copy.
             DeleteDatabaseFiles(stagedPath);
             await Task.Run(() => File.Copy(backupFilePath, stagedPath, overwrite: true));
-            return await RestoreFromStagedFileAsync(stagedPath, dbPath, backupFilePath);
+            return await RestoreFromStagedFileAsync(stagedPath, dbPath);
         }
         catch (Exception ex) when (IsRestoreFailure(ex))
         {
-            System.Diagnostics.Debug.WriteLine($"RestoreBackupAsync failed for '{backupFilePath}': {ex}");
+            _logger?.LogError(ex, "Restoring a backup failed.");
             return false;
         }
         finally
@@ -196,11 +199,11 @@ public class BackupService : IBackupService
                 await sourceStream.CopyToAsync(fs);
             }
 
-            return await RestoreFromStagedFileAsync(stagedPath, dbPath, sourceFileName ?? "imported backup");
+            return await RestoreFromStagedFileAsync(stagedPath, dbPath);
         }
         catch (Exception ex) when (IsRestoreFailure(ex))
         {
-            System.Diagnostics.Debug.WriteLine($"ImportAndRestoreBackupAsync failed for '{sourceFileName}': {ex}");
+            _logger?.LogError(ex, "Importing a backup failed.");
             return false;
         }
         finally
@@ -216,11 +219,11 @@ public class BackupService : IBackupService
         or InvalidOperationException or InvalidCastException or FormatException or OverflowException
         or InvalidDataException or IOException or UnauthorizedAccessException;
 
-    private static async Task<bool> RestoreFromStagedFileAsync(string stagedPath, string dbPath, string sourceLabel)
+    private async Task<bool> RestoreFromStagedFileAsync(string stagedPath, string dbPath)
     {
         if (!await Task.Run(() => IsValidBackupDatabase(stagedPath)))
         {
-            System.Diagnostics.Debug.WriteLine($"RestoreBackup: '{sourceLabel}' is not a valid Shubh Match Manager SQLite database.");
+            _logger?.LogWarning("The chosen file is not a backup of this app; nothing was restored.");
             return false;
         }
 
@@ -255,7 +258,7 @@ public class BackupService : IBackupService
         DatabaseInitializer.VerifySchema(staged);
     }
 
-    private static void ReplaceLiveDatabase(string stagedPath, string dbPath)
+    private void ReplaceLiveDatabase(string stagedPath, string dbPath)
     {
         // Drop idle pooled connections so none of them keeps pages of the old data.
         SqliteConnection.ClearAllPools();
@@ -267,7 +270,7 @@ public class BackupService : IBackupService
         {
             // The staged copy passed its checks, so the damage is in the current file: the very
             // situation a restore is for. Set it aside (never delete it) and move the copy in.
-            System.Diagnostics.Debug.WriteLine($"Live database is damaged ({ex.SqliteErrorCode}); setting it aside: {ex.Message}");
+            _logger?.LogError(ex, "The live database is damaged (SQLite error {Code}); setting it aside.", ex.SqliteErrorCode);
             SwapOutDamagedDatabase(stagedPath, dbPath);
         }
     }
@@ -317,12 +320,12 @@ public class BackupService : IBackupService
         }
     }
 
-    private static void DeleteDatabaseFiles(string path)
+    private void DeleteDatabaseFiles(string path)
     {
         foreach (var suffix in DatabaseFileSuffixes) TryDeleteFile(path + suffix);
     }
 
-    private static void TryDeleteFile(string path)
+    private void TryDeleteFile(string path)
     {
         try
         {
@@ -330,7 +333,7 @@ public class BackupService : IBackupService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine($"Could not delete '{path}': {ex.Message}");
+            _logger?.LogWarning(ex, "Deleting a temporary database file failed.");
         }
     }
 
@@ -359,7 +362,7 @@ public class BackupService : IBackupService
     }
 
     /// <summary>Cheap first check of the SQLite header and required application tables.</summary>
-    private static bool IsValidBackupDatabase(string path)
+    private bool IsValidBackupDatabase(string path)
     {
         if (!IsSqliteFile(path)) return false;
 
@@ -372,8 +375,9 @@ public class BackupService : IBackupService
             var count = Convert.ToInt64(cmd.ExecuteScalar());
             return count == 2;
         }
-        catch (SqliteException)
+        catch (SqliteException ex)
         {
+            _logger?.LogWarning(ex, "Reading a backup file failed.");
             return false;
         }
     }
@@ -403,8 +407,9 @@ public class BackupService : IBackupService
                     }
                     return false;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger?.LogError(ex, "Deleting a backup failed.");
                     return false;
                 }
             });

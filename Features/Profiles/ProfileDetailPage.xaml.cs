@@ -6,8 +6,11 @@ public partial class ProfileDetailPage : ContentPage
 {
     private readonly ProfileDetailViewModel _viewModel;
 
-    public ProfileDetailPage(ProfileDetailViewModel viewModel)
+    private readonly ILogger<ProfileDetailPage>? _logger;
+
+    public ProfileDetailPage(ProfileDetailViewModel viewModel, ILogger<ProfileDetailPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = _viewModel;
@@ -22,7 +25,7 @@ public partial class ProfileDetailPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"ProfileDetailPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the profile detail page failed.");
         }
     }
 }

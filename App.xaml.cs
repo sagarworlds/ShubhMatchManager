@@ -181,9 +181,10 @@ public partial class App : Application
                 _ => AppTheme.Unspecified
             };
         }
-        catch
+        catch (Exception ex)
         {
-            // Fallback to default theme if db read fails
+            // The default theme is kept.
+            _serviceProvider.GetService<ILogger<App>>()?.LogWarning(ex, "Reading the theme setting failed.");
         }
     }
 }

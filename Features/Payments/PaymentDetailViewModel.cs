@@ -13,6 +13,7 @@ public partial class PaymentDetailViewModel : ObservableObject
     private readonly IPaymentService _paymentService;
     private readonly IProfileService _profileService;
     private readonly IDialogService _dialogs;
+    private readonly ILogger<PaymentDetailViewModel>? _logger;
 
     [ObservableProperty] private string profileIdStr = string.Empty;
     [ObservableProperty] private string sideStr = string.Empty;
@@ -34,8 +35,9 @@ public partial class PaymentDetailViewModel : ObservableObject
     public ObservableCollection<PaymentLineItem> LineItems { get; } = new();
     public ObservableCollection<PaymentHistory> PaymentHistoryItems { get; } = new();
 
-    public PaymentDetailViewModel(IPaymentService paymentService, IProfileService profileService, IDialogService dialogs)
+    public PaymentDetailViewModel(IPaymentService paymentService, IProfileService profileService, IDialogService dialogs, ILogger<PaymentDetailViewModel>? logger = null)
     {
+        _logger = logger;
         _paymentService = paymentService;
         _profileService = profileService;
         _dialogs = dialogs;
@@ -77,6 +79,7 @@ public partial class PaymentDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Loading the payment details failed.");
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
                 if (Shell.Current is not null)
@@ -126,6 +129,7 @@ public partial class PaymentDetailViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, "Deleting a payment entry failed.");
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
                     if (Shell.Current is not null)
@@ -165,6 +169,7 @@ public partial class PaymentDetailViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, "Changing a payment entry failed.");
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
                     if (Shell.Current is not null)
@@ -197,6 +202,7 @@ public partial class PaymentDetailViewModel : ObservableObject
             }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, "Deleting a fee line failed.");
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
                     if (Shell.Current is not null)

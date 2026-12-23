@@ -11,6 +11,7 @@ namespace ShubhMatchManager.Features.Matches;
 public partial class MatchListViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
+    private readonly ILogger<MatchListViewModel>? _logger;
 
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private string selectedStatusFilter;
@@ -20,8 +21,9 @@ public partial class MatchListViewModel : ObservableObject
     public ObservableCollection<MatchRecord> FilteredMatches { get; } = new();
     public ObservableCollection<string> StatusFilters { get; } = new(new[] { "All", "AutoPending", "Suggested", "FamilyContacted", "MeetingDone", "Accepted", "Rejected", "Married" });
 
-    public MatchListViewModel(IMatchService matchService)
+    public MatchListViewModel(IMatchService matchService, ILogger<MatchListViewModel>? logger = null)
     {
+        _logger = logger;
         SelectedStatusFilter = "All";
         _matchService = matchService;
     }
@@ -48,7 +50,7 @@ public partial class MatchListViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MatchList load failed: {ex}");
+            _logger?.LogError(ex, "Loading the match list failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),

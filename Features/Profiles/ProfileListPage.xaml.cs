@@ -6,8 +6,11 @@ public partial class ProfileListPage : ContentPage
 {
     private readonly ProfileListViewModel _viewModel;
 
-    public ProfileListPage(ProfileListViewModel viewModel)
+    private readonly ILogger<ProfileListPage>? _logger;
+
+    public ProfileListPage(ProfileListViewModel viewModel, ILogger<ProfileListPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = _viewModel;
@@ -22,7 +25,7 @@ public partial class ProfileListPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"ProfileListPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the profile list page failed.");
         }
     }
 }

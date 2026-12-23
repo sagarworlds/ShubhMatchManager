@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Payments;
 
 public partial class AddPaymentPage : ContentPage
 {
-    public AddPaymentPage(AddPaymentViewModel viewModel)
+    private readonly ILogger<AddPaymentPage>? _logger;
+
+    public AddPaymentPage(AddPaymentViewModel viewModel, ILogger<AddPaymentPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -22,7 +25,7 @@ public partial class AddPaymentPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"AddPaymentPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the add payment page failed.");
         }
     }
 }

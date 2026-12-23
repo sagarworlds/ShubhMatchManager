@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Reports;
 
 public partial class ReportsPage : ContentPage
 {
-    public ReportsPage(ReportsViewModel viewModel)
+    private readonly ILogger<ReportsPage>? _logger;
+
+    public ReportsPage(ReportsViewModel viewModel, ILogger<ReportsPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -20,7 +23,7 @@ public partial class ReportsPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"ReportsPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the reports page failed.");
         }
     }
 }

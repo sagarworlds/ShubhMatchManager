@@ -9,14 +9,16 @@ namespace ShubhMatchManager.Features.Marriages;
 public partial class MarriageListViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
+    private readonly ILogger<MarriageListViewModel>? _logger;
 
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private int totalMarriages;
 
     public ObservableCollection<Marriage> Marriages { get; } = new();
 
-    public MarriageListViewModel(IMatchService matchService)
+    public MarriageListViewModel(IMatchService matchService, ILogger<MarriageListViewModel>? logger = null)
     {
+        _logger = logger;
         _matchService = matchService;
     }
 
@@ -36,7 +38,7 @@ public partial class MarriageListViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MarriageList load failed: {ex}");
+            _logger?.LogError(ex, "Loading the marriage list failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),

@@ -4,8 +4,11 @@ public partial class SettingsPage : ContentPage
 {
     private readonly SettingsViewModel _viewModel;
 
-    public SettingsPage(SettingsViewModel viewModel)
+    private readonly ILogger<SettingsPage>? _logger;
+
+    public SettingsPage(SettingsViewModel viewModel, ILogger<SettingsPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
     }
@@ -21,7 +24,7 @@ public partial class SettingsPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"SettingsPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the settings page failed.");
         }
     }
 }

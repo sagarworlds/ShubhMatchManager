@@ -11,6 +11,7 @@ public record PaymentSummaryItem(Profile Profile, decimal Balance, PaymentSide S
 public partial class PaymentListViewModel : ObservableObject
 {
     private readonly IPaymentService _paymentService;
+    private readonly ILogger<PaymentListViewModel>? _logger;
 
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private decimal totalPendingAmount;
@@ -19,8 +20,9 @@ public partial class PaymentListViewModel : ObservableObject
     public ObservableCollection<PaymentSummaryItem> PendingItems { get; } = new();
     private List<PaymentSummaryItem> _allPendingItems = new();
 
-    public PaymentListViewModel(IPaymentService paymentService)
+    public PaymentListViewModel(IPaymentService paymentService, ILogger<PaymentListViewModel>? logger = null)
     {
+        _logger = logger;
         SearchText = string.Empty;
         _paymentService = paymentService;
         PropertyChanged += (_, e) =>
@@ -46,6 +48,7 @@ public partial class PaymentListViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Loading the payment list failed.");
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
                 if (Shell.Current is not null)

@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Lock;
 
 public partial class LockPage : ContentPage, ILockScreen
 {
-    public LockPage(LockViewModel viewModel)
+    private readonly ILogger<LockPage>? _logger;
+
+    public LockPage(LockViewModel viewModel, ILogger<LockPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -22,7 +25,7 @@ public partial class LockPage : ContentPage, ILockScreen
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"LockPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Unlocking from the lock screen failed.");
         }
     }
 }

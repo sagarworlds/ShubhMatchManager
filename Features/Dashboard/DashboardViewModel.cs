@@ -12,6 +12,7 @@ public partial class DashboardViewModel : ObservableObject
     private readonly IReportService _reportService;
     private readonly IProfileService _profileService;
     private readonly IDbContextFactory<AppDbContext> _factory;
+    private readonly ILogger<DashboardViewModel>? _logger;
 
         [ObservableProperty] private int totalMale;
         [ObservableProperty] private int totalFemale;
@@ -34,8 +35,9 @@ public partial class DashboardViewModel : ObservableObject
         [ObservableProperty] private bool isRefreshing;
         private bool _isLoadingData;
 
-    public DashboardViewModel(IReportService reportService, IProfileService profileService, IDbContextFactory<AppDbContext> factory)
+    public DashboardViewModel(IReportService reportService, IProfileService profileService, IDbContextFactory<AppDbContext> factory, ILogger<DashboardViewModel>? logger = null)
     {
+        _logger = logger;
         RecentProfiles = new();
         GreetingText = string.Empty;
         _reportService = reportService;
@@ -94,6 +96,7 @@ public partial class DashboardViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Loading the dashboard failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),

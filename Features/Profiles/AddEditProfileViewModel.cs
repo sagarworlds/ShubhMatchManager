@@ -15,12 +15,14 @@ public partial class AddEditProfileViewModel : ObservableObject
     private readonly IMatchService _matchService;
     private readonly IDialogService _dialogs;
     private readonly IAppLockNavigator _lockNavigator;
+    private readonly ILogger<AddEditProfileViewModel>? _logger;
 
     private static readonly System.Text.RegularExpressions.Regex MobileNumberRegex = new(@"^[6-9][0-9]{9}$");
     private static readonly DateTime MinDateOfBirth = new(1900, 1, 1);
 
-    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService, IDialogService dialogs, IAppLockNavigator lockNavigator)
+    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService, IDialogService dialogs, IAppLockNavigator lockNavigator, ILogger<AddEditProfileViewModel>? logger = null)
     {
+        _logger = logger;
         EditProfileId = "";
         FullName = "";
         DateOfBirth = DateTime.Now.AddYears(-20);
@@ -57,7 +59,7 @@ public partial class AddEditProfileViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"AddEditProfileViewModel PropertyChanged error: {ex}");
+                _logger?.LogError(ex, "Updating the profile form after a change failed.");
             }
         };
     }
@@ -334,7 +336,7 @@ public partial class AddEditProfileViewModel : ObservableObject
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Auto-match failed for profile {profile.Id}: {ex}");
+                    _logger?.LogError(ex, "Matching profile {ProfileRowId} automatically failed.", profile.Id);
                 }
             }
 
@@ -347,7 +349,7 @@ public partial class AddEditProfileViewModel : ObservableObject
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
             // e.g. unique ProfileId race or a locked database: report instead of crashing the command.
-            System.Diagnostics.Debug.WriteLine($"SaveAsync failed for profile '{EditProfileId}': {ex}");
+            _logger?.LogError(ex, "Saving a profile failed.");
             await ReportAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.Format("AddEditProfile_SaveFailedFormat", "Could not save the profile: {0}", ex.Message));
@@ -409,7 +411,7 @@ public partial class AddEditProfileViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"PickPhotosAsync failed: {ex.Message}");
+            _logger?.LogWarning(ex, "Picking photos failed.");
             await ReportAsync(
                 LocalizationResourceManager.Instance.GetString("AddEditProfile_PhotosTitle", "Photos"),
                 LocalizationResourceManager.Instance.Format("AddEditProfile_PickPhotosFailedFormat", "Unable to pick photos: {0}", ex.Message));

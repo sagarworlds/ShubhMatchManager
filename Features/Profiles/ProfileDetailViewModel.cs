@@ -16,6 +16,7 @@ public partial class ProfileDetailViewModel : ObservableObject
     private readonly IPdfExportService _pdfExportService;
     private readonly IDialogService _dialogs;
     private readonly IAppLockNavigator _lockNavigator;
+    private readonly ILogger<ProfileDetailViewModel>? _logger;
 
         [ObservableProperty] private string profileId;
 
@@ -48,8 +49,10 @@ public partial class ProfileDetailViewModel : ObservableObject
         IPaymentService paymentService,
         IPdfExportService pdfExportService,
         IDialogService dialogs,
-        IAppLockNavigator lockNavigator)
+        IAppLockNavigator lockNavigator,
+        ILogger<ProfileDetailViewModel>? logger = null)
     {
+        _logger = logger;
         ProfileId = string.Empty;
         _profileService = profileService;
         _matchService = matchService;
@@ -110,7 +113,7 @@ public partial class ProfileDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"ProfileDetail load failed: {ex}");
+            _logger?.LogError(ex, "Loading the profile details failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
@@ -158,7 +161,7 @@ public partial class ProfileDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"PhoneDialer failed: {ex.Message}");
+            _logger?.LogWarning(ex, "Opening the phone dialer failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("ProfileDetail_CallErrorTitle", "Call Error"),
@@ -191,6 +194,7 @@ public partial class ProfileDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogWarning(ex, "Opening WhatsApp failed.");
             await MainThread.InvokeOnMainThreadAsync(async () =>
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("ProfileDetail_WhatsAppErrorTitle", "WhatsApp Error"),
@@ -241,6 +245,7 @@ public partial class ProfileDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Exporting the bio-data PDF failed.");
             await MainThread.InvokeOnMainThreadAsync(async () =>
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("ProfileDetail_ExportErrorTitle", "Export Error"),
@@ -288,7 +293,7 @@ public partial class ProfileDetailViewModel : ObservableObject
             catch (InvalidOperationException ex)
             {
                 // Raised by the service when related records (matches) block the delete.
-                System.Diagnostics.Debug.WriteLine($"DeleteProfileAsync failed for {pid}: {ex.Message}");
+                _logger?.LogWarning(ex, "Deleting profile {ProfileRowId} was refused.", pid);
                 await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("ProfileDetail_CannotDelete", "Cannot delete profile"),
                     ex.Message,
