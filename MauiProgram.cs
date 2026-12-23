@@ -57,7 +57,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IPdfExportService, PdfExportService>();
         // Every question goes through the guard: native dialogs stay tappable over the lock screen.
         builder.Services.AddSingleton<IDialogService>(services => new LockGuardedDialogService(
-            new PageDialogService(),
+            new PageDialogService(services.GetService<ILogger<PageDialogService>>()),
             services.GetRequiredService<ISecurityService>(),
             services.GetService<ILogger<LockGuardedDialogService>>()));
         builder.Services.AddSingleton<IAppLockNavigator, AppLockNavigator>();
@@ -106,6 +106,14 @@ public static class MauiProgram
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<MorePage>();
 
+        // ── Logging ───────────────────────────────────────────────────────
+        // Debug output is compiled out of Release builds, so warnings and errors are also recorded
+        // in every build, without profile data: see AppLoggerProvider.
+        builder.Logging.AddProvider(new AppLoggerProvider(
+#if ANDROID
+            new LogcatLogSink(),
+#endif
+            new FileLogSink(Path.Combine(FileSystem.AppDataDirectory, "logs"))));
 #if DEBUG
         builder.Logging.AddDebug();
 #endif

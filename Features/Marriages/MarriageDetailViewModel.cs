@@ -10,6 +10,7 @@ public partial class MarriageDetailViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
     private readonly IDialogService _dialogs;
+    private readonly ILogger<MarriageDetailViewModel>? _logger;
 
     [ObservableProperty] private string matchRecordIdStr;
     [ObservableProperty] private MatchRecord? currentMatch;
@@ -31,8 +32,9 @@ public partial class MarriageDetailViewModel : ObservableObject
 
     public decimal TotalFinalPayment => (GroomFinalPayment ?? 0m) + (BrideFinalPayment ?? 0m);
 
-    public MarriageDetailViewModel(IMatchService matchService, IDialogService dialogs)
+    public MarriageDetailViewModel(IMatchService matchService, IDialogService dialogs, ILogger<MarriageDetailViewModel>? logger = null)
     {
+        _logger = logger;
         _matchService = matchService;
         _dialogs = dialogs;
         MatchRecordIdStr = string.Empty;
@@ -86,7 +88,7 @@ public partial class MarriageDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MarriageDetail load failed: {ex}");
+            _logger?.LogError(ex, "Loading the marriage details failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
@@ -150,7 +152,7 @@ public partial class MarriageDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MarriageDetail save failed: {ex}");
+            _logger?.LogError(ex, "Saving the marriage record failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),

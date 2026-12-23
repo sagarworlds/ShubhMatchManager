@@ -12,6 +12,7 @@ public partial class ProfileListViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;
     private readonly IDialogService _dialogs;
+    private readonly ILogger<ProfileListViewModel>? _logger;
 
     // Collections are regular auto-properties - [ObservableProperty] doesn't support ObservableCollection<T> as partial
     private ObservableCollection<Profile> _allProfiles = new();
@@ -32,8 +33,9 @@ public partial class ProfileListViewModel : ObservableObject
     [ObservableProperty] private string genderFilter;
     [ObservableProperty] private bool isLoading;
 
-    public ProfileListViewModel(IProfileService profileService, IDialogService dialogs)
+    public ProfileListViewModel(IProfileService profileService, IDialogService dialogs, ILogger<ProfileListViewModel>? logger = null)
     {
+        _logger = logger;
         SearchText = string.Empty;
         GenderFilter = "All";
         _profileService = profileService;
@@ -57,7 +59,7 @@ public partial class ProfileListViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"ProfileList load failed: {ex}");
+            _logger?.LogError(ex, "Loading the profile list failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),

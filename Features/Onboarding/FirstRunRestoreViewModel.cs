@@ -10,6 +10,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
     private readonly IBackupService _backupService;
     private readonly ILocalizationService _localizationService;
     private readonly IDialogService _dialogs;
+    private readonly ILogger<FirstRunRestoreViewModel>? _logger;
 
         [ObservableProperty] private bool isCheckingCloud;
         [ObservableProperty] private bool isBackupFound;
@@ -23,8 +24,10 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         ICloudBackupService cloudBackupService,
         IBackupService backupService,
         ILocalizationService localizationService,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        ILogger<FirstRunRestoreViewModel>? logger = null)
     {
+        _logger = logger;
         IsCheckingCloud = true;
         BackupDateText = string.Empty;
         BackupSizeText = string.Empty;
@@ -66,8 +69,9 @@ public partial class FirstRunRestoreViewModel : ObservableObject
                 StatusMessage = "No cloud backups found. Ready to start fresh!";
             }
         }
-        catch
+        catch (Exception ex)
         {
+            _logger?.LogWarning(ex, "Checking for a cloud backup failed.");
             IsBackupFound = false;
             StatusMessage = "Could not check cloud backups. You can start fresh.";
         }
@@ -101,6 +105,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Restoring the cloud backup failed.");
             await _dialogs.AlertAsync("Error", $"Restore failed: {ex.Message}", "OK");
         }
         finally
@@ -165,6 +170,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Restoring from a backup file failed.");
             await _dialogs.AlertAsync(
                 _localizationService.GetString("Common_Error"),
                 string.Format(_localizationService.GetString("Onboarding_RestoreFailedFormat"), ex.Message),

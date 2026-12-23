@@ -13,6 +13,7 @@ public partial class MatchDetailViewModel : ObservableObject
     private readonly IMatchService _matchService;
     private readonly IDialogService _dialogs;
     private readonly IAppLockNavigator _lockNavigator;
+    private readonly ILogger<MatchDetailViewModel>? _logger;
 
         [ObservableProperty] private string matchIdStr;
         [ObservableProperty] private MatchRecord? currentMatch;
@@ -25,8 +26,9 @@ public partial class MatchDetailViewModel : ObservableObject
     
     public ObservableCollection<Meeting> Meetings { get; } = new();
 
-    public MatchDetailViewModel(IMatchService matchService, IDialogService dialogs, IAppLockNavigator lockNavigator)
+    public MatchDetailViewModel(IMatchService matchService, IDialogService dialogs, IAppLockNavigator lockNavigator, ILogger<MatchDetailViewModel>? logger = null)
     {
+        _logger = logger;
         MatchIdStr = string.Empty;
         EditableNotes = string.Empty;
         CompatibilityBreakdown = new();
@@ -73,7 +75,7 @@ public partial class MatchDetailViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MatchDetail load failed for match {MatchIdStr}: {ex}");
+            _logger?.LogError(ex, "Loading match {MatchId} failed.", MatchIdStr);
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("MatchDetail_Title", "Match"),
@@ -86,7 +88,7 @@ public partial class MatchDetailViewModel : ObservableObject
         }
     }
 
-    private static List<dynamic> ParseBreakdown(string? json)
+    private List<dynamic> ParseBreakdown(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return new();
         try
@@ -96,7 +98,7 @@ public partial class MatchDetailViewModel : ObservableObject
         }
         catch (System.Text.Json.JsonException ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Invalid compatibility breakdown JSON: {ex.Message}");
+            _logger?.LogWarning(ex, "A match's compatibility breakdown could not be read.");
             return new();
         }
     }
@@ -145,7 +147,7 @@ public partial class MatchDetailViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
             {
-                System.Diagnostics.Debug.WriteLine($"UpdateStatus failed for match {CurrentMatch.Id}: {ex}");
+                _logger?.LogError(ex, "Updating the status of match {MatchId} failed.", CurrentMatch.Id);
                 var msg = ex is InvalidOperationException
                     ? ex.Message
                     : LocalizationResourceManager.Instance.GetString("MatchDetail_UpdateStatusFailed", "Could not update the status.");
@@ -191,7 +193,7 @@ public partial class MatchDetailViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
-            System.Diagnostics.Debug.WriteLine($"AddMeeting failed for match {CurrentMatch.Id}: {ex}");
+            _logger?.LogError(ex, "Adding a meeting to match {MatchId} failed.", CurrentMatch.Id);
             await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.GetString("MatchDetail_SaveMeetingFailed", "Could not save the meeting."),
@@ -214,7 +216,7 @@ public partial class MatchDetailViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
-            System.Diagnostics.Debug.WriteLine($"SaveNotes failed for match {CurrentMatch.Id}: {ex}");
+            _logger?.LogError(ex, "Saving the notes of match {MatchId} failed.", CurrentMatch.Id);
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
@@ -245,7 +247,7 @@ public partial class MatchDetailViewModel : ObservableObject
         catch (Exception ex) when (ex is DbException or InvalidOperationException)
         {
             // The user cannot agree to a delete whose extent is unknown, so do not offer it.
-            System.Diagnostics.Debug.WriteLine($"Could not count what deleting match {CurrentMatch.Id} removes: {ex}");
+            _logger?.LogError(ex, "Counting what deleting match {MatchId} removes failed.", CurrentMatch.Id);
             await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteFailed", "Could not delete the match (it may have related records)."),
@@ -268,7 +270,7 @@ public partial class MatchDetailViewModel : ObservableObject
             }
             catch (DbUpdateException ex)
             {
-                System.Diagnostics.Debug.WriteLine($"DeleteMatch failed for match {CurrentMatch.Id}: {ex}");
+                _logger?.LogError(ex, "Deleting match {MatchId} failed.", CurrentMatch.Id);
                 await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                     LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteFailed", "Could not delete the match (it may have related records)."),

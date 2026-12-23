@@ -11,6 +11,7 @@ public partial class MatchResultsViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
     private readonly IProfileService _profileService;
+    private readonly ILogger<MatchResultsViewModel>? _logger;
 
     public static List<Profile>? CachedResults { get; set; }
     public static Profile? CachedBaseProfile { get; set; }
@@ -20,8 +21,9 @@ public partial class MatchResultsViewModel : ObservableObject
 
     public ObservableCollection<MatchResultItem> MatchResults { get; } = new();
 
-    public MatchResultsViewModel(IMatchService matchService, IProfileService profileService)
+    public MatchResultsViewModel(IMatchService matchService, IProfileService profileService, ILogger<MatchResultsViewModel>? logger = null)
     {
+        _logger = logger;
         _matchService = matchService;
         _profileService = profileService;
     }
@@ -104,8 +106,7 @@ public partial class MatchResultsViewModel : ObservableObject
         catch (InvalidOperationException ex)
         {
             // Thrown for missing profiles or an invalid groom/bride gender pairing.
-            System.Diagnostics.Debug.WriteLine(
-                $"CreateMatchAsync failed (base={BaseProfile.Id}, candidate={candidate.Id}): {ex.Message}");
+            _logger?.LogWarning(ex, "Creating a match between profiles {ProfileRowId} and {CandidateRowId} was refused.", BaseProfile.Id, candidate.Id);
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("MatchResults_CannotCreateTitle", "Cannot create match"),

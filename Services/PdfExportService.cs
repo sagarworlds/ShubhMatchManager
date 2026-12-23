@@ -30,14 +30,17 @@ public class PdfExportService : IPdfExportService
 {
     private readonly IBioDataPdfWriter? _pdfWriter;
     private readonly string? _outputDirectory;
+    private readonly ILogger<PdfExportService>? _logger;
 
     /// <param name="pdfWriter">
     /// Registered only where the platform can draw a PDF (Android). Without one the bio-data is
     /// exported as an HTML page.
     /// </param>
     /// <param name="outputDirectory">Where to write; the app's cache directory if null.</param>
-    public PdfExportService(IBioDataPdfWriter? pdfWriter = null, string? outputDirectory = null)
+    public PdfExportService(IBioDataPdfWriter? pdfWriter = null, string? outputDirectory = null,
+        ILogger<PdfExportService>? logger = null)
     {
+        _logger = logger;
         _pdfWriter = pdfWriter;
         _outputDirectory = outputDirectory;
     }
@@ -165,7 +168,7 @@ public class PdfExportService : IPdfExportService
         return sb.ToString();
     }
 
-    private static async Task<string?> TryGetPhotoDataUriAsync(string? path)
+    private async Task<string?> TryGetPhotoDataUriAsync(string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
 
@@ -187,7 +190,7 @@ public class PdfExportService : IPdfExportService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // The export still works without the photo; log why it is missing.
-            System.Diagnostics.Debug.WriteLine($"PdfExport: could not embed photo '{path}': {ex}");
+            _logger?.LogWarning(ex, "A photo could not be embedded in the exported bio-data.");
             return null;
         }
     }

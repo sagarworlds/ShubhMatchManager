@@ -8,13 +8,13 @@ namespace ShubhMatchManager.Services;
 /// Writes bio-data PDFs with Android's own PdfDocument. Text goes through the system text engine,
 /// which shapes Devanagari and falls back to a Devanagari font.
 /// </summary>
-public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
+public sealed class AndroidBioDataPdfWriter(ILogger<AndroidBioDataPdfWriter>? logger = null) : IBioDataPdfWriter
 {
     public Task WriteAsync(BioDataDocument document, string filePath) => Task.Run(() => Write(document, filePath));
 
-    private static void Write(BioDataDocument document, string filePath)
+    private void Write(BioDataDocument document, string filePath)
     {
-        using var painter = new Painter();
+        using var painter = new Painter(logger);
         var pages = BioDataPageLayout.Arrange(document, painter);
 
         using var pdf = new PdfDocument();
@@ -45,7 +45,7 @@ public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
         }
     }
 
-    private sealed class Painter : IBioDataTextMeasurer, IDisposable
+    private sealed class Painter(ILogger? logger) : IBioDataTextMeasurer, IDisposable
     {
         private readonly Dictionary<BioDataTextStyle, Droid.Paint> _textPaints = new();
 
@@ -87,13 +87,13 @@ public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
 
         private static Droid.Color ToColor(uint argb) => new(unchecked((int)argb));
 
-        private static void DrawPhoto(Droid.Canvas canvas, BioDataPhoto photo)
+        private void DrawPhoto(Droid.Canvas canvas, BioDataPhoto photo)
         {
             // Three pixels per point (216 dpi) is sharp in print without bloating the file.
             using var bitmap = LoadUpright(photo.Path, (int)photo.Size * 3);
             if (bitmap is null)
             {
-                System.Diagnostics.Debug.WriteLine($"PdfExport: could not decode photo '{photo.Path}'.");
+                logger?.LogWarning("A photo could not be decoded and was left out of the PDF.");
                 return;
             }
 
@@ -107,7 +107,7 @@ public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
         }
 
         /// <summary>Decodes a photo at reduced size, turned as its EXIF tag says. Null if unreadable.</summary>
-        private static Droid.Bitmap? LoadUpright(string path, int minimumSide)
+        private Droid.Bitmap? LoadUpright(string path, int minimumSide)
         {
             using var options = new Droid.BitmapFactory.Options { InJustDecodeBounds = true };
             Droid.BitmapFactory.DecodeFile(path, options);
@@ -133,7 +133,7 @@ public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
             return upright;
         }
 
-        private static int ReadOrientationTag(string path)
+        private int ReadOrientationTag(string path)
         {
             try
             {
@@ -143,7 +143,7 @@ public sealed class AndroidBioDataPdfWriter : IBioDataPdfWriter
             catch (Java.IO.IOException ex)
             {
                 // The photo is still usable, only possibly sideways.
-                System.Diagnostics.Debug.WriteLine($"PdfExport: could not read EXIF of '{path}': {ex}");
+                logger?.LogWarning(ex, "A photo's orientation could not be read.");
                 return 1;
             }
         }

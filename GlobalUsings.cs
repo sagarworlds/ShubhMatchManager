@@ -4,6 +4,7 @@ global using System.Collections.ObjectModel;
 global using System.Linq;
 global using System.Threading.Tasks;
 global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.Logging;
 global using CommunityToolkit.Mvvm.ComponentModel;
 global using CommunityToolkit.Mvvm.Input;
 global using ShubhMatchManager.Models;

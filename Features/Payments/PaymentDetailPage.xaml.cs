@@ -4,8 +4,11 @@ public partial class PaymentDetailPage : ContentPage
 {
     private readonly PaymentDetailViewModel _viewModel;
 
-    public PaymentDetailPage(PaymentDetailViewModel viewModel)
+    private readonly ILogger<PaymentDetailPage>? _logger;
+
+    public PaymentDetailPage(PaymentDetailViewModel viewModel, ILogger<PaymentDetailPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
     }
@@ -19,7 +22,7 @@ public partial class PaymentDetailPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"PaymentDetailPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the payment detail page failed.");
         }
     }
 }

@@ -19,11 +19,13 @@ public class CloudBackupService : ICloudBackupService
     private const string LastAutoBackupTimestampKey = "LastLocalAutoBackupTimestamp";
 
     private readonly IBackupService _localBackupService;
+    private readonly ILogger<CloudBackupService>? _logger;
     private readonly SemaphoreSlim _autoBackupLock = new(1, 1);
 
-    public CloudBackupService(IBackupService localBackupService)
+    public CloudBackupService(IBackupService localBackupService, ILogger<CloudBackupService>? logger = null)
     {
         _localBackupService = localBackupService;
+        _logger = logger;
     }
 
     public Task<bool> IsCloudAvailableAsync()
@@ -71,7 +73,7 @@ public class CloudBackupService : ICloudBackupService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"PerformDailyAutoBackupCheckAsync failed: {ex.Message}");
+            _logger?.LogError(ex, "The daily automatic backup failed.");
         }
         finally
         {

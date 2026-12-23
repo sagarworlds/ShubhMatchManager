@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Search;
 
 public partial class SearchPage : ContentPage
 {
-    public SearchPage(SearchViewModel viewModel)
+    private readonly ILogger<SearchPage>? _logger;
+
+    public SearchPage(SearchViewModel viewModel, ILogger<SearchPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -22,7 +25,7 @@ public partial class SearchPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"SearchPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the search page failed.");
         }
     }
 }

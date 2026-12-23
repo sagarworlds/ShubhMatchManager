@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Matches;
 
 public partial class MatchDetailPage : ContentPage
 {
-    public MatchDetailPage(MatchDetailViewModel viewModel)
+    private readonly ILogger<MatchDetailPage>? _logger;
+
+    public MatchDetailPage(MatchDetailViewModel viewModel, ILogger<MatchDetailPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -22,7 +25,7 @@ public partial class MatchDetailPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MatchDetailPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the match detail page failed.");
         }
     }
 }

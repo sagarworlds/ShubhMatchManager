@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Dashboard;
 
 public partial class DashboardPage : ContentPage
 {
-    public DashboardPage(DashboardViewModel viewModel)
+    private readonly ILogger<DashboardPage>? _logger;
+
+    public DashboardPage(DashboardViewModel viewModel, ILogger<DashboardPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -22,7 +25,7 @@ public partial class DashboardPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"DashboardPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the dashboard page failed.");
         }
     }
 }

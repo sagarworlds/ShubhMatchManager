@@ -40,7 +40,8 @@ public interface IProfileService
     Task<int> GetCountAsync(Gender? gender = null, bool activeOnly = true);
 }
 
-public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorageService fileStorage) : IProfileService
+public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorageService fileStorage,
+    ILogger<ProfileService>? logger = null) : IProfileService
 {
     private readonly IDbContextFactory<AppDbContext> _factory = factory;
     private readonly IFileStorageService _fileStorage = fileStorage;
@@ -260,8 +261,7 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
         catch (DbUpdateException ex)
         {
             db.Entry(profile).State = EntityState.Unchanged; // keep the context usable
-            System.Diagnostics.Debug.WriteLine(
-                $"DeleteAsync failed for profile {id} ({profile.ProfileId}): {ex}");
+            logger?.LogError(ex, "Deleting profile {ProfileRowId} failed because records still refer to it.", id);
             throw new InvalidOperationException(
                 "This profile cannot be deleted because it has related matches. Delete the matches first, or archive the profile instead.", ex);
         }
@@ -274,8 +274,7 @@ public class ProfileService(IDbContextFactory<AppDbContext> factory, IFileStorag
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"Profile {id} deleted but its files could not be removed: {ex}");
+            logger?.LogWarning(ex, "Profile {ProfileRowId} was deleted but its files could not be removed.", id);
         }
     }
 

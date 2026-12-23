@@ -259,7 +259,6 @@ public class SecurityService : ISecurityService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Biometric availability check failed: {ex}");
             _logger?.LogWarning(ex, "Biometric availability check failed.");
             return false;
         }
@@ -275,8 +274,6 @@ public class SecurityService : ISecurityService
             var result = await Plugin.Fingerprint.CrossFingerprint.Current.AuthenticateAsync(request);
             if (!result.Authenticated)
             {
-                System.Diagnostics.Debug.WriteLine(
-                    $"Biometric authentication did not succeed: Status={result.Status}, Error={result.ErrorMessage}");
                 _logger?.LogWarning(
                     "Biometric authentication did not succeed: Status={Status}, Error={Error}",
                     result.Status, result.ErrorMessage);
@@ -294,7 +291,6 @@ public class SecurityService : ISecurityService
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Biometric authentication failed: {ex}");
             _logger?.LogError(ex, "Biometric authentication failed.");
             _lastBiometricError = ex.Message;
             return false;
@@ -309,7 +305,7 @@ public class SecurityService : ISecurityService
         return $"{HashPrefix}${Pbkdf2Iterations}${Convert.ToHexString(hash)}";
     }
 
-    private static bool VerifyHash(string pin, string salt, string stored)
+    private bool VerifyHash(string pin, string salt, string stored)
     {
         byte[] expected;
         byte[] actual;
@@ -332,7 +328,7 @@ public class SecurityService : ISecurityService
         }
         catch (FormatException ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Stored PIN hash is malformed: {ex.Message}");
+            _logger?.LogError(ex, "The stored PIN hash is malformed.");
             return false;
         }
         // Constant-time comparison so timing does not leak how many bytes matched.

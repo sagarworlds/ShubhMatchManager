@@ -16,6 +16,7 @@ public partial class SettingsViewModel : ObservableObject
 
     private readonly IBackupService _backupService;
     private readonly IDialogService _dialogs;
+    private readonly ILogger<SettingsViewModel>? _logger;
     private bool _isApplyingLoadedSettings;
     private bool _isHandlingSecurityToggle;
 
@@ -35,8 +36,9 @@ public partial class SettingsViewModel : ObservableObject
     public ObservableCollection<FeeCategory> FeeCategories { get; } = new();
     public ObservableCollection<BackupItem> Backups { get; } = new();
 
-    public SettingsViewModel(ISecurityService securityService, IPaymentService paymentService, ILocalizationService localizationService, IBackupService backupService, IDbContextFactory<AppDbContext> factory, IDialogService dialogs)
+    public SettingsViewModel(ISecurityService securityService, IPaymentService paymentService, ILocalizationService localizationService, IBackupService backupService, IDbContextFactory<AppDbContext> factory, IDialogService dialogs, ILogger<SettingsViewModel>? logger = null)
     {
+        _logger = logger;
         BrokerName = string.Empty;
         BusinessName = string.Empty;
         MobileNumber = string.Empty;
@@ -92,7 +94,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Settings load failed: {ex}");
+            _logger?.LogError(ex, "Loading the settings failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
@@ -198,7 +200,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"HandlePinToggleAsync failed: {ex}");
+            _logger?.LogError(ex, "Turning the PIN lock on or off failed.");
             IsPinEnabled = !enable;
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
@@ -251,7 +253,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"PersistBiometricAsync failed: {ex}");
+            _logger?.LogError(ex, "Saving the biometric unlock setting failed.");
             IsBiometricEnabled = !enable;
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
@@ -534,6 +536,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            _logger?.LogError(ex, "Sharing a backup file failed.");
             if (Shell.Current is not null)
                 await Shell.Current.DisplayAlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
@@ -560,7 +563,7 @@ public partial class SettingsViewModel : ObservableObject
         catch (Exception ex)
         {
             // Last resort for a UI command: anything escaping it would crash the app.
-            System.Diagnostics.Debug.WriteLine($"ImportBackupAsync failed: {ex}");
+            _logger?.LogError(ex, "Importing a backup failed.");
             await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.Format("Settings_RestoreFailed", "Failed to restore database backup: {0}", ex.Message),

@@ -4,8 +4,11 @@ namespace ShubhMatchManager.Features.Marriages;
 
 public partial class MarriageListPage : ContentPage
 {
-    public MarriageListPage(MarriageListViewModel viewModel)
+    private readonly ILogger<MarriageListPage>? _logger;
+
+    public MarriageListPage(MarriageListViewModel viewModel, ILogger<MarriageListPage>? logger = null)
     {
+        _logger = logger;
         InitializeComponent();
         BindingContext = viewModel;
     }
@@ -20,7 +23,7 @@ public partial class MarriageListPage : ContentPage
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"MarriageListPage OnAppearing error: {ex.Message}");
+            _logger?.LogError(ex, "Loading the marriage list page failed.");
         }
     }
 }
