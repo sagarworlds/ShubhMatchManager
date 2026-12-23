@@ -45,5 +45,25 @@ jobs:
       - name: Install MAUI Android workload
         run: dotnet workload install maui-android
 
-      - name: Build Android project
-        run: dotnet build ShubhMatchManager.csproj -f net10.0-android -c Release
+      # The APK is a separate app with its own name, for testing on a phone. Installing it never touches
+      # an installed Shubh Match Manager or its data. It could not update that app anyway: each runner
+      # signs with a new throwaway key.
+      - name: Publish test APK
+        run: >
+          dotnet publish ShubhMatchManager.csproj -f net10.0-android -c Release
+          -p:ApplicationId=com.shubh.matchmanager.test -p:ApplicationTitle="Shubh Test"
+
+      - name: Check that the APK is the separate test app
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          badging=$("$aapt2" dump badging bin/Release/net10.0-android/publish/*-Signed.apk)
+          grep -E "^(package:|application-label:)" <<<"$badging"
+          grep -q "^package: name='com.shubh.matchmanager.test'" <<<"$badging"
+          grep -q "^application-label:'Shubh Test'" <<<"$badging"
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShubhMatchManager-test-apk
+          path: bin/Release/net10.0-android/publish/*-Signed.apk
+          if-no-files-found: error
