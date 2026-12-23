@@ -60,7 +60,7 @@ public class SecurityAndSettingsTests
             await db.SaveChangesAsync();
         }
 
-        var lockVm = new LockViewModel(new FakeSecurityService(), dbEnv.Factory, new EmptyServiceProvider());
+        var lockVm = new LockViewModel(new FakeSecurityService(), dbEnv.Factory, new EmptyServiceProvider(), new AppLockNavigator());
         await lockVm.OnAppearingAsync();
         Assert.False(lockVm.BiometricVisible);
     }
@@ -206,7 +206,7 @@ public class SecurityAndSettingsTests
         }
     }
 
-    private sealed class FakeSecurityService : ISecurityService
+    internal sealed class FakeSecurityService : ISecurityService
     {
         public Task WaitForUnlockAsync() => Task.CompletedTask;
         public Task<bool> IsPinLockEnabledAsync() => Task.FromResult(false);
@@ -228,7 +228,7 @@ public class SecurityAndSettingsTests
         public void SetLanguage(string languageCode) { }
     }
 
-    private sealed class EmptyServiceProvider : IServiceProvider
+    internal sealed class EmptyServiceProvider : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;
     }

@@ -15,6 +15,7 @@ public partial class ProfileDetailViewModel : ObservableObject
     private readonly IPaymentService _paymentService;
     private readonly IPdfExportService _pdfExportService;
     private readonly IDialogService _dialogs;
+    private readonly IAppLockNavigator _lockNavigator;
 
         [ObservableProperty] private string profileId;
 
@@ -46,7 +47,8 @@ public partial class ProfileDetailViewModel : ObservableObject
         IMatchService matchService,
         IPaymentService paymentService,
         IPdfExportService pdfExportService,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        IAppLockNavigator lockNavigator)
     {
         ProfileId = string.Empty;
         _profileService = profileService;
@@ -54,6 +56,7 @@ public partial class ProfileDetailViewModel : ObservableObject
         _paymentService = paymentService;
         _pdfExportService = pdfExportService;
         _dialogs = dialogs;
+        _lockNavigator = lockNavigator;
     }
 
     [RelayCommand]
@@ -292,7 +295,8 @@ public partial class ProfileDetailViewModel : ObservableObject
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                 return;
             }
-            if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
+            // Deleting can finish while the app is locked; leave the deleted profile's page once it is back.
+            await _lockNavigator.GoBackAsync();
         }
     }
 

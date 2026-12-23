@@ -60,6 +60,7 @@ public static class MauiProgram
             new PageDialogService(),
             services.GetRequiredService<ISecurityService>(),
             services.GetService<ILogger<LockGuardedDialogService>>()));
+        builder.Services.AddSingleton<IAppLockNavigator, AppLockNavigator>();
 #if ANDROID
         builder.Services.AddSingleton<IBioDataPdfWriter, AndroidBioDataPdfWriter>();
 #endif
