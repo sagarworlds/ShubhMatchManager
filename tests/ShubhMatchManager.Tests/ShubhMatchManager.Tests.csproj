@@ -51,6 +51,7 @@
     <Compile Include="..\..\Services\AppLockNavigator.cs" Link="AppSrc\Services\AppLockNavigator.cs" />
     <Compile Include="..\..\Services\AppLogging.cs" Link="AppSrc\Services\AppLogging.cs" />
     <Compile Include="..\..\Services\SecurityLocalizationService.cs" Link="AppSrc\Services\SecurityLocalizationService.cs" />
+    <Compile Include="..\..\Services\RememberedLockSettings.cs" Link="AppSrc\Services\RememberedLockSettings.cs" />
     <Compile Include="..\..\Features\Onboarding\FirstRunRestoreViewModel.cs" Link="AppSrc\Features\Onboarding\FirstRunRestoreViewModel.cs" />
     <Compile Include="..\..\Features\Dashboard\DashboardViewModel.cs" Link="AppSrc\Features\Dashboard\DashboardViewModel.cs" />
     <Compile Include="..\..\Features\Payments\AddPaymentViewModel.cs" Link="AppSrc\Features\Payments\AddPaymentViewModel.cs" />

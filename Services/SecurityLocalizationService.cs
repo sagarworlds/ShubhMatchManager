@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Resources;
 using System.Security.Cryptography;
 using System.Text;
@@ -85,10 +86,12 @@ public interface ISecurityService
     /// </summary>
     Task WaitForUnlockAsync();
     /// <summary>
-    /// Whether the PIN lock is switched on. Answers true if the setting cannot be read, so that a
-    /// caller deciding whether to act on something fails closed.
+    /// Whether the PIN lock is switched on. If the setting cannot be read, answers as it was last
+    /// read, and true if it never was, so that a caller fails closed.
     /// </summary>
     Task<bool> IsPinLockEnabledAsync();
+    /// <summary>The same as <see cref="IsPinLockEnabledAsync"/>, for app start, which cannot await.</summary>
+    bool IsPinLockEnabled();
     event EventHandler<bool>? AuthenticationChanged;
 }
 
@@ -96,6 +99,8 @@ public class SecurityService : ISecurityService
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ILogger<SecurityService>? _logger;
+    private readonly IPreferences? _preferences;
+    private readonly RememberedLockSettings _remembered;
     private bool _isAuthenticated = false;
     private string? _lastBiometricError;
 
@@ -117,37 +122,48 @@ public class SecurityService : ISecurityService
     private const string FailedAttemptsKey = "PinFailedAttempts";
     private const string LockoutUntilKey = "PinLockoutUntilUtcTicks";
 
-    public SecurityService(IDbContextFactory<AppDbContext> factory, ILogger<SecurityService>? logger = null)
+    /// <param name="factory">Creates the database contexts.</param>
+    /// <param name="logger">Records failures.</param>
+    /// <param name="preferences">Device preferences; the platform's own when not given.</param>
+    public SecurityService(
+        IDbContextFactory<AppDbContext> factory,
+        ILogger<SecurityService>? logger = null,
+        IPreferences? preferences = null)
     {
         _factory = factory;
         _logger = logger;
+        _preferences = preferences;
+        _remembered = new RememberedLockSettings(() => Store, logger);
     }
+
+    // Looked up at each use: there is no platform default when the service is constructed headless.
+    private IPreferences Store => _preferences ?? Preferences.Default;
 
     public TimeSpan GetLockoutRemaining()
     {
-        var until = new DateTime(Preferences.Get(LockoutUntilKey, 0L), DateTimeKind.Utc);
+        var until = new DateTime(Store.Get(LockoutUntilKey, 0L), DateTimeKind.Utc);
         var remaining = until - DateTime.UtcNow;
         return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
     }
 
-    private static void RegisterFailure()
+    private void RegisterFailure()
     {
         // Counter and lockout live in Preferences (not the DB) so they need no schema change.
         // NOTE: they are local to the device; they slow on-device guessing but cannot stop
         // offline cracking of a copied DB - that is what the PBKDF2 cost is for.
-        var failures = Preferences.Get(FailedAttemptsKey, 0) + 1;
-        Preferences.Set(FailedAttemptsKey, failures);
+        var failures = Store.Get(FailedAttemptsKey, 0) + 1;
+        Store.Set(FailedAttemptsKey, failures);
         if (failures < FreeAttempts) return;
 
         var exponent = Math.Min(failures - FreeAttempts, 16); // avoid overflow before the cap
         var delay = TimeSpan.FromTicks(Math.Min(BaseLockout.Ticks << exponent, MaxLockout.Ticks));
-        Preferences.Set(LockoutUntilKey, (DateTime.UtcNow + delay).Ticks);
+        Store.Set(LockoutUntilKey, (DateTime.UtcNow + delay).Ticks);
     }
 
-    private static void ResetFailures()
+    private void ResetFailures()
     {
-        Preferences.Remove(FailedAttemptsKey);
-        Preferences.Remove(LockoutUntilKey);
+        Store.Remove(FailedAttemptsKey);
+        Store.Remove(LockoutUntilKey);
     }
 
     public bool IsSessionAuthenticated => _isAuthenticated;
@@ -174,8 +190,7 @@ public class SecurityService : ISecurityService
         AuthenticationChanged += OnAuthenticationChanged;
         try
         {
-            await using var db = _factory.CreateDbContext();
-            var settings = await db.AppSettings.FindAsync(1);
+            var settings = await ReadLockSettingsAsync();
             if (settings?.IsPinEnabled != true || _isAuthenticated) return;
 
             await unlocked.Task;
@@ -187,18 +202,44 @@ public class SecurityService : ISecurityService
     }
 
     public async Task<bool> IsPinLockEnabledAsync()
+        => (await ReadLockSettingsAsync())?.IsPinEnabled == true;
+
+    public bool IsPinLockEnabled()
+    {
+        try
+        {
+            using var db = _factory.CreateDbContext();
+            var settings = db.AppSettings.Find(1);
+            _remembered.Remember(settings);
+            return settings?.IsPinEnabled == true;
+        }
+        catch (Exception ex)
+        {
+            return RecallAfter(ex).IsPinEnabled;
+        }
+    }
+
+    // The settings for locking and unlocking: from the database, else as last remembered.
+    private async Task<AppSettings?> ReadLockSettingsAsync()
     {
         try
         {
             await using var db = _factory.CreateDbContext();
             var settings = await db.AppSettings.FindAsync(1);
-            return settings?.IsPinEnabled == true;
+            _remembered.Remember(settings);
+            return settings;
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+        catch (Exception ex)
         {
-            _logger?.LogError(ex, "Could not read whether the PIN lock is on; assuming that it is.");
-            return true;
+            return RecallAfter(ex);
         }
+    }
+
+    // The catches that lead here are broad on purpose: no kind of failure may be what drops the lock.
+    private AppSettings RecallAfter(Exception ex)
+    {
+        _logger?.LogError(ex, "Could not read the PIN lock settings; using the remembered ones.");
+        return _remembered.Recall();
     }
 
     public async Task<bool> SetPinAsync(string pin)
@@ -218,6 +259,7 @@ public class SecurityService : ISecurityService
         settings.IsPinEnabled = true;
         settings.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        _remembered.Remember(settings);
         return true;
     }
 
@@ -225,8 +267,7 @@ public class SecurityService : ISecurityService
     {
         if (string.IsNullOrWhiteSpace(pin)) return false;
 
-        await using var db = _factory.CreateDbContext();
-        var settings = await db.AppSettings.FindAsync(1);
+        var settings = await ReadLockSettingsAsync();
         if (settings?.PinHash is null || settings.PinSalt is null) return false;
 
         if (GetLockoutRemaining() > TimeSpan.Zero) return false;
@@ -243,11 +284,29 @@ public class SecurityService : ISecurityService
         // Upgrade legacy SHA-256 hashes now that we hold the correct plaintext PIN.
         if (!settings.PinHash.StartsWith(HashPrefix + "$", StringComparison.Ordinal))
         {
+            await UpgradeHashAsync(pin);
+        }
+        return true;
+    }
+
+    private async Task UpgradeHashAsync(string pin)
+    {
+        try
+        {
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
+            if (settings?.PinSalt is null) return;
+
             settings.PinHash = await Task.Run(() => ComputeHash(pin, settings.PinSalt));
             settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+            _remembered.Remember(settings);
         }
-        return true;
+        catch (Exception ex) when (ex is DbException or DbUpdateException or InvalidOperationException)
+        {
+            // The PIN was right; the stronger hash can be written another time.
+            _logger?.LogWarning(ex, "Could not upgrade the stored PIN hash.");
+        }
     }
 
     public async Task<bool> IsBiometricAvailableAsync()
