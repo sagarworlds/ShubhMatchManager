@@ -82,6 +82,11 @@ public partial class App : Application
 #endif
             _dbInitialized = true;
         }
+        catch (InvalidDataException ex)
+        {
+            // An unrecognised schema is never rebuilt, not even in DEBUG: the data may be the only copy.
+            logger?.LogError(ex, "Database schema is not recognised; the data was left untouched.");
+        }
         catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
             // SQLITE_BUSY, I/O errors or an older restored schema are NOT proof the data is
