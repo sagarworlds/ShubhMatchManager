@@ -11,6 +11,7 @@ public partial class LockViewModel : ObservableObject
     private readonly ISecurityService _securityService;
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAppLockNavigator _lockNavigator;
 
     [ObservableProperty] private string pinDots;
     [ObservableProperty] private bool isLoading;
@@ -22,12 +23,14 @@ public partial class LockViewModel : ObservableObject
     public LockViewModel(
         ISecurityService securityService,
         IDbContextFactory<AppDbContext> factory,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        IAppLockNavigator lockNavigator)
     {
         PinDots = "";
         _securityService = securityService;
         _factory = factory;
         _serviceProvider = serviceProvider;
+        _lockNavigator = lockNavigator;
     }
 
     [RelayCommand]
@@ -141,7 +144,7 @@ public partial class LockViewModel : ObservableObject
         }
         else if (Application.Current?.Windows.Count > 0)
         {
-            Application.Current.Windows[0].Page = _serviceProvider.GetRequiredService<AppShell>();
+            _lockNavigator.ShowApp(Application.Current.Windows[0], () => _serviceProvider.GetRequiredService<AppShell>());
         }
     }
 

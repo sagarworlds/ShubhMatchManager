@@ -7,16 +7,18 @@ namespace ShubhMatchManager;
 public partial class App : Application
 {
     private readonly ISecurityService _security;
+    private readonly IAppLockNavigator _lockNavigator;
     private readonly ICloudBackupService _cloudBackup;
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IServiceProvider _serviceProvider;
     private bool _dbInitialized;
 
-    public App(ISecurityService security, ICloudBackupService cloudBackup, IDbContextFactory<AppDbContext> factory, IServiceProvider serviceProvider, ILocalizationService localizationService)
+    public App(ISecurityService security, ICloudBackupService cloudBackup, IDbContextFactory<AppDbContext> factory, IServiceProvider serviceProvider, ILocalizationService localizationService, IAppLockNavigator lockNavigator)
     {
         InitializeComponent();
         Helpers.LocalizationResourceManager.Instance.Init(localizationService);
         _security = security;
+        _lockNavigator = lockNavigator;
         _cloudBackup = cloudBackup;
         _factory = factory;
         _serviceProvider = serviceProvider;
@@ -145,8 +147,9 @@ public partial class App : Application
             var settings = await db.AppSettings.FindAsync(1);
             if (settings?.IsPinEnabled == true && !_security.IsSessionAuthenticated)
             {
-                if (Windows.Count > 0 && Windows[0].Page is not Features.Lock.LockPage)
-                    Windows[0].Page = _serviceProvider.GetRequiredService<Features.Lock.LockPage>();
+                // Sets the app aside instead of discarding it, so unsaved input survives the lock.
+                if (Windows.Count > 0)
+                    _lockNavigator.ShowLockScreen(Windows[0], () => _serviceProvider.GetRequiredService<Features.Lock.LockPage>());
             }
             else
             {

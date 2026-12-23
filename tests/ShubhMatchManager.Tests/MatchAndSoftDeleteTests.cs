@@ -190,7 +190,7 @@ public class MatchAndSoftDeleteTests
     private static async Task<string> AskToDeleteAsync(TestSqliteDb dbEnv, int matchId)
     {
         var dialogs = new LockedDialogTests.ScriptedDialogs();
-        var vm = new MatchDetailViewModel(new MatchService(dbEnv.Factory), dialogs) { MatchIdStr = matchId.ToString() };
+        var vm = new MatchDetailViewModel(new MatchService(dbEnv.Factory), dialogs, new AppLockNavigator()) { MatchIdStr = matchId.ToString() };
         await vm.LoadCommand.ExecuteAsync(null);
 
         await vm.DeleteMatchCommand.ExecuteAsync(null);
@@ -242,7 +242,7 @@ public class MatchAndSoftDeleteTests
         Assert.Empty(await matchService.GetByProfileIdAsync(groomId));
         Assert.True(await matchService.HasAnyMatchesAsync(groomId));
 
-        var detail = new ProfileDetailViewModel(profileService, matchService, new PaymentService(dbEnv.Factory), new PdfExportService(), new PageDialogService())
+        var detail = new ProfileDetailViewModel(profileService, matchService, new PaymentService(dbEnv.Factory), new PdfExportService(), new PageDialogService(), new AppLockNavigator())
         {
             ProfileId = groomId.ToString()
         };
@@ -265,7 +265,7 @@ public class MatchAndSoftDeleteTests
         using var dbEnv = new TestSqliteDb();
         var (profileService, matchService, groomId) = await CreateCoupleWithDeletedBrideAsync(dbEnv);
 
-        var editor = new AddEditProfileViewModel(profileService, matchService, new PageDialogService()) { EditProfileId = groomId.ToString() };
+        var editor = new AddEditProfileViewModel(profileService, matchService, new PageDialogService(), new AppLockNavigator()) { EditProfileId = groomId.ToString() };
         Assert.True(SpinWait.SpinUntil(() => editor.IsEditMode, TimeSpan.FromSeconds(5)), "Profile did not load.");
         editor.SelectedGenderIndex = (int)Gender.Female;
 
