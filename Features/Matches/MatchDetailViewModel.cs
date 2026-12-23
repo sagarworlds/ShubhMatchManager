@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using ShubhMatchManager.Models;
 using ShubhMatchManager.Services;
 using System.Collections.ObjectModel;
+using System.Data.Common;
 
 namespace ShubhMatchManager.Features.Matches;
 
@@ -232,12 +233,30 @@ public partial class MatchDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteMatchAsync()
     {
+        if (CurrentMatch is null) return;
+
+        MatchDeleteImpact impact;
+        try
+        {
+            impact = await _matchService.GetDeleteImpactAsync(CurrentMatch.Id);
+        }
+        catch (Exception ex) when (ex is DbException or InvalidOperationException)
+        {
+            // The user cannot agree to a delete whose extent is unknown, so do not offer it.
+            System.Diagnostics.Debug.WriteLine($"Could not count what deleting match {CurrentMatch.Id} removes: {ex}");
+            await _dialogs.AlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteFailed", "Could not delete the match (it may have related records)."),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            return;
+        }
+
         bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
-            LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteConfirm", "Delete match?"),
+            DescribeDelete(impact),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
             LocalizationResourceManager.Instance.GetString("Common_No", "No"));
-        if (confirm && CurrentMatch is not null)
+        if (confirm)
         {
             try
             {
@@ -253,5 +272,25 @@ public partial class MatchDetailViewModel : ObservableObject
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             }
         }
+    }
+
+    /// <summary>The delete question, followed by whatever else the delete would remove or unlink.</summary>
+    private static string DescribeDelete(MatchDeleteImpact impact)
+    {
+        var text = LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteConfirm", "Delete match?");
+
+        var alsoDeleted = new List<string>();
+        if (impact.Meetings > 0)
+            alsoDeleted.Add(LocalizationResourceManager.Instance.Format("MatchDetail_DeleteMeetingsFormat", "• Meetings: {0}", impact.Meetings));
+        if (impact.HasMarriageRecord)
+            alsoDeleted.Add(LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteMarriageRecord", "• The marriage record, with its date, final payments and remarks"));
+
+        if (alsoDeleted.Count > 0)
+            text += "\n\n" + LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteAlsoDeletes", "This also permanently deletes:") + "\n" + string.Join("\n", alsoDeleted);
+
+        if (impact.LinkedPayments > 0)
+            text += "\n\n" + LocalizationResourceManager.Instance.Format("MatchDetail_DeleteKeepsPaymentsFormat", "Linked payments are kept with their receipts, but no longer linked to a match: {0}", impact.LinkedPayments);
+
+        return text;
     }
 }

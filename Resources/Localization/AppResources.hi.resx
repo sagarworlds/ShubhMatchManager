@@ -166,9 +166,13 @@
   <data name="MatchDetail_Bride" xml:space="preserve"><value>👰 दुल्हन</value></data>
   <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>ब्रोकर नोट्स</value></data>
   <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>वर्तमान स्थिति</value></data>
+  <data name="MatchDetail_DeleteAlsoDeletes" xml:space="preserve"><value>इसके साथ ये भी हमेशा के लिए हट जाएंगे:</value></data>
   <data name="MatchDetail_DeleteConfirm" xml:space="preserve"><value>क्या मैच हटाएं?</value></data>
   <data name="MatchDetail_DeleteFailed" xml:space="preserve"><value>मैच हटाया नहीं जा सका (संबंधित रिकॉर्ड हो सकते हैं)।</value></data>
+  <data name="MatchDetail_DeleteKeepsPaymentsFormat" xml:space="preserve"><value>जुड़े भुगतान रसीदों सहित बने रहेंगे, पर किसी मैच से जुड़े नहीं रहेंगे: {0}</value></data>
+  <data name="MatchDetail_DeleteMarriageRecord" xml:space="preserve"><value>• विवाह रिकॉर्ड, उसकी तारीख, अंतिम भुगतान और टिप्पणियों सहित</value></data>
   <data name="MatchDetail_DeleteMatch" xml:space="preserve"><value>मैच हटाएं</value></data>
+  <data name="MatchDetail_DeleteMeetingsFormat" xml:space="preserve"><value>• बैठकें: {0}</value></data>
   <data name="MatchDetail_EnterDatePrompt" xml:space="preserve"><value>तिथि और समय दर्ज करें (उदा. 25-12-2026 17:30):</value></data>
   <data name="MatchDetail_EnterLocation" xml:space="preserve"><value>स्थान दर्ज करें:</value></data>
   <data name="MatchDetail_FinalizeMarriage" xml:space="preserve"><value>विवाह पक्का करें</value></data>
