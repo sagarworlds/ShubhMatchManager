@@ -368,7 +368,8 @@ public partial class AddPaymentViewModel : ObservableObject
                 LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                 message,
                 LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-            await Shell.Current.GoToAsync("..");
+            // The app may have locked while the message was open.
+            if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
         });
     }
 

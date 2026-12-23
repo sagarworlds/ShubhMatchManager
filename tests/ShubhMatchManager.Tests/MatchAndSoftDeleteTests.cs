@@ -130,7 +130,7 @@ public class MatchAndSoftDeleteTests
         Assert.Empty(await matchService.GetByProfileIdAsync(groomId));
         Assert.True(await matchService.HasAnyMatchesAsync(groomId));
 
-        var detail = new ProfileDetailViewModel(profileService, matchService, new PaymentService(dbEnv.Factory), new PdfExportService())
+        var detail = new ProfileDetailViewModel(profileService, matchService, new PaymentService(dbEnv.Factory), new PdfExportService(), new PageDialogService())
         {
             ProfileId = groomId.ToString()
         };
@@ -153,7 +153,7 @@ public class MatchAndSoftDeleteTests
         using var dbEnv = new TestSqliteDb();
         var (profileService, matchService, groomId) = await CreateCoupleWithDeletedBrideAsync(dbEnv);
 
-        var editor = new AddEditProfileViewModel(profileService, matchService) { EditProfileId = groomId.ToString() };
+        var editor = new AddEditProfileViewModel(profileService, matchService, new PageDialogService()) { EditProfileId = groomId.ToString() };
         Assert.True(SpinWait.SpinUntil(() => editor.IsEditMode, TimeSpan.FromSeconds(5)), "Profile did not load.");
         editor.SelectedGenderIndex = (int)Gender.Female;
 
@@ -183,7 +183,7 @@ public class MatchAndSoftDeleteTests
     }
 
     // Headless tests have no app data directory; these tests only care about the database.
-    private sealed class NoFileStorage : IFileStorageService
+    internal sealed class NoFileStorage : IFileStorageService
     {
         public Task<string?> SavePhotoAsync(string sourceFilePath, string profileId) => Task.FromResult<string?>(null);
         public Task<string?> ImportPhotoAsync(string sourceFilePath, string profileId) => Task.FromResult<string?>(null);

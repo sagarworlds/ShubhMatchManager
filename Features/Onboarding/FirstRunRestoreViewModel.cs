@@ -9,6 +9,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
     private readonly ICloudBackupService _cloudBackupService;
     private readonly IBackupService _backupService;
     private readonly ILocalizationService _localizationService;
+    private readonly IDialogService _dialogs;
 
         [ObservableProperty] private bool isCheckingCloud;
         [ObservableProperty] private bool isBackupFound;
@@ -21,7 +22,8 @@ public partial class FirstRunRestoreViewModel : ObservableObject
     public FirstRunRestoreViewModel(
         ICloudBackupService cloudBackupService,
         IBackupService backupService,
-        ILocalizationService localizationService)
+        ILocalizationService localizationService,
+        IDialogService dialogs)
     {
         IsCheckingCloud = true;
         BackupDateText = string.Empty;
@@ -30,6 +32,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         _cloudBackupService = cloudBackupService;
         _backupService = backupService;
         _localizationService = localizationService;
+        _dialogs = dialogs;
         StatusMessage = _localizationService.GetString("Onboarding_CheckingBackups");
     }
 
@@ -80,26 +83,25 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         IsRestoring = true;
         StatusMessage = "Downloading and restoring your candidate profiles and financial records...";
 
+        var (window, hostPage) = CurrentWindowAndPage();
         try
         {
             bool success = await _cloudBackupService.DownloadAndRestoreAsync();
             if (success)
             {
                 Preferences.Set("IsInitialSetupDone", true);
-                await ShowAlertAsync("Restore Complete! 🎉", "Your candidate profiles, payment histories, and settings have been restored successfully.", "Open App");
+                await _dialogs.AlertAsync("Restore Complete! 🎉", "Your candidate profiles, payment histories, and settings have been restored successfully.", "Open App");
 
-                // Navigate to main shell app
-                if (Application.Current?.Windows.Count > 0)
-                    Application.Current.Windows[0].Page = IPlatformApplication.Current?.Services.GetService<AppShell>();
+                OpenApp(window, hostPage);
             }
             else
             {
-                await ShowAlertAsync("Restore Error", "Failed to restore backup. Please try again or start fresh.", "OK");
+                await _dialogs.AlertAsync("Restore Error", "Failed to restore backup. Please try again or start fresh.", "OK");
             }
         }
         catch (Exception ex)
         {
-            await ShowAlertAsync("Error", $"Restore failed: {ex.Message}", "OK");
+            await _dialogs.AlertAsync("Error", $"Restore failed: {ex.Message}", "OK");
         }
         finally
         {
@@ -107,24 +109,28 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         }
     }
 
-    private static async Task ShowAlertAsync(string title, string message, string cancel)
+    private static (Window? Window, Page? Page) CurrentWindowAndPage()
     {
-        if (Shell.Current is not null)
-        {
-            await Shell.Current.DisplayAlertAsync(title, message, cancel);
-            return;
-        }
+        var window = Application.Current?.Windows.FirstOrDefault();
+        return (window, window?.Page);
+    }
 
-        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
-        if (page is not null)
-        {
-            await page.DisplayAlertAsync(title, message, cancel);
-        }
+    /// <summary>
+    /// Replaces the first-run page with the app, unless something else has replaced it in the
+    /// meantime. A restored database can have the PIN lock on, and the success message stays on top
+    /// of the lock screen: closing it must not open the app without the PIN.
+    /// </summary>
+    private static void OpenApp(Window? window, Page? firstRunPage)
+    {
+        if (window is null || !ReferenceEquals(window.Page, firstRunPage)) return;
+
+        window.Page = IPlatformApplication.Current?.Services.GetService<AppShell>();
     }
 
     [RelayCommand]
     private async Task RestoreFromFileAsync()
     {
+        var (window, hostPage) = CurrentWindowAndPage();
         try
         {
             var picked = await FilePicker.Default.PickAsync(new PickOptions
@@ -141,18 +147,17 @@ public partial class FirstRunRestoreViewModel : ObservableObject
             if (success)
             {
                 Preferences.Set("IsInitialSetupDone", true);
-                await ShowAlertAsync(
+                await _dialogs.AlertAsync(
                     _localizationService.GetString("Common_Success"),
                     _localizationService.GetString("Onboarding_RestoreSuccessMessage"),
                     _localizationService.GetString("Common_OK"));
 
-                if (Application.Current?.Windows.Count > 0)
-                    Application.Current.Windows[0].Page = IPlatformApplication.Current?.Services.GetService<AppShell>();
+                OpenApp(window, hostPage);
             }
             else
             {
                 StatusMessage = _localizationService.GetString("Settings_InvalidBackupFile");
-                await ShowAlertAsync(
+                await _dialogs.AlertAsync(
                     _localizationService.GetString("Common_Error"),
                     _localizationService.GetString("Settings_InvalidBackupFile"),
                     _localizationService.GetString("Common_OK"));
@@ -160,7 +165,7 @@ public partial class FirstRunRestoreViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            await ShowAlertAsync(
+            await _dialogs.AlertAsync(
                 _localizationService.GetString("Common_Error"),
                 string.Format(_localizationService.GetString("Onboarding_RestoreFailedFormat"), ex.Message),
                 _localizationService.GetString("Common_OK"));

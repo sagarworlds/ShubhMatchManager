@@ -11,6 +11,7 @@ namespace ShubhMatchManager.Features.Profiles;
 public partial class ProfileListViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;
+    private readonly IDialogService _dialogs;
 
     // Collections are regular auto-properties - [ObservableProperty] doesn't support ObservableCollection<T> as partial
     private ObservableCollection<Profile> _allProfiles = new();
@@ -31,11 +32,12 @@ public partial class ProfileListViewModel : ObservableObject
     [ObservableProperty] private string genderFilter;
     [ObservableProperty] private bool isLoading;
 
-    public ProfileListViewModel(IProfileService profileService)
+    public ProfileListViewModel(IProfileService profileService, IDialogService dialogs)
     {
         SearchText = string.Empty;
         GenderFilter = "All";
         _profileService = profileService;
+        _dialogs = dialogs;
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(SearchText) or nameof(GenderFilter))
@@ -138,13 +140,11 @@ public partial class ProfileListViewModel : ObservableObject
     {
         if (profile == null) return;
         
-        bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync(
-                LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
-                LocalizationResourceManager.Instance.GetString("Profile_SoftDeleteConfirm", "Are you sure you want to delete this profile? Associated records like payments will be preserved."),
-                LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
-                LocalizationResourceManager.Instance.GetString("Common_No", "No"))
-        );
+        bool confirm = await _dialogs.ConfirmAsync(
+            LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
+            LocalizationResourceManager.Instance.GetString("Profile_SoftDeleteConfirm", "Are you sure you want to delete this profile? Associated records like payments will be preserved."),
+            LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
+            LocalizationResourceManager.Instance.GetString("Common_No", "No"));
 
         if (confirm)
         {

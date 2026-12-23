@@ -9,6 +9,7 @@ namespace ShubhMatchManager.Features.Marriages;
 public partial class MarriageDetailViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
+    private readonly IDialogService _dialogs;
 
     [ObservableProperty] private string matchRecordIdStr;
     [ObservableProperty] private MatchRecord? currentMatch;
@@ -30,9 +31,10 @@ public partial class MarriageDetailViewModel : ObservableObject
 
     public decimal TotalFinalPayment => (GroomFinalPayment ?? 0m) + (BrideFinalPayment ?? 0m);
 
-    public MarriageDetailViewModel(IMatchService matchService)
+    public MarriageDetailViewModel(IMatchService matchService, IDialogService dialogs)
     {
         _matchService = matchService;
+        _dialogs = dialogs;
         MatchRecordIdStr = string.Empty;
         MarriageDate = DateTime.Today;
         Remarks = string.Empty;
@@ -55,7 +57,8 @@ public partial class MarriageDetailViewModel : ObservableObject
                         LocalizationResourceManager.Instance.GetString("MarriageDetail_Title", "Marriage"),
                         LocalizationResourceManager.Instance.GetString("MarriageDetail_MatchNotFound", "Match record not found."),
                         LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-                    await Shell.Current.GoToAsync("..");
+                    // The app may have locked while the message was open.
+                    if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
                 }
                 return;
             }
@@ -164,8 +167,7 @@ public partial class MarriageDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task CloseCaseAsync()
     {
-        if (Shell.Current is null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync(
+        bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
             LocalizationResourceManager.Instance.GetString("MarriageDetail_CloseCaseConfirm", "⚠️ Closing case is permanent. Marks this marriage as complete. Proceed?"),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),

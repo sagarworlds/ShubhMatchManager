@@ -122,7 +122,7 @@ public class SecurityAndSettingsTests
     }
 
     [Fact]
-    public async Task ImportAfterFilePicker_AppLocksWhileTheConfirmationIsOpen_WaitsForUnlockAgain()
+    public async Task ImportAfterFilePicker_AppLocksWhileTheConfirmationIsOpen_DoesNotRestore()
     {
         using var dbEnv = new TestSqliteDb();
         await SetPinEnabledAsync(dbEnv, true);
@@ -130,20 +130,17 @@ public class SecurityAndSettingsTests
         security.SetSessionAuthenticated(true);
         var backups = new StubBackupService();
         var dialogs = new RecordingDialogs { WhileConfirming = () => security.SetSessionAuthenticated(false) };
-        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, dialogs);
+        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, new LockGuardedDialogService(dialogs, security));
 
-        var import = vm.RestorePickedBackupAsync("picked.db3", OpenEmptyBackup);
-
-        Assert.False(import.IsCompleted);
-        Assert.Empty(backups.Imported);
-
+        await vm.RestorePickedBackupAsync("picked.db3", OpenEmptyBackup).WaitAsync(TimeSpan.FromSeconds(5));
         security.SetSessionAuthenticated(true);
-        await import.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Single(backups.Imported);
+
+        Assert.Single(dialogs.Confirmations);
+        Assert.Empty(backups.Imported);
     }
 
     [Fact]
-    public async Task RestoreFromList_AppLocksWhileTheConfirmationIsOpen_WaitsForUnlock()
+    public async Task RestoreFromList_AppLocksWhileTheConfirmationIsOpen_DoesNotRestore()
     {
         using var dbEnv = new TestSqliteDb();
         await SetPinEnabledAsync(dbEnv, true);
@@ -151,16 +148,13 @@ public class SecurityAndSettingsTests
         security.SetSessionAuthenticated(true);
         var backups = new StubBackupService();
         var dialogs = new RecordingDialogs { WhileConfirming = () => security.SetSessionAuthenticated(false) };
-        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, dialogs);
+        var vm = new SettingsViewModel(security, new PaymentService(dbEnv.Factory), new StubLocalizationService(), backups, dbEnv.Factory, new LockGuardedDialogService(dialogs, security));
 
-        var restore = vm.RestoreBackupCommand.ExecuteAsync(new BackupItem("old.db3", "old.db3", 0, DateTime.UtcNow));
-
-        Assert.False(restore.IsCompleted);
-        Assert.Empty(backups.Restored);
-
+        await vm.RestoreBackupCommand.ExecuteAsync(new BackupItem("old.db3", "old.db3", 0, DateTime.UtcNow)).WaitAsync(TimeSpan.FromSeconds(5));
         security.SetSessionAuthenticated(true);
-        await restore.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(["old.db3"], backups.Restored);
+
+        Assert.Single(dialogs.Confirmations);
+        Assert.Empty(backups.Restored);
     }
 
     [Fact]
@@ -199,6 +193,12 @@ public class SecurityAndSettingsTests
             return Task.FromResult(true);
         }
 
+        public Task<string?> PromptAsync(string title, string message, string initialValue = "", int maxLength = -1, Keyboard? keyboard = null)
+            => Task.FromResult<string?>(null);
+
+        public Task<string?> ActionSheetAsync(string title, string cancel, params string[] buttons)
+            => Task.FromResult<string?>(null);
+
         public Task AlertAsync(string title, string message, string cancel)
         {
             Alerts.Add(message);
@@ -209,6 +209,7 @@ public class SecurityAndSettingsTests
     private sealed class FakeSecurityService : ISecurityService
     {
         public Task WaitForUnlockAsync() => Task.CompletedTask;
+        public Task<bool> IsPinLockEnabledAsync() => Task.FromResult(false);
         public bool IsSessionAuthenticated { get; private set; }
         public event EventHandler<bool>? AuthenticationChanged { add { } remove { } }
         public Task<bool> SetPinAsync(string pin) => Task.FromResult(true);
@@ -219,7 +220,7 @@ public class SecurityAndSettingsTests
         public void SetSessionAuthenticated(bool value) => IsSessionAuthenticated = value;
     }
 
-    private sealed class StubLocalizationService : ILocalizationService
+    internal sealed class StubLocalizationService : ILocalizationService
     {
         public string CurrentLanguage => "en";
         public event EventHandler? LanguageChanged { add { } remove { } }
@@ -232,10 +233,11 @@ public class SecurityAndSettingsTests
         public object? GetService(Type serviceType) => null;
     }
 
-    private sealed class StubBackupService : IBackupService
+    internal sealed class StubBackupService : IBackupService
     {
         public List<string> Imported { get; } = [];
         public List<string> Restored { get; } = [];
+        public List<string> Deleted { get; } = [];
         public Task<BackupItem?> CreateBackupAsync() => Task.FromResult<BackupItem?>(null);
         public Task<List<BackupItem>> GetBackupsAsync() => Task.FromResult(new List<BackupItem>());
         public Task<bool> RestoreBackupAsync(string backupFilePath)
@@ -248,7 +250,11 @@ public class SecurityAndSettingsTests
             Imported.Add(sourceFileName ?? string.Empty);
             return Task.FromResult(false);
         }
-        public Task<bool> DeleteBackupAsync(string backupFilePath) => Task.FromResult(false);
+        public Task<bool> DeleteBackupAsync(string backupFilePath)
+        {
+            Deleted.Add(backupFilePath);
+            return Task.FromResult(false);
+        }
     }
 
     private sealed class ThrowingFingerprint : IFingerprint

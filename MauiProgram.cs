@@ -55,7 +55,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<IBackupService, BackupService>();
         builder.Services.AddSingleton<ICloudBackupService, CloudBackupService>();
         builder.Services.AddSingleton<IPdfExportService, PdfExportService>();
-        builder.Services.AddSingleton<IDialogService, PageDialogService>();
+        // Every question goes through the guard: native dialogs stay tappable over the lock screen.
+        builder.Services.AddSingleton<IDialogService>(services => new LockGuardedDialogService(
+            new PageDialogService(),
+            services.GetRequiredService<ISecurityService>(),
+            services.GetService<ILogger<LockGuardedDialogService>>()));
 #if ANDROID
         builder.Services.AddSingleton<IBioDataPdfWriter, AndroidBioDataPdfWriter>();
 #endif
