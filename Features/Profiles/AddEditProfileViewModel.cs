@@ -14,11 +14,12 @@ public partial class AddEditProfileViewModel : ObservableObject
     private readonly IProfileService _profileService;
     private readonly IMatchService _matchService;
     private readonly IDialogService _dialogs;
+    private readonly IAppLockNavigator _lockNavigator;
 
     private static readonly System.Text.RegularExpressions.Regex MobileNumberRegex = new(@"^[6-9][0-9]{9}$");
     private static readonly DateTime MinDateOfBirth = new(1900, 1, 1);
 
-    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService, IDialogService dialogs)
+    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService, IDialogService dialogs, IAppLockNavigator lockNavigator)
     {
         EditProfileId = "";
         FullName = "";
@@ -44,6 +45,7 @@ public partial class AddEditProfileViewModel : ObservableObject
         _profileService = profileService;
         _matchService = matchService;
         _dialogs = dialogs;
+        _lockNavigator = lockNavigator;
         PropertyChanged += async (_, e) =>
         {
             try
@@ -254,12 +256,10 @@ public partial class AddEditProfileViewModel : ObservableObject
                 if (existing is null)
                 {
                     // Deleted (e.g. from another screen) while the edit form was open.
-                    await Shell.Current.DisplayAlertAsync(
+                    await ReportAsync(
                         LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
-                        LocalizationResourceManager.Instance.GetString("AddEditProfile_NotFoundError", "This profile no longer exists."),
-                        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-                    // The app may have locked while the message was open.
-                    if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
+                        LocalizationResourceManager.Instance.GetString("AddEditProfile_NotFoundError", "This profile no longer exists."));
+                    await _lockNavigator.GoBackAsync();
                     return;
                 }
                 profile = existing;
@@ -272,11 +272,9 @@ public partial class AddEditProfileViewModel : ObservableObject
                     if (await _matchService.HasAnyMatchesAsync(editId))
                     {
                         SelectedGenderIndex = (int)profile.Gender;
-                        if (Shell.Current is not null)
-                            await Shell.Current.DisplayAlertAsync(
-                                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
-                                LocalizationResourceManager.Instance.GetString("AddEditProfile_GenderLockedError", "Gender cannot be changed because this profile already has matches."),
-                                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                        await ReportAsync(
+                            LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                            LocalizationResourceManager.Instance.GetString("AddEditProfile_GenderLockedError", "Gender cannot be changed because this profile already has matches."));
                         return;
                     }
                 }
@@ -340,25 +338,31 @@ public partial class AddEditProfileViewModel : ObservableObject
                 }
             }
 
-            await Shell.Current.DisplayAlertAsync(
+            await ReportAsync(
                 LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
-                LocalizationResourceManager.Instance.GetString("Profile_Saved", "Profile saved successfully!"),
-                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-            if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
+                LocalizationResourceManager.Instance.GetString("Profile_Saved", "Profile saved successfully!"));
+            // Leaving the form keeps the same new profile from being saved a second time.
+            await _lockNavigator.GoBackAsync();
         }
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
             // e.g. unique ProfileId race or a locked database: report instead of crashing the command.
             System.Diagnostics.Debug.WriteLine($"SaveAsync failed for profile '{EditProfileId}': {ex}");
-            await Shell.Current.DisplayAlertAsync(
+            await ReportAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
-                LocalizationResourceManager.Instance.Format("AddEditProfile_SaveFailedFormat", "Could not save the profile: {0}", ex.Message),
-                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                LocalizationResourceManager.Instance.Format("AddEditProfile_SaveFailedFormat", "Could not save the profile: {0}", ex.Message));
         }
         finally
         {
             IsSaving = false;
         }
+    }
+
+    // Saving and picking photos can finish while the app is locked: report once it is back.
+    private async Task ReportAsync(string title, string message)
+    {
+        if (!await _lockNavigator.WaitForAppAsync()) return;
+        await _dialogs.AlertAsync(title, message, LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
     }
 
     private static string Trim(string? value) => value?.Trim() ?? string.Empty;
@@ -406,11 +410,9 @@ public partial class AddEditProfileViewModel : ObservableObject
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"PickPhotosAsync failed: {ex.Message}");
-            if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync(
-                    LocalizationResourceManager.Instance.GetString("AddEditProfile_PhotosTitle", "Photos"),
-                    LocalizationResourceManager.Instance.Format("AddEditProfile_PickPhotosFailedFormat", "Unable to pick photos: {0}", ex.Message),
-                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            await ReportAsync(
+                LocalizationResourceManager.Instance.GetString("AddEditProfile_PhotosTitle", "Photos"),
+                LocalizationResourceManager.Instance.Format("AddEditProfile_PickPhotosFailedFormat", "Unable to pick photos: {0}", ex.Message));
         }
     }
 

@@ -12,6 +12,7 @@ public partial class MatchDetailViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
     private readonly IDialogService _dialogs;
+    private readonly IAppLockNavigator _lockNavigator;
 
         [ObservableProperty] private string matchIdStr;
         [ObservableProperty] private MatchRecord? currentMatch;
@@ -24,13 +25,14 @@ public partial class MatchDetailViewModel : ObservableObject
     
     public ObservableCollection<Meeting> Meetings { get; } = new();
 
-    public MatchDetailViewModel(IMatchService matchService, IDialogService dialogs)
+    public MatchDetailViewModel(IMatchService matchService, IDialogService dialogs, IAppLockNavigator lockNavigator)
     {
         MatchIdStr = string.Empty;
         EditableNotes = string.Empty;
         CompatibilityBreakdown = new();
         _matchService = matchService;
         _dialogs = dialogs;
+        _lockNavigator = lockNavigator;
     }
 
     /// <summary>Loads the match, both profiles, notes, status and meetings for <see cref="MatchIdStr"/>.</summary>
@@ -261,7 +263,8 @@ public partial class MatchDetailViewModel : ObservableObject
             try
             {
                 await _matchService.DeleteAsync(CurrentMatch.Id);
-                if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
+                // Deleting can finish while the app is locked; leave the deleted match's page once it is back.
+                await _lockNavigator.GoBackAsync();
             }
             catch (DbUpdateException ex)
             {

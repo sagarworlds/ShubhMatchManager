@@ -14,6 +14,8 @@ public partial class AddPaymentViewModel : ObservableObject
 {
     private readonly IPaymentService _paymentService;
     private readonly IProfileService _profileService;
+    private readonly IDialogService _dialogs;
+    private readonly IAppLockNavigator _lockNavigator;
     private bool _modeInitialized;
 
         [ObservableProperty] private string profileIdStr;
@@ -67,7 +69,7 @@ public partial class AddPaymentViewModel : ObservableObject
         }
     }
 
-    public AddPaymentViewModel(IPaymentService paymentService, IProfileService profileService)
+    public AddPaymentViewModel(IPaymentService paymentService, IProfileService profileService, IDialogService dialogs, IAppLockNavigator lockNavigator)
     {
         ProfileIdStr = string.Empty;
         SideStr = string.Empty;
@@ -82,6 +84,8 @@ public partial class AddPaymentViewModel : ObservableObject
         PaymentDate = DateTime.Today;
         _paymentService = paymentService;
         _profileService = profileService;
+        _dialogs = dialogs;
+        _lockNavigator = lockNavigator;
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(ChargedAmount) or nameof(Quantity) or nameof(DefaultAmount))
@@ -349,28 +353,18 @@ public partial class AddPaymentViewModel : ObservableObject
         }
     }
 
-    private static async Task ShowAlertAsync(string title, string message)
+    // A save can finish while the app is locked: report it once the app is back.
+    private async Task ShowAlertAsync(string title, string message)
     {
-        if (Shell.Current is null) return;
-        await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync(
-                title,
-                message,
-                LocalizationResourceManager.Instance.GetString("Common_OK", "OK")));
+        if (!await _lockNavigator.WaitForAppAsync()) return;
+        await _dialogs.AlertAsync(title, message, LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
     }
 
-    private static async Task NavigateAfterSaveAsync(string message)
+    private async Task NavigateAfterSaveAsync(string message)
     {
-        if (Shell.Current is null) return;
-        await MainThread.InvokeOnMainThreadAsync(async () =>
-        {
-            await Shell.Current.DisplayAlertAsync(
-                LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
-                message,
-                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-            // The app may have locked while the message was open.
-            if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
-        });
+        await ShowAlertAsync(LocalizationResourceManager.Instance.GetString("Common_Success", "Success"), message);
+        // Leaving the form keeps the same payment from being saved a second time.
+        await _lockNavigator.GoBackAsync();
     }
 
     [RelayCommand]

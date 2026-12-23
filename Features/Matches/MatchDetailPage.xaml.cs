@@ -13,6 +13,8 @@ public partial class MatchDetailPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        // Reloading now would overwrite what was typed before the app locked.
+        if (AppLockNavigator.IsReturningFromLock(this)) return;
         try
         {
             if (BindingContext is MatchDetailViewModel vm)

@@ -69,7 +69,7 @@ public class LockedDialogTests
     {
         using var app = new PinApp();
         var (_, matchId) = await app.SeedMatchAsync();
-        var vm = new MatchDetailViewModel(new MatchService(app.Db.Factory), app.Guarded) { MatchIdStr = matchId.ToString() };
+        var vm = new MatchDetailViewModel(new MatchService(app.Db.Factory), app.Guarded, new AppLockNavigator()) { MatchIdStr = matchId.ToString() };
         await vm.LoadCommand.ExecuteAsync(null);
         if (locks) app.Dialogs.WhileOpen = app.Lock;
 
@@ -87,7 +87,7 @@ public class LockedDialogTests
     {
         using var app = new PinApp();
         var (_, matchId) = await app.SeedMatchAsync();
-        var vm = new MatchDetailViewModel(new MatchService(app.Db.Factory), app.Guarded) { MatchIdStr = matchId.ToString() };
+        var vm = new MatchDetailViewModel(new MatchService(app.Db.Factory), app.Guarded, new AppLockNavigator()) { MatchIdStr = matchId.ToString() };
         await vm.LoadCommand.ExecuteAsync(null);
         if (locks) app.Dialogs.WhileOpen = app.Lock;
 
@@ -105,7 +105,7 @@ public class LockedDialogTests
     {
         using var app = new PinApp();
         var (_, matchId) = await app.SeedMatchAsync();
-        var vm = new MatchDetailViewModel(new MatchService(app.Db.Factory), app.Guarded) { MatchIdStr = matchId.ToString() };
+        var vm = new MatchDetailViewModel(new MatchService(app.Db.Factory), app.Guarded, new AppLockNavigator()) { MatchIdStr = matchId.ToString() };
         await vm.LoadCommand.ExecuteAsync(null);
         app.Dialogs.Typed.Enqueue("Pune");
         app.Dialogs.Typed.Enqueue("2026-12-25 17:30");
@@ -143,7 +143,7 @@ public class LockedDialogTests
     {
         using var app = new PinApp();
         var profileId = await app.SeedProfileAsync();
-        var vm = new ProfileDetailViewModel(app.Profiles, new MatchService(app.Db.Factory), new PaymentService(app.Db.Factory), new PdfExportService(), app.Guarded)
+        var vm = new ProfileDetailViewModel(app.Profiles, new MatchService(app.Db.Factory), new PaymentService(app.Db.Factory), new PdfExportService(), app.Guarded, new AppLockNavigator())
         {
             ProfileId = profileId.ToString()
         };

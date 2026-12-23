@@ -147,7 +147,7 @@ public class PaymentSettlementTests
         await paymentService.RecordPaymentAsync(
             payment.Id, FeeCategory.RegistrationFeeId, 5000m, 1, 2000m, null, null, PaymentMode.Cash, "R1", DateTime.Today);
 
-        var vm = new AddPaymentViewModel(paymentService, profileService)
+        var vm = new AddPaymentViewModel(paymentService, profileService, new PageDialogService(), new AppLockNavigator())
         {
             ProfileIdStr = "1",
             SideStr = "Groom",
@@ -182,7 +182,7 @@ public class PaymentSettlementTests
         var profileService = new ProfileService(dbEnv.Factory, new FileStorageService());
         var feeCategory = (await paymentService.GetActiveFeeCategoriesAsync()).First();
 
-        var vm = new AddPaymentViewModel(paymentService, profileService)
+        var vm = new AddPaymentViewModel(paymentService, profileService, new PageDialogService(), new AppLockNavigator())
         {
             ProfileIdStr = "1",
             SideStr = "Groom",
