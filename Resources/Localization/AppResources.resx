@@ -166,9 +166,13 @@
   <data name="MatchDetail_Bride" xml:space="preserve"><value>👰 Bride</value></data>
   <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>Broker Notes</value></data>
   <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>Current Status</value></data>
+  <data name="MatchDetail_DeleteAlsoDeletes" xml:space="preserve"><value>This also permanently deletes:</value></data>
   <data name="MatchDetail_DeleteConfirm" xml:space="preserve"><value>Delete match?</value></data>
   <data name="MatchDetail_DeleteFailed" xml:space="preserve"><value>Could not delete the match (it may have related records).</value></data>
+  <data name="MatchDetail_DeleteKeepsPaymentsFormat" xml:space="preserve"><value>Linked payments are kept with their receipts, but no longer linked to a match: {0}</value></data>
+  <data name="MatchDetail_DeleteMarriageRecord" xml:space="preserve"><value>• The marriage record, with its date, final payments and remarks</value></data>
   <data name="MatchDetail_DeleteMatch" xml:space="preserve"><value>Delete Match</value></data>
+  <data name="MatchDetail_DeleteMeetingsFormat" xml:space="preserve"><value>• Meetings: {0}</value></data>
   <data name="MatchDetail_EnterDatePrompt" xml:space="preserve"><value>Enter date &amp; time (e.g. 25-12-2026 17:30):</value></data>
   <data name="MatchDetail_EnterLocation" xml:space="preserve"><value>Enter location:</value></data>
   <data name="MatchDetail_FinalizeMarriage" xml:space="preserve"><value>Finalize Marriage</value></data>

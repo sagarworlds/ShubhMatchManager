@@ -28,11 +28,20 @@ public interface IMatchService
     Task UpdateNotesAsync(int id, string notes);
     /// <summary>Persists a new Scheduled meeting for the match and returns it. Throws InvalidOperationException if the match does not exist.</summary>
     Task<Meeting> AddMeetingAsync(int matchId, DateTime meetingDate, string location, string notes = "");
+    /// <summary>
+    /// Removes a match. Its meetings and marriage record are deleted with it; payments linked to it
+    /// are kept and unlinked. Use <see cref="GetDeleteImpactAsync"/> to tell the user beforehand.
+    /// </summary>
     Task<string> DeleteAsync(int id);
+    /// <summary>Counts what <see cref="DeleteAsync"/> would take with it or unlink. Changes nothing.</summary>
+    Task<MatchDeleteImpact> GetDeleteImpactAsync(int id);
     Task<int> GetAutoMatchPendingCountAsync();
     Task RunAutoMatchForProfileAsync(int profileId);
     Task<List<(Profile Candidate, CompatibilityResult Score)>> FindMatchesForProfileAsync(int profileId);
 }
+
+/// <summary>What deleting a match affects besides the match itself.</summary>
+public record MatchDeleteImpact(int Meetings, bool HasMarriageRecord, int LinkedPayments);
 
 public record CompatibilityResult(int TotalScore, List<MatchCompatibilityCalculator.CriterionScore> Breakdown);
 
@@ -250,6 +259,15 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
         match.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return meeting;
+    }
+
+    public async Task<MatchDeleteImpact> GetDeleteImpactAsync(int id)
+    {
+        await using var db = _factory.CreateDbContext();
+        return new MatchDeleteImpact(
+            await db.Meetings.CountAsync(m => m.MatchRecordId == id),
+            await db.Marriages.AnyAsync(m => m.MatchRecordId == id),
+            await db.Payments.CountAsync(p => p.MatchRecordId == id));
     }
 
     public async Task<string> DeleteAsync(int id)
