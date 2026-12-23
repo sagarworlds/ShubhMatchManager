@@ -11,6 +11,40 @@ namespace ShubhMatchManager.Tests;
 public class SecurityAndSettingsTests
 {
     [Fact]
+    public async Task Export_ThatCannotBeWritten_SaysSo()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var dialogs = new RecordingDialogs();
+        var vm = new SettingsViewModel(new FakeSecurityService(), new PaymentService(dbEnv.Factory),
+            new StubLocalizationService(), new StubBackupService { ExportPath = null }, dbEnv.Factory, dialogs);
+
+        await vm.ExportBackupCommand.ExecuteAsync(new BackupItem("a.db3", "a.db3", 1, DateTime.Now));
+
+        Assert.Single(dialogs.Alerts);
+        Assert.False(vm.IsLoading);
+    }
+
+    [Fact]
+    public async Task Export_OffersTheFileOnlyOnceTheAppIsUnlocked()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var unlock = new TaskCompletionSource();
+        var dialogs = new RecordingDialogs();
+        var vm = new SettingsViewModel(new FakeSecurityService { Unlock = unlock.Task }, new PaymentService(dbEnv.Factory),
+            new StubLocalizationService(), new StubBackupService { ExportPath = "export.zip" }, dbEnv.Factory, dialogs);
+
+        var export = vm.ExportBackupCommand.ExecuteAsync(new BackupItem("a.db3", "a.db3", 1, DateTime.Now));
+        Assert.False(export.IsCompleted);
+        Assert.Empty(dialogs.Alerts);
+
+        unlock.SetResult();
+        await export;
+
+        // A test run has no share sheet, so reaching it shows up as the failure message.
+        Assert.Single(dialogs.Alerts);
+    }
+
+    [Fact]
     public async Task BiometricCannotBeEnabledWithoutPin_AndLoadNormalizesOrphanedFlag()
     {
         using var dbEnv = new TestSqliteDb();
@@ -208,7 +242,9 @@ public class SecurityAndSettingsTests
 
     internal sealed class FakeSecurityService : ISecurityService
     {
-        public Task WaitForUnlockAsync() => Task.CompletedTask;
+        /// <summary>Completes when the app is unlocked; already done unless a test says otherwise.</summary>
+        public Task Unlock { get; init; } = Task.CompletedTask;
+        public Task WaitForUnlockAsync() => Unlock;
         public Task<bool> IsPinLockEnabledAsync() => Task.FromResult(false);
         public bool IsPinLockEnabled() => false;
         public bool IsSessionAuthenticated { get; private set; }
@@ -239,6 +275,9 @@ public class SecurityAndSettingsTests
         public List<string> Imported { get; } = [];
         public List<string> Restored { get; } = [];
         public List<string> Deleted { get; } = [];
+        /// <summary>What the next export answers with: null stands for a failure.</summary>
+        public string? ExportPath { get; set; }
+        public Task<string?> CreateExportFileAsync(string backupFilePath) => Task.FromResult(ExportPath);
         public Task<BackupItem?> CreateBackupAsync() => Task.FromResult<BackupItem?>(null);
         public Task<List<BackupItem>> GetBackupsAsync() => Task.FromResult(new List<BackupItem>());
         public Task<bool> RestoreBackupAsync(string backupFilePath)

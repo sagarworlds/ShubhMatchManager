@@ -43,6 +43,8 @@
     <Compile Include="..\..\Services\ProfileService.cs" Link="AppSrc\Services\ProfileService.cs" />
     <Compile Include="..\..\Services\BackupService.cs" Link="AppSrc\Services\BackupService.cs" />
     <Compile Include="..\..\Services\CloudBackupService.cs" Link="AppSrc\Services\CloudBackupService.cs" />
+    <Compile Include="..\..\Services\BackupArchive.cs" Link="AppSrc\Services\BackupArchive.cs" />
+    <Compile Include="..\..\Services\BackupMediaRestore.cs" Link="AppSrc\Services\BackupMediaRestore.cs" />
     <Compile Include="..\..\Services\FileStorageService.cs" Link="AppSrc\Services\FileStorageService.cs" />
     <Compile Include="..\..\Services\PdfExportService.cs" Link="AppSrc\Services\PdfExportService.cs" />
     <Compile Include="..\..\Services\BioDataDocument.cs" Link="AppSrc\Services\BioDataDocument.cs" />

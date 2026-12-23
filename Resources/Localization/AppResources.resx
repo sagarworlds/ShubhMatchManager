@@ -389,7 +389,7 @@
   <data name="Settings_BackupCreatedFormat" xml:space="preserve"><value>Backup created successfully!
 File: {0}</value></data>
   <data name="Settings_BackupCreateFailed" xml:space="preserve"><value>Failed to create database backup.</value></data>
-  <data name="Settings_BackupDesc" xml:space="preserve"><value>Create instant offline backups of your SQLite database to protect your candidate profiles and financial records.</value></data>
+  <data name="Settings_BackupDesc" xml:space="preserve"><value>Create instant offline backups to protect your candidate profiles and financial records. Use 📤 to save a copy, with photos, outside this phone.</value></data>
   <data name="Settings_BiometricLock" xml:space="preserve"><value>Biometric / Fingerprint Lock</value></data>
   <data name="Settings_BiometricUpdateFailedFormat" xml:space="preserve"><value>Failed to update biometric setting: {0}</value></data>
   <data name="Settings_BrokerName" xml:space="preserve"><value>Broker Name</value></data>
@@ -408,7 +408,8 @@ File: {0}</value></data>
   <data name="Settings_EditDefaultRatePromptFormat" xml:space="preserve"><value>Enter new standard default unit rate for &apos;{0}&apos;</value></data>
   <data name="Settings_EditDefaultRateTitle" xml:space="preserve"><value>Edit Default Rate</value></data>
   <data name="Settings_EnterCurrentPinPrompt" xml:space="preserve"><value>Enter current 6-digit PIN</value></data>
-  <data name="Settings_ExportBackupTitle" xml:space="preserve"><value>Export Database Backup</value></data>
+  <data name="Settings_ExportBackupTitle" xml:space="preserve"><value>Export Backup with Photos</value></data>
+  <data name="Settings_ExportCreateFailed" xml:space="preserve"><value>Could not create the export file. Check that the phone has enough free space.</value></data>
   <data name="Settings_ExportFailedFormat" xml:space="preserve"><value>Failed to export backup: {0}</value></data>
   <data name="Settings_FeeCategories" xml:space="preserve"><value>FEE CATEGORIES &amp; CUSTOM CHARGES</value></data>
   <data name="Settings_FeeDesc" xml:space="preserve"><value>Define standard rates and custom charge types. Default values only affect new payments.</value></data>
@@ -448,7 +449,7 @@ File: {0}</value></data>
   <data name="Settings_RestoreSuccessRestart" xml:space="preserve"><value>Database restored successfully! Please restart the app so all screens reload the restored data.</value></data>
   <data name="Settings_SaveBrokerProfile" xml:space="preserve"><value>Save Broker Profile</value></data>
   <data name="Settings_SecurityAppLock" xml:space="preserve"><value>SECURITY &amp; APP LOCK</value></data>
-  <data name="Settings_SelectBackupFile" xml:space="preserve"><value>Select Backup File (.db3)</value></data>
+  <data name="Settings_SelectBackupFile" xml:space="preserve"><value>Select Backup File (.zip or .db3)</value></data>
   <data name="Settings_SetupPin" xml:space="preserve"><value>🔑 Setup / Change Security PIN</value></data>
   <data name="Settings_SystemCategoryProtectedMessage" xml:space="preserve"><value>System default categories cannot be deleted. You can edit their default rate.</value></data>
   <data name="Settings_SystemCategoryProtectedTitle" xml:space="preserve"><value>Protected System Fee</value></data>

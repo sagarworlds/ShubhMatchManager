@@ -13,12 +13,21 @@ public interface IBackupService
     Task<bool> RestoreBackupAsync(string backupFilePath);
     Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null);
     Task<bool> DeleteBackupAsync(string backupFilePath);
+    /// <summary>
+    /// Writes a file holding a backup's database together with the profiles' photo and document files,
+    /// for keeping outside the phone. Only the latest such file is kept. The listed backups hold the
+    /// database alone; restoring accepts either.
+    /// </summary>
+    /// <param name="backupFilePath">The listed backup whose database goes into the file.</param>
+    /// <returns>The file's path, or null if it could not be written.</returns>
+    Task<string?> CreateExportFileAsync(string backupFilePath);
 }
 
 public class BackupService : IBackupService
 {
     private const int MaxBackupsToKeep = 7;
     private const string StagedSuffix = ".restore.tmp";
+    private const string UnpackedSuffix = ".contents";
 
     // SQLite primary result codes meaning the file on disk cannot be read as a database.
     private const int SqliteCorrupt = 11;
@@ -31,15 +40,19 @@ public class BackupService : IBackupService
     private readonly SemaphoreSlim _ioLock = new(1, 1);
     private readonly string? _dbPathOverride;
     private readonly string? _backupsFolderOverride;
+    private readonly string? _appDataOverride;
+    private readonly string? _exportsFolderOverride;
     private readonly ILogger<BackupService>? _logger;
 
     public BackupService(IDbContextFactory<AppDbContext> factory, ILogger<BackupService>? logger = null)
         : this(factory, dbPath: null, backupsFolder: null, logger) { }
 
     internal BackupService(IDbContextFactory<AppDbContext> factory, string? dbPath, string? backupsFolder,
-        ILogger<BackupService>? logger = null)
+        ILogger<BackupService>? logger = null, string? appDataDirectory = null, string? exportsFolder = null)
     {
         _logger = logger;
+        _appDataOverride = appDataDirectory;
+        _exportsFolderOverride = exportsFolder;
         _factory = factory;
         _dbPathOverride = dbPath;
         _backupsFolderOverride = backupsFolder;
@@ -47,6 +60,8 @@ public class BackupService : IBackupService
 
     private string GetDbPath() => _dbPathOverride ?? Constants.GetDbPath();
     private string GetBackupsFolder() => _backupsFolderOverride ?? Path.Combine(FileSystem.AppDataDirectory, "backups");
+    private string GetAppDataDirectory() => _appDataOverride ?? FileSystem.AppDataDirectory;
+    private string GetExportsFolder() => _exportsFolderOverride ?? Path.Combine(FileSystem.CacheDirectory, "exports");
 
     public async Task<BackupItem?> CreateBackupAsync()
     {
@@ -147,6 +162,38 @@ public class BackupService : IBackupService
         });
     }
 
+    public async Task<string?> CreateExportFileAsync(string backupFilePath)
+    {
+        await _ioLock.WaitAsync();
+        string? exportPath = null;
+        try
+        {
+            if (!File.Exists(backupFilePath)) return null;
+
+            var folder = GetExportsFolder();
+            var appData = GetAppDataDirectory();
+            exportPath = Path.Combine(folder, Path.GetFileNameWithoutExtension(backupFilePath) + ".zip");
+            await Task.Run(() =>
+            {
+                // An export holds every profile and photo, so earlier ones are not left lying around.
+                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+                Directory.CreateDirectory(folder);
+                BackupArchive.Create(exportPath, backupFilePath, appData);
+            });
+            return exportPath;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger?.LogError(ex, "Writing the export file failed.");
+            if (exportPath is not null) TryDeleteFile(exportPath);
+            return null;
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
+    }
+
     /// <summary>
     /// Replaces the live database with a backup. The backup is checked and upgraded on a staged
     /// copy first, so a failure leaves the live database exactly as it was.
@@ -221,7 +268,28 @@ public class BackupService : IBackupService
 
     private async Task<bool> RestoreFromStagedFileAsync(string stagedPath, string dbPath)
     {
-        if (!await Task.Run(() => IsValidBackupDatabase(stagedPath)))
+        if (!BackupArchive.IsArchive(stagedPath))
+            return await RestoreDatabaseAsync(stagedPath, dbPath, restoreFiles: null);
+
+        var unpacked = stagedPath + UnpackedSuffix;
+        try
+        {
+            TryDeleteDirectory(unpacked);
+            var media = await Task.Run(() => BackupArchive.Extract(stagedPath, unpacked));
+            var database = Path.Combine(unpacked, Constants.DbFileName);
+            return await RestoreDatabaseAsync(database, dbPath, () => RestoreMedia(database, unpacked, media));
+        }
+        finally
+        {
+            TryDeleteDirectory(unpacked);
+        }
+    }
+
+    // The files are copied only once the database has passed its checks, and before it replaces the
+    // live one, so the restored records never point at files that are not there.
+    private async Task<bool> RestoreDatabaseAsync(string stagedDbPath, string dbPath, Action? restoreFiles)
+    {
+        if (!await Task.Run(() => IsValidBackupDatabase(stagedDbPath)))
         {
             _logger?.LogWarning("The chosen file is not a backup of this app; nothing was restored.");
             return false;
@@ -229,10 +297,18 @@ public class BackupService : IBackupService
 
         await Task.Run(() =>
         {
-            PrepareStagedDatabase(stagedPath);
-            ReplaceLiveDatabase(stagedPath, dbPath);
+            PrepareStagedDatabase(stagedDbPath);
+            restoreFiles?.Invoke();
+            ReplaceLiveDatabase(stagedDbPath, dbPath);
         });
         return true;
+    }
+
+    private void RestoreMedia(string stagedDbPath, string unpackedDirectory, IReadOnlyList<string> media)
+    {
+        var newPaths = BackupMediaRestore.CopyIntoAppData(unpackedDirectory, media, GetAppDataDirectory());
+        using var staged = OpenStaged(stagedDbPath);
+        BackupMediaRestore.RepointPaths(staged, newPaths, _logger);
     }
 
     /// <summary>
@@ -250,13 +326,13 @@ public class BackupService : IBackupService
                 throw new InvalidDataException($"Integrity check failed: {result}");
         }
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(ConnectionString(stagedPath))
-            .Options;
-        using var staged = new AppDbContext(options);
+        using var staged = OpenStaged(stagedPath);
         DatabaseInitializer.Initialize(staged);
         DatabaseInitializer.VerifySchema(staged);
     }
+
+    private static AppDbContext OpenStaged(string path) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(ConnectionString(path)).Options);
 
     private void ReplaceLiveDatabase(string stagedPath, string dbPath)
     {
@@ -334,6 +410,18 @@ public class BackupService : IBackupService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger?.LogWarning(ex, "Deleting a temporary database file failed.");
+        }
+    }
+
+    private void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger?.LogWarning(ex, "Deleting a temporary restore folder failed.");
         }
     }
 
