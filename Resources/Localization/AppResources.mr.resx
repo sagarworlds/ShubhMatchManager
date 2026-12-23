@@ -142,7 +142,7 @@
   <data name="MarriageDetail_BrideSide" xml:space="preserve"><value>वधू पक्ष (₹)</value></data>
   <data name="MarriageDetail_CaseStatus" xml:space="preserve"><value>केसची स्थिती:</value></data>
   <data name="MarriageDetail_CloseCase" xml:space="preserve"><value>केस बंद करा</value></data>
-  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>⚠️ केस बंद करणे कायमस्वरूपी आहे. हा विवाह पूर्ण म्हणून चिन्हांकित होईल. पुढे जायचे का?</value></data>
+  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>ही केस बंद करायची का? हा विवाह पूर्ण म्हणून चिन्हांकित होईल आणि केस बंद असताना जुळणी हटवता येणार नाही. केस तुम्ही नंतर पुन्हा उघडू शकता.</value></data>
   <data name="MarriageDetail_Date" xml:space="preserve"><value>विवाहाची तारीख</value></data>
   <data name="MarriageDetail_FinalPayments" xml:space="preserve"><value>अंतिम पेमेंट</value></data>
   <data name="MarriageDetail_GroomSide" xml:space="preserve"><value>वर पक्ष (₹)</value></data>
@@ -167,6 +167,7 @@
   <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>दलालच्या नोंदी</value></data>
   <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>सद्यस्थिती</value></data>
   <data name="MatchDetail_DeleteAlsoDeletes" xml:space="preserve"><value>यासोबत हे देखील कायमचे हटवले जाईल:</value></data>
+  <data name="MatchDetail_DeleteCaseClosed" xml:space="preserve"><value>विवाह केस बंद असल्याने ही जुळणी हटवता येत नाही. हटवण्यासाठी आधी "विवाह निश्चित करा" वर टॅप करा आणि मग "केस पुन्हा उघडा" निवडा.</value></data>
   <data name="MatchDetail_DeleteConfirm" xml:space="preserve"><value>जुळणी हटवायची का?</value></data>
   <data name="MatchDetail_DeleteFailed" xml:space="preserve"><value>जुळणी हटवता आली नाही (संबंधित नोंदी असू शकतात).</value></data>
   <data name="MatchDetail_DeleteKeepsPaymentsFormat" xml:space="preserve"><value>जोडलेली पेमेंट्स पावत्यांसह राहतील, पण कोणत्याही जुळणीशी जोडलेली राहणार नाहीत: {0}</value></data>

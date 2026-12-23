@@ -31,9 +31,13 @@ public interface IMatchService
     /// <summary>
     /// Removes a match. Its meetings and marriage record are deleted with it; payments linked to it
     /// are kept and unlinked. Use <see cref="GetDeleteImpactAsync"/> to tell the user beforehand.
+    /// Throws <see cref="ClosedCaseException"/>, changing nothing, while the marriage case is closed.
     /// </summary>
     Task<string> DeleteAsync(int id);
-    /// <summary>Counts what <see cref="DeleteAsync"/> would take with it or unlink. Changes nothing.</summary>
+    /// <summary>
+    /// Counts what <see cref="DeleteAsync"/> would take with it or unlink, and says whether a closed
+    /// case forbids it. Changes nothing.
+    /// </summary>
     Task<MatchDeleteImpact> GetDeleteImpactAsync(int id);
     Task<int> GetAutoMatchPendingCountAsync();
     Task RunAutoMatchForProfileAsync(int profileId);
@@ -41,7 +45,15 @@ public interface IMatchService
 }
 
 /// <summary>What deleting a match affects besides the match itself.</summary>
-public record MatchDeleteImpact(int Meetings, bool HasMarriageRecord, int LinkedPayments);
+/// <param name="Meetings">Meetings deleted with the match.</param>
+/// <param name="HasMarriageRecord">True when a marriage record is deleted with the match.</param>
+/// <param name="LinkedPayments">Payments that are kept but unlinked.</param>
+/// <param name="IsCaseClosed">True when the marriage case is closed, so the match cannot be deleted.</param>
+public record MatchDeleteImpact(int Meetings, bool HasMarriageRecord, int LinkedPayments, bool IsCaseClosed);
+
+/// <summary>A match was not deleted because its marriage case is closed. Reopening the case allows it.</summary>
+public sealed class ClosedCaseException(int matchId)
+    : InvalidOperationException($"Match {matchId} has a closed marriage case. Reopen the case before deleting the match.");
 
 public record CompatibilityResult(int TotalScore, List<MatchCompatibilityCalculator.CriterionScore> Breakdown);
 
@@ -264,10 +276,16 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
     public async Task<MatchDeleteImpact> GetDeleteImpactAsync(int id)
     {
         await using var db = _factory.CreateDbContext();
+        // Null when the match has no marriage record.
+        var caseClosed = await db.Marriages
+            .Where(m => m.MatchRecordId == id)
+            .Select(m => (bool?)m.IsCaseClosed)
+            .FirstOrDefaultAsync();
         return new MatchDeleteImpact(
             await db.Meetings.CountAsync(m => m.MatchRecordId == id),
-            await db.Marriages.AnyAsync(m => m.MatchRecordId == id),
-            await db.Payments.CountAsync(p => p.MatchRecordId == id));
+            caseClosed is not null,
+            await db.Payments.CountAsync(p => p.MatchRecordId == id),
+            caseClosed == true);
     }
 
     public async Task<string> DeleteAsync(int id)
@@ -275,6 +293,10 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
         await using var db = _factory.CreateDbContext();
         var match = await db.MatchRecords.FindAsync(id);
         if (match is null) return "Match not found";
+        // A closed case is the record of a completed marriage and its final payments, which the
+        // cascade would erase. Enforced here so that no screen can get around it.
+        if (await db.Marriages.AnyAsync(m => m.MatchRecordId == id && m.IsCaseClosed))
+            throw new ClosedCaseException(id);
         db.MatchRecords.Remove(match);
         await db.SaveChangesAsync();
         return "Deleted";

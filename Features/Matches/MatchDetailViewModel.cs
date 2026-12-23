@@ -255,6 +255,12 @@ public partial class MatchDetailViewModel : ObservableObject
             return;
         }
 
+        if (impact.IsCaseClosed)
+        {
+            await AlertCaseClosedAsync();
+            return;
+        }
+
         bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
             DescribeDelete(impact),
@@ -268,6 +274,12 @@ public partial class MatchDetailViewModel : ObservableObject
                 // Deleting can finish while the app is locked; leave the deleted match's page once it is back.
                 await _lockNavigator.GoBackAsync();
             }
+            catch (ClosedCaseException ex)
+            {
+                // The case was closed after the question was asked.
+                _logger?.LogWarning(ex, "Deleting match {MatchId} was refused.", CurrentMatch.Id);
+                await AlertCaseClosedAsync();
+            }
             catch (DbUpdateException ex)
             {
                 _logger?.LogError(ex, "Deleting match {MatchId} failed.", CurrentMatch.Id);
@@ -278,6 +290,12 @@ public partial class MatchDetailViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>Says why a match with a closed case is kept, and how to reopen the case.</summary>
+    private Task AlertCaseClosedAsync() => _dialogs.AlertAsync(
+        LocalizationResourceManager.Instance.GetString("Marriage_CaseClosed", "Case Closed"),
+        LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteCaseClosed", "The marriage case is closed, so this match cannot be deleted. To delete it, tap Finalize Marriage, then Reopen Case."),
+        LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
 
     /// <summary>The delete question, followed by whatever else the delete would remove or unlink.</summary>
     private static string DescribeDelete(MatchDeleteImpact impact)

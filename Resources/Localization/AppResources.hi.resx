@@ -142,7 +142,7 @@
   <data name="MarriageDetail_BrideSide" xml:space="preserve"><value>दुल्हन पक्ष (₹)</value></data>
   <data name="MarriageDetail_CaseStatus" xml:space="preserve"><value>केस की स्थिति:</value></data>
   <data name="MarriageDetail_CloseCase" xml:space="preserve"><value>केस बंद करें</value></data>
-  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>⚠️ केस बंद करना स्थायी है। इससे यह विवाह पूर्ण माना जाएगा। क्या आगे बढ़ें?</value></data>
+  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>यह केस बंद करें? विवाह पूर्ण माना जाएगा और केस बंद रहने तक मैच हटाया नहीं जा सकेगा। आप केस बाद में फिर से खोल सकते हैं।</value></data>
   <data name="MarriageDetail_Date" xml:space="preserve"><value>विवाह की तिथि</value></data>
   <data name="MarriageDetail_FinalPayments" xml:space="preserve"><value>अंतिम भुगतान</value></data>
   <data name="MarriageDetail_GroomSide" xml:space="preserve"><value>दूल्हा पक्ष (₹)</value></data>
@@ -167,6 +167,7 @@
   <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>ब्रोकर नोट्स</value></data>
   <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>वर्तमान स्थिति</value></data>
   <data name="MatchDetail_DeleteAlsoDeletes" xml:space="preserve"><value>इसके साथ ये भी हमेशा के लिए हट जाएंगे:</value></data>
+  <data name="MatchDetail_DeleteCaseClosed" xml:space="preserve"><value>विवाह केस बंद है, इसलिए यह मैच हटाया नहीं जा सकता। हटाने के लिए पहले "विवाह पक्का करें" पर टैप करें, फिर "केस फिर से खोलें" चुनें।</value></data>
   <data name="MatchDetail_DeleteConfirm" xml:space="preserve"><value>क्या मैच हटाएं?</value></data>
   <data name="MatchDetail_DeleteFailed" xml:space="preserve"><value>मैच हटाया नहीं जा सका (संबंधित रिकॉर्ड हो सकते हैं)।</value></data>
   <data name="MatchDetail_DeleteKeepsPaymentsFormat" xml:space="preserve"><value>जुड़े भुगतान रसीदों सहित बने रहेंगे, पर किसी मैच से जुड़े नहीं रहेंगे: {0}</value></data>
