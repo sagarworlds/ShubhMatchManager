@@ -13,11 +13,12 @@ public partial class AddEditProfileViewModel : ObservableObject
 {
     private readonly IProfileService _profileService;
     private readonly IMatchService _matchService;
+    private readonly IDialogService _dialogs;
 
     private static readonly System.Text.RegularExpressions.Regex MobileNumberRegex = new(@"^[6-9][0-9]{9}$");
     private static readonly DateTime MinDateOfBirth = new(1900, 1, 1);
 
-    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService)
+    public AddEditProfileViewModel(IProfileService profileService, IMatchService matchService, IDialogService dialogs)
     {
         EditProfileId = "";
         FullName = "";
@@ -42,6 +43,7 @@ public partial class AddEditProfileViewModel : ObservableObject
         PageTitle = LocalizationResourceManager.Instance.GetString("AddEditProfile_AddTitle", "Add Profile");
         _profileService = profileService;
         _matchService = matchService;
+        _dialogs = dialogs;
         PropertyChanged += async (_, e) =>
         {
             try
@@ -256,7 +258,8 @@ public partial class AddEditProfileViewModel : ObservableObject
                         LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                         LocalizationResourceManager.Instance.GetString("AddEditProfile_NotFoundError", "This profile no longer exists."),
                         LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-                    await Shell.Current.GoToAsync("..");
+                    // The app may have locked while the message was open.
+                    if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
                     return;
                 }
                 profile = existing;
@@ -341,7 +344,7 @@ public partial class AddEditProfileViewModel : ObservableObject
                 LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                 LocalizationResourceManager.Instance.GetString("Profile_Saved", "Profile saved successfully!"),
                 LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-            await Shell.Current.GoToAsync("..");
+            if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
         }
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
@@ -363,12 +366,12 @@ public partial class AddEditProfileViewModel : ObservableObject
     [RelayCommand]
     private async Task CancelAsync()
     {
-        bool confirm = await Shell.Current.DisplayAlertAsync(
+        bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"),
             LocalizationResourceManager.Instance.GetString("AddEditProfile_DiscardChangesConfirm", "Discard changes?"),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
             LocalizationResourceManager.Instance.GetString("Common_No", "No"));
-        if (confirm)
+        if (confirm && Shell.Current is not null)
         {
             await Shell.Current.GoToAsync("..");
         }

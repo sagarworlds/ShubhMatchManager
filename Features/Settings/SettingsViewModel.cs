@@ -282,12 +282,10 @@ public partial class SettingsViewModel : ObservableObject
 
     private async Task<bool> SetupPinInternalAsync()
     {
-        if (Shell.Current is null) return false;
-
         var ok = LocalizationResourceManager.Instance.GetString("Common_OK", "OK");
         var err = LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error");
 
-        var pin = await Shell.Current.DisplayPromptAsync(
+        var pin = await _dialogs.PromptAsync(
             LocalizationResourceManager.Instance.GetString("Lock_SetupPin", "Setup PIN"),
             LocalizationResourceManager.Instance.GetString("Lock_EnterNewPin", "Enter new 6-digit Security PIN"),
             maxLength: 6,
@@ -295,21 +293,23 @@ public partial class SettingsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(pin) || pin.Length != 6 || !pin.All(char.IsDigit))
         {
             if (!string.IsNullOrWhiteSpace(pin))
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     err,
                     LocalizationResourceManager.Instance.GetString("Settings_PinLengthError", "PIN must be 6 digits."),
                     ok);
             return false;
         }
 
-        var confirm = await Shell.Current.DisplayPromptAsync(
+        var confirm = await _dialogs.PromptAsync(
             LocalizationResourceManager.Instance.GetString("Lock_ConfirmPin", "Confirm PIN"),
             LocalizationResourceManager.Instance.GetString("Settings_ReenterPinPrompt", "Re-enter 6-digit PIN"),
             maxLength: 6,
             keyboard: Keyboard.Numeric);
+        // Cancelled, or the app locked: not a mismatch.
+        if (confirm is null) return false;
         if (pin != confirm)
         {
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 err,
                 LocalizationResourceManager.Instance.GetString("Lock_PinMismatch", "PIN mismatch. Please try again."),
                 ok);
@@ -320,7 +320,7 @@ public partial class SettingsViewModel : ObservableObject
         if (success)
         {
             _securityService.SetSessionAuthenticated(true);
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                 LocalizationResourceManager.Instance.GetString("Settings_PinEnabledSuccess", "App PIN lock enabled successfully!"),
                 ok);
@@ -345,20 +345,18 @@ public partial class SettingsViewModel : ObservableObject
 
     private async Task<bool> DisablePinInternalAsync()
     {
-        if (Shell.Current is null) return false;
-
         var ok = LocalizationResourceManager.Instance.GetString("Common_OK", "OK");
         var lockout = _securityService.GetLockoutRemaining();
         if (lockout > TimeSpan.Zero)
         {
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Settings_LockedTitle", "Locked"),
                 LocalizationResourceManager.Instance.Format("Security_LockoutMessageFormat", "Too many incorrect attempts. Try again in {0} seconds.", Math.Ceiling(lockout.TotalSeconds)),
                 ok);
             return false;
         }
 
-        var pin = await Shell.Current.DisplayPromptAsync(
+        var pin = await _dialogs.PromptAsync(
             LocalizationResourceManager.Instance.GetString("Settings_DisablePinTitle", "Disable PIN"),
             LocalizationResourceManager.Instance.GetString("Settings_EnterCurrentPinPrompt", "Enter current 6-digit PIN"),
             maxLength: 6,
@@ -368,7 +366,7 @@ public partial class SettingsViewModel : ObservableObject
         bool valid = await _securityService.ValidatePinAsync(pin);
         if (!valid)
         {
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.GetString("Lock_WrongPin", "Incorrect PIN."),
                 ok);
@@ -384,7 +382,7 @@ public partial class SettingsViewModel : ObservableObject
             settings.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
             IsBiometricEnabled = false;
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                 LocalizationResourceManager.Instance.GetString("Settings_PinDisabledSuccess", "PIN lock disabled."),
                 ok);
@@ -449,17 +447,17 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteFeeCategoryAsync(FeeCategory cat)
     {
-        if (cat == null || Shell.Current is null) return;
+        if (cat == null) return;
         if (cat.IsSystemCategory)
         {
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Settings_SystemCategoryProtectedTitle", "Protected System Fee"),
                 LocalizationResourceManager.Instance.GetString("Settings_SystemCategoryProtectedMessage", "System default categories cannot be deleted. You can edit their default rate."),
                 LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
             return;
         }
 
-        bool confirm = await Shell.Current.DisplayAlertAsync(
+        bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
             LocalizationResourceManager.Instance.Format("Settings_DeleteCategoryConfirmFormat", "Delete custom fee category '{0}'?", cat.Name),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
@@ -474,8 +472,8 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task EditFeeCategoryDefaultAsync(FeeCategory cat)
     {
-        if (cat == null || Shell.Current is null) return;
-        var result = await Shell.Current.DisplayPromptAsync(
+        if (cat == null) return;
+        var result = await _dialogs.PromptAsync(
             LocalizationResourceManager.Instance.GetString("Settings_EditDefaultRateTitle", "Edit Default Rate"),
             LocalizationResourceManager.Instance.Format("Settings_EditDefaultRatePromptFormat", "Enter new standard default unit rate for '{0}'", cat.Name),
             initialValue: cat.DefaultAmount.ToString("N0"),
@@ -484,7 +482,7 @@ public partial class SettingsViewModel : ObservableObject
         {
             await _paymentService.UpdateFeeCategoryDefaultAsync(cat.Id, amount);
             await ReloadFeeCategoriesAsync();
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_Success", "Success"),
                 LocalizationResourceManager.Instance.GetString("Settings_DefaultRateUpdated", "Default rate updated!"),
                 LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
@@ -604,24 +602,19 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Asks before a restore replaces all data. Returns true only once the user has agreed and the
-    /// app is unlocked: a restore also overwrites the PIN settings, and the app may have re-locked
-    /// behind the file picker or behind the dialog itself.
+    /// Asks before a restore replaces all data. Waits for the unlock first, because the file picker
+    /// re-locks the app and a restore also overwrites the PIN settings. If the app locks while the
+    /// question is open, <see cref="IDialogService"/> reports it as declined.
     /// </summary>
     private async Task<bool> ConfirmRestoreAsync(string message)
     {
         await _securityService.WaitForUnlockAsync();
 
-        bool confirm = await _dialogs.ConfirmAsync(
+        return await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Settings_RestoreConfirmTitle", "Confirm Restore"),
             message,
             LocalizationResourceManager.Instance.GetString("Settings_Restore", "Restore"),
             LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
-        if (!confirm) return false;
-
-        // A dialog can stay open and tappable across a re-lock, so check again.
-        await _securityService.WaitForUnlockAsync();
-        return true;
     }
 
     private async Task ReloadBackupsAsync()
@@ -670,8 +663,8 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task RemoveBackupAsync(BackupItem item)
     {
-        if (item == null || Shell.Current is null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync(
+        if (item == null) return;
+        bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Settings_DeleteBackupTitle", "Delete Backup"),
             LocalizationResourceManager.Instance.Format("Settings_DeleteBackupConfirmFormat", "Delete backup file '{0}'?", item.FileName),
             LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),

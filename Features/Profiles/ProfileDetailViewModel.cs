@@ -14,6 +14,7 @@ public partial class ProfileDetailViewModel : ObservableObject
     private readonly IMatchService _matchService;
     private readonly IPaymentService _paymentService;
     private readonly IPdfExportService _pdfExportService;
+    private readonly IDialogService _dialogs;
 
         [ObservableProperty] private string profileId;
 
@@ -44,13 +45,15 @@ public partial class ProfileDetailViewModel : ObservableObject
         IProfileService profileService,
         IMatchService matchService,
         IPaymentService paymentService,
-        IPdfExportService pdfExportService)
+        IPdfExportService pdfExportService,
+        IDialogService dialogs)
     {
         ProfileId = string.Empty;
         _profileService = profileService;
         _matchService = matchService;
         _paymentService = paymentService;
         _pdfExportService = pdfExportService;
+        _dialogs = dialogs;
     }
 
     [RelayCommand]
@@ -268,7 +271,7 @@ public partial class ProfileDetailViewModel : ObservableObject
     {
         if (!int.TryParse(ProfileId, out int pid)) return;
 
-        bool confirm = await Shell.Current.DisplayAlertAsync(
+        bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Profile_Delete", "Delete Profile"),
             LocalizationResourceManager.Instance.GetString("ProfileDetail_DeleteConfirm", "Are you sure you want to delete this profile? All related records will also be removed."),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
@@ -283,13 +286,13 @@ public partial class ProfileDetailViewModel : ObservableObject
             {
                 // Raised by the service when related records (matches) block the delete.
                 System.Diagnostics.Debug.WriteLine($"DeleteProfileAsync failed for {pid}: {ex.Message}");
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("ProfileDetail_CannotDelete", "Cannot delete profile"),
                     ex.Message,
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                 return;
             }
-            await Shell.Current.GoToAsync("..");
+            if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
         }
     }
 

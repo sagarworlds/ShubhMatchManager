@@ -13,17 +13,10 @@ public partial class GlobalActions : ObservableObject
 
     private static async Task<string?> ShowActionSheetAsync(string title, string cancel, params string[] buttons)
     {
-        return await MainThread.InvokeOnMainThreadAsync(async () =>
-        {
-            if (Shell.Current is not null)
-                return await Shell.Current.DisplayActionSheetAsync(title, cancel, null, buttons);
-
-            var page = Application.Current?.Windows.FirstOrDefault()?.Page;
-            if (page is not null)
-                return await page.DisplayActionSheetAsync(title, cancel, null, buttons);
-
-            return null;
-        });
+        // Resolved on each use because this instance is created outside dependency injection. The
+        // registered service ignores a choice made over the lock screen.
+        var dialogs = IPlatformApplication.Current?.Services.GetRequiredService<IDialogService>();
+        return dialogs is null ? null : await dialogs.ActionSheetAsync(title, cancel, buttons);
     }
 
     [RelayCommand]

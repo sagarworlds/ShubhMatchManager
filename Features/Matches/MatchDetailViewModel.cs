@@ -10,6 +10,7 @@ namespace ShubhMatchManager.Features.Matches;
 public partial class MatchDetailViewModel : ObservableObject
 {
     private readonly IMatchService _matchService;
+    private readonly IDialogService _dialogs;
 
         [ObservableProperty] private string matchIdStr;
         [ObservableProperty] private MatchRecord? currentMatch;
@@ -22,12 +23,13 @@ public partial class MatchDetailViewModel : ObservableObject
     
     public ObservableCollection<Meeting> Meetings { get; } = new();
 
-    public MatchDetailViewModel(IMatchService matchService)
+    public MatchDetailViewModel(IMatchService matchService, IDialogService dialogs)
     {
         MatchIdStr = string.Empty;
         EditableNotes = string.Empty;
         CompatibilityBreakdown = new();
         _matchService = matchService;
+        _dialogs = dialogs;
     }
 
     /// <summary>Loads the match, both profiles, notes, status and meetings for <see cref="MatchIdStr"/>.</summary>
@@ -48,7 +50,8 @@ public partial class MatchDetailViewModel : ObservableObject
                         LocalizationResourceManager.Instance.GetString("MatchDetail_Title", "Match"),
                         LocalizationResourceManager.Instance.GetString("MatchDetail_NotFound", "This match no longer exists."),
                         LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
-                    await Shell.Current.GoToAsync("..");
+                    // The app may have locked while the message was open.
+                    if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
                 }
                 return;
             }
@@ -98,11 +101,11 @@ public partial class MatchDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task UpdateStatusAsync()
     {
-        if (CurrentMatch is null || Shell.Current is null) return;
+        if (CurrentMatch is null) return;
 
         if (CurrentMatch.Marriage is not null)
         {
-            bool openMarriage = await Shell.Current.DisplayAlertAsync(
+            bool openMarriage = await _dialogs.ConfirmAsync(
                 LocalizationResourceManager.Instance.GetString("MatchDetail_MarriageRecordedTitle", "Marriage Recorded"),
                 LocalizationResourceManager.Instance.GetString("MatchDetail_MarriageRecordedMessage", "This match already has a marriage record. Open marriage details to view or update it?"),
                 LocalizationResourceManager.Instance.GetString("Common_Open", "Open"),
@@ -122,10 +125,9 @@ public partial class MatchDetailViewModel : ObservableObject
         };
 
         var cancel = LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel");
-        var action = await Shell.Current.DisplayActionSheetAsync(
+        var action = await _dialogs.ActionSheetAsync(
             LocalizationResourceManager.Instance.GetString("MatchDetail_UpdateStatus", "Update Status"),
             cancel,
-            null,
             statusChoices.Select(c => c.Label).ToArray());
 
         var selected = statusChoices.FirstOrDefault(c => c.Label == action);
@@ -144,7 +146,7 @@ public partial class MatchDetailViewModel : ObservableObject
                 var msg = ex is InvalidOperationException
                     ? ex.Message
                     : LocalizationResourceManager.Instance.GetString("MatchDetail_UpdateStatusFailed", "Could not update the status.");
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                     msg,
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
@@ -155,15 +157,15 @@ public partial class MatchDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task AddMeetingAsync()
     {
-        if (CurrentMatch is null || Shell.Current is null) return;
+        if (CurrentMatch is null) return;
 
         var title = LocalizationResourceManager.Instance.GetString("MatchDetail_AddMeeting", "Add Meeting");
-        var location = await Shell.Current.DisplayPromptAsync(
+        var location = await _dialogs.PromptAsync(
             title,
             LocalizationResourceManager.Instance.GetString("MatchDetail_EnterLocation", "Enter location:"));
         if (string.IsNullOrWhiteSpace(location)) return;
 
-        var dateText = await Shell.Current.DisplayPromptAsync(
+        var dateText = await _dialogs.PromptAsync(
             title,
             LocalizationResourceManager.Instance.GetString("MatchDetail_EnterDatePrompt", "Enter date & time (e.g. 25-12-2026 17:30):"),
             initialValue: DateTime.Now.AddDays(1).ToString("g"));
@@ -172,7 +174,7 @@ public partial class MatchDetailViewModel : ObservableObject
         // The old code ignored the entered date and always stored DateTime.Now.
         if (!DateTime.TryParse(dateText, out var meetingDate))
         {
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
                 LocalizationResourceManager.Instance.GetString("MatchDetail_InvalidDate", "Could not understand that date. Please try again."),
                 LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
@@ -187,7 +189,7 @@ public partial class MatchDetailViewModel : ObservableObject
         catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
         {
             System.Diagnostics.Debug.WriteLine($"AddMeeting failed for match {CurrentMatch.Id}: {ex}");
-            await Shell.Current.DisplayAlertAsync(
+            await _dialogs.AlertAsync(
                 LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                 LocalizationResourceManager.Instance.GetString("MatchDetail_SaveMeetingFailed", "Could not save the meeting."),
                 LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
@@ -230,8 +232,7 @@ public partial class MatchDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteMatchAsync()
     {
-        if (Shell.Current is null) return;
-        bool confirm = await Shell.Current.DisplayAlertAsync(
+        bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
             LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteConfirm", "Delete match?"),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
@@ -241,12 +242,12 @@ public partial class MatchDetailViewModel : ObservableObject
             try
             {
                 await _matchService.DeleteAsync(CurrentMatch.Id);
-                await Shell.Current.GoToAsync("..");
+                if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
             }
             catch (DbUpdateException ex)
             {
                 System.Diagnostics.Debug.WriteLine($"DeleteMatch failed for match {CurrentMatch.Id}: {ex}");
-                await Shell.Current.DisplayAlertAsync(
+                await _dialogs.AlertAsync(
                     LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
                     LocalizationResourceManager.Instance.GetString("MatchDetail_DeleteFailed", "Could not delete the match (it may have related records)."),
                     LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));

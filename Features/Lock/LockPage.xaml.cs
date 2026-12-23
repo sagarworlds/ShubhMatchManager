@@ -2,7 +2,7 @@ using Microsoft.Maui.Controls;
 
 namespace ShubhMatchManager.Features.Lock;
 
-public partial class LockPage : ContentPage
+public partial class LockPage : ContentPage, ILockScreen
 {
     public LockPage(LockViewModel viewModel)
     {

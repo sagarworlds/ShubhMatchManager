@@ -12,6 +12,7 @@ public partial class PaymentDetailViewModel : ObservableObject
 {
     private readonly IPaymentService _paymentService;
     private readonly IProfileService _profileService;
+    private readonly IDialogService _dialogs;
 
     [ObservableProperty] private string profileIdStr = string.Empty;
     [ObservableProperty] private string sideStr = string.Empty;
@@ -33,10 +34,11 @@ public partial class PaymentDetailViewModel : ObservableObject
     public ObservableCollection<PaymentLineItem> LineItems { get; } = new();
     public ObservableCollection<PaymentHistory> PaymentHistoryItems { get; } = new();
 
-    public PaymentDetailViewModel(IPaymentService paymentService, IProfileService profileService)
+    public PaymentDetailViewModel(IPaymentService paymentService, IProfileService profileService, IDialogService dialogs)
     {
         _paymentService = paymentService;
         _profileService = profileService;
+        _dialogs = dialogs;
     }
 
     [RelayCommand]
@@ -107,14 +109,13 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteHistoryAsync(PaymentHistory history)
     {
-        if (history == null || Shell.Current is null) return;
+        if (history == null) return;
 
-        bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync(
-                LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
-                LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteReceiptConfirmFormat", "Are you sure you want to delete this payment transaction of ₹{0:N0}?", history.Amount),
-                LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
-                LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel")));
+        bool confirm = await _dialogs.ConfirmAsync(
+            LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
+            LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteReceiptConfirmFormat", "Are you sure you want to delete this payment transaction of ₹{0:N0}?", history.Amount),
+            LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
 
         if (confirm)
         {
@@ -140,14 +141,13 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task EditHistoryAsync(PaymentHistory history)
     {
-        if (history == null || Shell.Current is null) return;
+        if (history == null) return;
 
-        string? result = await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayPromptAsync(
-                LocalizationResourceManager.Instance.GetString("PaymentDetail_EditReceiptTitle", "Edit Transaction Amount"),
-                LocalizationResourceManager.Instance.Format("PaymentDetail_EditReceiptPromptFormat", "Enter new amount for payment on {0:dd MMM yyyy}:", history.Date),
-                initialValue: history.Amount.ToString("F0"),
-                keyboard: Keyboard.Numeric));
+        string? result = await _dialogs.PromptAsync(
+            LocalizationResourceManager.Instance.GetString("PaymentDetail_EditReceiptTitle", "Edit Transaction Amount"),
+            LocalizationResourceManager.Instance.Format("PaymentDetail_EditReceiptPromptFormat", "Enter new amount for payment on {0:dd MMM yyyy}:", history.Date),
+            initialValue: history.Amount.ToString("F0"),
+            keyboard: Keyboard.Numeric);
 
         if (!string.IsNullOrWhiteSpace(result) && decimal.TryParse(result, out decimal newAmount) && newAmount > 0)
         {
@@ -180,14 +180,13 @@ public partial class PaymentDetailViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteLineItemAsync(PaymentLineItem item)
     {
-        if (item == null || Shell.Current is null) return;
+        if (item == null) return;
 
-        bool confirm = await MainThread.InvokeOnMainThreadAsync(async () =>
-            await Shell.Current.DisplayAlertAsync(
-                LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
-                LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteLineItemConfirmFormat", "Delete fee item '{0}'?", item.DisplayName),
-                LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
-                LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel")));
+        bool confirm = await _dialogs.ConfirmAsync(
+            LocalizationResourceManager.Instance.GetString("Common_ConfirmDeleteTitle", "Confirm Delete"),
+            LocalizationResourceManager.Instance.Format("PaymentDetail_DeleteLineItemConfirmFormat", "Delete fee item '{0}'?", item.DisplayName),
+            LocalizationResourceManager.Instance.GetString("Common_Delete", "Delete"),
+            LocalizationResourceManager.Instance.GetString("Common_Cancel", "Cancel"));
 
         if (confirm)
         {

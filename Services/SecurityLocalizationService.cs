@@ -84,6 +84,11 @@ public interface ISecurityService
     /// screen such as the file picker, during which the app locks itself again.
     /// </summary>
     Task WaitForUnlockAsync();
+    /// <summary>
+    /// Whether the PIN lock is switched on. Answers true if the setting cannot be read, so that a
+    /// caller deciding whether to act on something fails closed.
+    /// </summary>
+    Task<bool> IsPinLockEnabledAsync();
     event EventHandler<bool>? AuthenticationChanged;
 }
 
@@ -178,6 +183,21 @@ public class SecurityService : ISecurityService
         finally
         {
             AuthenticationChanged -= OnAuthenticationChanged;
+        }
+    }
+
+    public async Task<bool> IsPinLockEnabledAsync()
+    {
+        try
+        {
+            await using var db = _factory.CreateDbContext();
+            var settings = await db.AppSettings.FindAsync(1);
+            return settings?.IsPinEnabled == true;
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+        {
+            _logger?.LogError(ex, "Could not read whether the PIN lock is on; assuming that it is.");
+            return true;
         }
     }
 

@@ -233,7 +233,7 @@ public class PaymentSettlementTests
         }
 
         var matchService = new MatchService(dbEnv.Factory);
-        var vm = new MarriageDetailViewModel(matchService) { MatchRecordIdStr = "1" };
+        var vm = new MarriageDetailViewModel(matchService, new PageDialogService()) { MatchRecordIdStr = "1" };
 
         vm.GroomFinalPayment = 5000m;
         vm.BrideFinalPayment = 3000m;
