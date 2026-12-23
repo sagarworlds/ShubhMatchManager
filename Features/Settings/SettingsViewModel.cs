@@ -526,22 +526,41 @@ public partial class SettingsViewModel : ObservableObject
     private async Task ExportBackupAsync(BackupItem item)
     {
         if (item == null) return;
+        IsLoading = true;
         try
         {
+            var exportPath = await _backupService.CreateExportFileAsync(item.FilePath);
+            if (exportPath is null)
+            {
+                await _dialogs.AlertAsync(
+                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                    LocalizationResourceManager.Instance.GetString("Settings_ExportCreateFailed", "Could not create the export file. Check that the phone has enough free space."),
+                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                return;
+            }
+
+            // Packing the photos takes a while. If the app locked meanwhile, the share sheet must not
+            // open over the lock screen, where anyone holding the phone could send the file away.
+            await _securityService.WaitForUnlockAsync();
+
             await Share.Default.RequestAsync(new ShareFileRequest
             {
-                Title = LocalizationResourceManager.Instance.GetString("Settings_ExportBackupTitle", "Export Database Backup"),
-                File = new ShareFile(item.FilePath)
+                Title = LocalizationResourceManager.Instance.GetString("Settings_ExportBackupTitle", "Export Backup with Photos"),
+                File = new ShareFile(exportPath)
             });
         }
         catch (Exception ex)
         {
+            // Last resort for a UI command: anything escaping it would crash the app.
             _logger?.LogError(ex, "Sharing a backup file failed.");
-            if (Shell.Current is not null)
-                await Shell.Current.DisplayAlertAsync(
-                    LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
-                    LocalizationResourceManager.Instance.Format("Settings_ExportFailedFormat", "Failed to export backup: {0}", ex.Message),
-                    LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+            await _dialogs.AlertAsync(
+                LocalizationResourceManager.Instance.GetString("Common_ErrorTitle", "Error"),
+                LocalizationResourceManager.Instance.Format("Settings_ExportFailedFormat", "Failed to export backup: {0}", ex.Message),
+                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 
@@ -554,7 +573,7 @@ public partial class SettingsViewModel : ObservableObject
         {
             var picked = await FilePicker.Default.PickAsync(new PickOptions
             {
-                PickerTitle = LocalizationResourceManager.Instance.GetString("Settings_SelectBackupFile", "Select Backup File (.db3)")
+                PickerTitle = LocalizationResourceManager.Instance.GetString("Settings_SelectBackupFile", "Select Backup File (.zip or .db3)")
             });
             if (picked is null) return;
 

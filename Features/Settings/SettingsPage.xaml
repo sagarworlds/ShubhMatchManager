@@ -135,6 +135,7 @@
 
                     <Button Text="{loc:Translate Settings_CreateInstantBackup}" Style="{StaticResource PrimaryButton}" Command="{Binding CreateBackupCommand}"/>
                     <Button Text="{loc:Translate Settings_ImportBackup}" Style="{StaticResource SecondaryButton}" Command="{Binding ImportBackupCommand}"/>
+                    <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="{StaticResource Primary}" HeightRequest="40" HorizontalOptions="Center"/>
 
                     <Label Text="{loc:Translate Settings_AvailableBackupFiles}" Style="{StaticResource SectionHeader}" Margin="0,8,0,0"/>
 

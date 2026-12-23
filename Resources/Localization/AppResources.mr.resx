@@ -389,7 +389,7 @@
   <data name="Settings_BackupCreatedFormat" xml:space="preserve"><value>बॅकअप यशस्वीरित्या तयार झाला!
 फाइल: {0}</value></data>
   <data name="Settings_BackupCreateFailed" xml:space="preserve"><value>डेटाबेस बॅकअप तयार करण्यात अयशस्वी.</value></data>
-  <data name="Settings_BackupDesc" xml:space="preserve"><value>तुमच्या उमेदवार प्रोफाइल आणि आर्थिक नोंदींचे संरक्षण करण्यासाठी तुमच्या SQLite डेटाबेसचा त्वरित ऑफलाइन बॅकअप तयार करा.</value></data>
+  <data name="Settings_BackupDesc" xml:space="preserve"><value>तुमच्या उमेदवार प्रोफाइल आणि आर्थिक नोंदींचे संरक्षण करण्यासाठी त्वरित ऑफलाइन बॅकअप तयार करा. फोटोंसह प्रत या फोनबाहेर जतन करण्यासाठी 📤 वापरा.</value></data>
   <data name="Settings_BiometricLock" xml:space="preserve"><value>बायोमेट्रिक / फिंगरप्रिंट लॉक</value></data>
   <data name="Settings_BiometricUpdateFailedFormat" xml:space="preserve"><value>बायोमेट्रिक सेटिंग अद्यतनित करण्यात अयशस्वी: {0}</value></data>
   <data name="Settings_BrokerName" xml:space="preserve"><value>ब्रोकरचे नाव</value></data>
@@ -408,7 +408,8 @@
   <data name="Settings_EditDefaultRatePromptFormat" xml:space="preserve"><value>&apos;{0}&apos; साठी नवीन मानक डिफॉल्ट दर प्रविष्ट करा</value></data>
   <data name="Settings_EditDefaultRateTitle" xml:space="preserve"><value>डिफॉल्ट दर संपादित करा</value></data>
   <data name="Settings_EnterCurrentPinPrompt" xml:space="preserve"><value>सध्याचा 6-अंकी पिन प्रविष्ट करा</value></data>
-  <data name="Settings_ExportBackupTitle" xml:space="preserve"><value>डेटाबेस बॅकअप निर्यात करा</value></data>
+  <data name="Settings_ExportBackupTitle" xml:space="preserve"><value>फोटोंसह बॅकअप निर्यात करा</value></data>
+  <data name="Settings_ExportCreateFailed" xml:space="preserve"><value>निर्यात फाइल तयार करता आली नाही. फोनमध्ये पुरेशी मोकळी जागा आहे का ते तपासा.</value></data>
   <data name="Settings_ExportFailedFormat" xml:space="preserve"><value>बॅकअप निर्यात करण्यात अयशस्वी: {0}</value></data>
   <data name="Settings_FeeCategories" xml:space="preserve"><value>शुल्क श्रेण्या आणि सानुकूल शुल्क</value></data>
   <data name="Settings_FeeDesc" xml:space="preserve"><value>मानक दर आणि सानुकूल शुल्क प्रकार परिभाषित करा. डीफॉल्ट मूल्ये केवळ नवीन पेमेंट्सवर परिणाम करतात.</value></data>
@@ -448,7 +449,7 @@
   <data name="Settings_RestoreSuccessRestart" xml:space="preserve"><value>डेटाबेस यशस्वीरित्या पुनर्स्थापित झाला! सर्व स्क्रीनवर नवीन माहिती येण्यासाठी कृपया ॲप रीस्टार्ट करा.</value></data>
   <data name="Settings_SaveBrokerProfile" xml:space="preserve"><value>ब्रोकर प्रोफाइल सेव्ह करा</value></data>
   <data name="Settings_SecurityAppLock" xml:space="preserve"><value>सुरक्षा आणि अॅप लॉक</value></data>
-  <data name="Settings_SelectBackupFile" xml:space="preserve"><value>बॅकअप फाइल निवडा (.db3)</value></data>
+  <data name="Settings_SelectBackupFile" xml:space="preserve"><value>बॅकअप फाइल निवडा (.zip किंवा .db3)</value></data>
   <data name="Settings_SetupPin" xml:space="preserve"><value>🔑 सुरक्षा पिन सेट करा / बदला</value></data>
   <data name="Settings_SystemCategoryProtectedMessage" xml:space="preserve"><value>सिस्टम डिफॉल्ट श्रेण्या हटवता येत नाहीत. तुम्ही त्यांचा डिफॉल्ट दर संपादित करू शकता.</value></data>
   <data name="Settings_SystemCategoryProtectedTitle" xml:space="preserve"><value>संरक्षित सिस्टम शुल्क</value></data>

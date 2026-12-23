@@ -288,5 +288,6 @@ public class PaymentSettlementTests
         public Task<bool> RestoreBackupAsync(string backupFilePath) => Task.FromResult(false);
         public Task<bool> ImportAndRestoreBackupAsync(Stream sourceStream, string? sourceFileName = null) => Task.FromResult(false);
         public Task<bool> DeleteBackupAsync(string backupFilePath) => Task.FromResult(false);
+        public Task<string?> CreateExportFileAsync(string backupFilePath) => Task.FromResult<string?>(null);
     }
 }

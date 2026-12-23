@@ -29,7 +29,7 @@ public class DatabaseAndBackupTests : IDisposable
         catch (IOException) { }
     }
 
-    private sealed class FileDbFactory(string dbPath) : IDbContextFactory<AppDbContext>
+    internal sealed class FileDbFactory(string dbPath) : IDbContextFactory<AppDbContext>
     {
         private readonly DbContextOptions<AppDbContext> _options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite($"Data Source={dbPath}")
