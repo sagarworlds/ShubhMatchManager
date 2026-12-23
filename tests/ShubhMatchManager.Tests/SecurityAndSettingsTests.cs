@@ -210,6 +210,7 @@ public class SecurityAndSettingsTests
     {
         public Task WaitForUnlockAsync() => Task.CompletedTask;
         public Task<bool> IsPinLockEnabledAsync() => Task.FromResult(false);
+        public bool IsPinLockEnabled() => false;
         public bool IsSessionAuthenticated { get; private set; }
         public event EventHandler<bool>? AuthenticationChanged { add { } remove { } }
         public Task<bool> SetPinAsync(string pin) => Task.FromResult(true);

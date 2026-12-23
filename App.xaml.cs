@@ -47,22 +47,8 @@ public partial class App : Application
         return new Window(rootPage);
     }
 
-    private bool IsPinLockRequired()
-    {
-        if (_security.IsSessionAuthenticated) return false;
-
-        try
-        {
-            using var db = _factory.CreateDbContext();
-            var settings = db.AppSettings.Find(1);
-            return settings?.IsPinEnabled == true;
-        }
-        catch (Exception ex)
-        {
-            _serviceProvider.GetService<ILogger<App>>()?.LogError(ex, "Failed to read PIN lock setting.");
-            return false;
-        }
-    }
+    // The service fails closed: a setting that cannot be read must not be what opens the app.
+    private bool IsPinLockRequired() => !_security.IsSessionAuthenticated && _security.IsPinLockEnabled();
 
     /// <summary>
     /// Ensures the SQLite schema exists. Runs once per process (not on every resume) so a
@@ -142,10 +128,8 @@ public partial class App : Application
             bool isSetupDone = Preferences.Get("IsInitialSetupDone", false);
             if (!isSetupDone) return;
 
-            // Re-lock the app when resumed if PIN is enabled
-            await using var db = _factory.CreateDbContext();
-            var settings = await db.AppSettings.FindAsync(1);
-            if (settings?.IsPinEnabled == true && !_security.IsSessionAuthenticated)
+            // Re-lock the app when resumed if PIN is enabled. A setting that cannot be read locks too.
+            if (await _security.IsPinLockEnabledAsync() && !_security.IsSessionAuthenticated)
             {
                 // Sets the app aside instead of discarding it, so unsaved input survives the lock.
                 if (Windows.Count > 0)

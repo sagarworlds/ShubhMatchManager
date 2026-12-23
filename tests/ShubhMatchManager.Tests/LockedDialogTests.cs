@@ -414,6 +414,7 @@ public class LockedDialogTests
         public event EventHandler<bool>? AuthenticationChanged { add { } remove { } }
         public Task WaitForUnlockAsync() => Task.CompletedTask;
         public Task<bool> IsPinLockEnabledAsync() => Task.FromResult(true);
+        public bool IsPinLockEnabled() => true;
         public Task<bool> SetPinAsync(string pin) { SetPins.Add(pin); return Task.FromResult(true); }
         public Task<bool> ValidatePinAsync(string pin) => Task.FromResult(true);
         public TimeSpan GetLockoutRemaining() => TimeSpan.Zero;
@@ -499,7 +500,7 @@ public class LockScreenShowingTests
     }
 
     /// <summary>Replaces the device preferences, which are not available headless, for one test.</summary>
-    private sealed class InMemoryPreferences : IPreferences, IDisposable
+    internal sealed class InMemoryPreferences : IPreferences, IDisposable
     {
         private static readonly MethodInfo SetDefault =
             typeof(Preferences).GetMethod("SetDefault", BindingFlags.NonPublic | BindingFlags.Static)
