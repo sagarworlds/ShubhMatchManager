@@ -260,7 +260,7 @@ public class PaymentSettlementTests
         var paymentService = new PaymentService(dbEnv.Factory);
         var securityService = new SecurityService(dbEnv.Factory);
         var backupService = new StubBackupService();
-        var vm = new SettingsViewModel(securityService, paymentService, new StubLocalizationService(), new StubBackupService(), dbEnv.Factory);
+        var vm = new SettingsViewModel(securityService, paymentService, new StubLocalizationService(), new StubBackupService(), dbEnv.Factory, new PageDialogService());
 
         int initialCount = (await paymentService.GetActiveFeeCategoriesAsync()).Count;
 
