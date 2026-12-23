@@ -37,6 +37,10 @@ public class MatchRecord
     public Marriage? Marriage { get; set; }
     public ICollection<Payment> Payments { get; set; } = [];
 
+    /// <summary>True when either side is a soft-deleted profile. Requires both profiles to be loaded.</summary>
+    [NotMapped]
+    public bool InvolvesDeletedProfile => GroomProfile?.IsDeleted == true || BrideProfile?.IsDeleted == true;
+
     [NotMapped]
     public string CompatibilityLabel => CompatibilityScore switch
     {

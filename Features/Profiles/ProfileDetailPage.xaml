@@ -126,6 +126,7 @@
                                         </HorizontalStackLayout>
                                         <Label Grid.Row="0" Grid.Column="1" Text="{Binding CompatibilityScore, StringFormat='{0}%'}" TextColor="{StaticResource Primary}" FontAttributes="Bold" HorizontalOptions="End" />
                                         <Label Grid.Row="1" Grid.Column="0" Text="{Binding Status}" Style="{StaticResource SubText}" />
+                                        <Label Grid.Row="1" Grid.Column="1" Text="{loc:Translate ProfileDetail_DeletedProfileMatch}" IsVisible="{Binding InvolvesDeletedProfile}" TextColor="{StaticResource Danger}" FontSize="12" HorizontalOptions="End" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>

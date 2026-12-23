@@ -265,14 +265,15 @@ public partial class AddEditProfileViewModel : ObservableObject
                 // exist would leave those records inconsistent.
                 if (profile.Gender != (Gender)SelectedGenderIndex)
                 {
-                    var matches = await _matchService.GetByProfileIdAsync(editId);
-                    if (matches.Count > 0)
+                    // Matches hidden by soft deletion still hold this profile as groom or bride.
+                    if (await _matchService.HasAnyMatchesAsync(editId))
                     {
                         SelectedGenderIndex = (int)profile.Gender;
-                        await Shell.Current.DisplayAlertAsync(
-                            LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
-                            LocalizationResourceManager.Instance.GetString("AddEditProfile_GenderLockedError", "Gender cannot be changed because this profile already has matches."),
-                            LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
+                        if (Shell.Current is not null)
+                            await Shell.Current.DisplayAlertAsync(
+                                LocalizationResourceManager.Instance.GetString("Common_ValidationTitle", "Validation"),
+                                LocalizationResourceManager.Instance.GetString("AddEditProfile_GenderLockedError", "Gender cannot be changed because this profile already has matches."),
+                                LocalizationResourceManager.Instance.GetString("Common_OK", "OK"));
                         return;
                     }
                 }

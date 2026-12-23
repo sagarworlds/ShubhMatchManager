@@ -10,7 +10,17 @@ public interface IMatchService
     Task<List<MatchRecord>> GetAllAsync(MatchStatus? status = null);
     Task<List<Marriage>> GetAllMarriagesAsync();
     Task<Marriage> SaveMarriageAsync(int matchRecordId, DateTime marriageDate, decimal groomFinalPayment, decimal brideFinalPayment, string remarks, bool isCaseClosed);
-    Task<List<MatchRecord>> GetByProfileIdAsync(int profileId);
+    /// <summary>
+    /// Matches of a profile, newest first. Matches with a soft-deleted partner are left out, as in
+    /// the lists and counts, unless <paramref name="includeDeletedPartners"/> is set. A profile's own
+    /// screen sets it, so the broker can see and remove everything that still refers to the profile.
+    /// </summary>
+    Task<List<MatchRecord>> GetByProfileIdAsync(int profileId, bool includeDeletedPartners = false);
+    /// <summary>
+    /// True if any match record refers to the profile, including ones hidden by soft deletion.
+    /// Use it for integrity rules, which must not depend on what the lists show.
+    /// </summary>
+    Task<bool> HasAnyMatchesAsync(int profileId);
     Task<MatchRecord?> GetByIdAsync(int id);
     Task<MatchRecord> CreateManualMatchAsync(int groomProfileId, int brideProfileId, string notes = "");
     Task UpdateStatusAsync(int id, MatchStatus newStatus, string? notes = null);
@@ -108,19 +118,25 @@ public class MatchService(IDbContextFactory<AppDbContext> factory) : IMatchServi
         return match.Marriage;
     }
 
-    public async Task<List<MatchRecord>> GetByProfileIdAsync(int profileId)
+    public async Task<List<MatchRecord>> GetByProfileIdAsync(int profileId, bool includeDeletedPartners = false)
     {
         await using var db = _factory.CreateDbContext();
-        return await db.MatchRecords
+        var q = db.MatchRecords
             .AsNoTracking()
             .Include(m => m.GroomProfile)
             .Include(m => m.BrideProfile)
             .Include(m => m.Meetings)
-            .Where(m => (m.GroomProfileId == profileId || m.BrideProfileId == profileId)
-                     && !m.GroomProfile.IsDeleted
-                     && !m.BrideProfile.IsDeleted)
-            .OrderByDescending(m => m.CreatedAt)
-            .ToListAsync();
+            .Where(m => m.GroomProfileId == profileId || m.BrideProfileId == profileId);
+
+        if (!includeDeletedPartners) q = q.Where(m => !m.GroomProfile.IsDeleted && !m.BrideProfile.IsDeleted);
+
+        return await q.OrderByDescending(m => m.CreatedAt).ToListAsync();
+    }
+
+    public async Task<bool> HasAnyMatchesAsync(int profileId)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.MatchRecords.AnyAsync(m => m.GroomProfileId == profileId || m.BrideProfileId == profileId);
     }
 
     public async Task<MatchRecord?> GetByIdAsync(int id)

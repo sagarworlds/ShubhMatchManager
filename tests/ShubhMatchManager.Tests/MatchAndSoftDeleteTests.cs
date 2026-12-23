@@ -1,4 +1,5 @@
 using ShubhMatchManager.Features.Matches;
+using ShubhMatchManager.Features.Profiles;
 using ShubhMatchManager.Models;
 using ShubhMatchManager.Services;
 using Xunit;
@@ -116,4 +117,80 @@ public class MatchAndSoftDeleteTests
         Assert.Single(listVm.AllMatches);
         Assert.Equal(0, listVm.AutoMatchCount);
     }
+    // ── Issue #66: matches hidden by soft deletion still count for integrity ──
+
+    [Fact]
+    public async Task HiddenMatch_IsShownOnTheProfileSoItCanBeRemovedBeforeDeleting()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var (profileService, matchService, groomId) = await CreateCoupleWithDeletedBrideAsync(dbEnv);
+
+        // Lists and counts keep hiding it (#62), but it still exists.
+        Assert.Empty(await matchService.GetAllAsync());
+        Assert.Empty(await matchService.GetByProfileIdAsync(groomId));
+        Assert.True(await matchService.HasAnyMatchesAsync(groomId));
+
+        var detail = new ProfileDetailViewModel(profileService, matchService, new PaymentService(dbEnv.Factory), new PdfExportService())
+        {
+            ProfileId = groomId.ToString()
+        };
+        await detail.LoadProfileCommand.ExecuteAsync(null);
+
+        var hidden = Assert.Single(detail.ProfileMatches);
+        Assert.True(hidden.InvolvesDeletedProfile);
+
+        // Nothing is cascaded: the delete stays blocked until the broker removes the match.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => profileService.DeleteAsync(groomId));
+        await matchService.DeleteAsync(hidden.Id);
+        await profileService.DeleteAsync(groomId);
+
+        Assert.Null(await profileService.GetByIdAsync(groomId));
+    }
+
+    [Fact]
+    public async Task ChangingGender_IsBlockedByMatchesWithSoftDeletedPartners()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var (profileService, matchService, groomId) = await CreateCoupleWithDeletedBrideAsync(dbEnv);
+
+        var editor = new AddEditProfileViewModel(profileService, matchService) { EditProfileId = groomId.ToString() };
+        Assert.True(SpinWait.SpinUntil(() => editor.IsEditMode, TimeSpan.FromSeconds(5)), "Profile did not load.");
+        editor.SelectedGenderIndex = (int)Gender.Female;
+
+        var error = await Record.ExceptionAsync(() => editor.SaveCommand.ExecuteAsync(null));
+
+        Assert.Equal(Gender.Male, (await profileService.GetByIdAsync(groomId))!.Gender);
+        Assert.Null(error);
+        Assert.Equal((int)Gender.Male, editor.SelectedGenderIndex);
+    }
+
+    private static async Task<(ProfileService Profiles, MatchService Matches, int GroomId)> CreateCoupleWithDeletedBrideAsync(TestSqliteDb dbEnv)
+    {
+        var profileService = new ProfileService(dbEnv.Factory, new NoFileStorage());
+        var matchService = new MatchService(dbEnv.Factory);
+
+        var groom = TestSqliteDb.MakeProfile("M0001", "Vikram", Gender.Male);
+        var bride = TestSqliteDb.MakeProfile("F0001", "Sneha", Gender.Female);
+        await using (var db = dbEnv.Factory.CreateDbContext())
+        {
+            db.Profiles.AddRange(groom, bride);
+            await db.SaveChangesAsync();
+        }
+
+        await matchService.CreateManualMatchAsync(groom.Id, bride.Id);
+        await profileService.SoftDeleteAsync(bride.Id);
+        return (profileService, matchService, groom.Id);
+    }
+
+    // Headless tests have no app data directory; these tests only care about the database.
+    private sealed class NoFileStorage : IFileStorageService
+    {
+        public Task<string?> SavePhotoAsync(string sourceFilePath, string profileId) => Task.FromResult<string?>(null);
+        public Task<string?> ImportPhotoAsync(string sourceFilePath, string profileId) => Task.FromResult<string?>(null);
+        public Task DeleteUnreferencedPhotosAsync(string profileId, IEnumerable<string> keepPaths) => Task.CompletedTask;
+        public Task<string?> SaveDocumentAsync(string sourceFilePath, string profileId, string fileName) => Task.FromResult<string?>(null);
+        public Task DeleteProfileFilesAsync(string profileId) => Task.CompletedTask;
+        public Task<bool> FileExistsAsync(string filePath) => Task.FromResult(false);
+    }
+
 }
