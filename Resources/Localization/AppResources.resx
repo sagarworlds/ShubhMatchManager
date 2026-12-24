@@ -142,7 +142,7 @@
   <data name="MarriageDetail_BrideSide" xml:space="preserve"><value>Bride Side (₹)</value></data>
   <data name="MarriageDetail_CaseStatus" xml:space="preserve"><value>Case Status:</value></data>
   <data name="MarriageDetail_CloseCase" xml:space="preserve"><value>Close Case</value></data>
-  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>⚠️ Closing case is permanent. Marks this marriage as complete. Proceed?</value></data>
+  <data name="MarriageDetail_CloseCaseConfirm" xml:space="preserve"><value>Close this case? The marriage is marked complete, and the match cannot be deleted while the case is closed. You can reopen it later.</value></data>
   <data name="MarriageDetail_Date" xml:space="preserve"><value>Marriage Date</value></data>
   <data name="MarriageDetail_FinalPayments" xml:space="preserve"><value>Final Payments</value></data>
   <data name="MarriageDetail_GroomSide" xml:space="preserve"><value>Groom Side (₹)</value></data>
@@ -167,6 +167,7 @@
   <data name="MatchDetail_BrokerNotes" xml:space="preserve"><value>Broker Notes</value></data>
   <data name="MatchDetail_CurrentStatus" xml:space="preserve"><value>Current Status</value></data>
   <data name="MatchDetail_DeleteAlsoDeletes" xml:space="preserve"><value>This also permanently deletes:</value></data>
+  <data name="MatchDetail_DeleteCaseClosed" xml:space="preserve"><value>The marriage case is closed, so this match cannot be deleted. To delete it, tap Finalize Marriage, then Reopen Case.</value></data>
   <data name="MatchDetail_DeleteConfirm" xml:space="preserve"><value>Delete match?</value></data>
   <data name="MatchDetail_DeleteFailed" xml:space="preserve"><value>Could not delete the match (it may have related records).</value></data>
   <data name="MatchDetail_DeleteKeepsPaymentsFormat" xml:space="preserve"><value>Linked payments are kept with their receipts, but no longer linked to a match: {0}</value></data>

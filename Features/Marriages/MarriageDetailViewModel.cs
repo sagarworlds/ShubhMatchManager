@@ -171,7 +171,7 @@ public partial class MarriageDetailViewModel : ObservableObject
     {
         bool confirm = await _dialogs.ConfirmAsync(
             LocalizationResourceManager.Instance.GetString("Common_Confirm", "Confirm"),
-            LocalizationResourceManager.Instance.GetString("MarriageDetail_CloseCaseConfirm", "⚠️ Closing case is permanent. Marks this marriage as complete. Proceed?"),
+            LocalizationResourceManager.Instance.GetString("MarriageDetail_CloseCaseConfirm", "Close this case? The marriage is marked complete, and the match cannot be deleted while the case is closed. You can reopen it later."),
             LocalizationResourceManager.Instance.GetString("Common_Yes", "Yes"),
             LocalizationResourceManager.Instance.GetString("Common_No", "No"));
         if (!confirm) return;

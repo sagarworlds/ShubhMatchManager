@@ -126,8 +126,8 @@ public class MatchAndSoftDeleteTests
         var matchService = new MatchService(dbEnv.Factory);
         var (matchId, otherMatchId) = await CreateTwoMatchesAsync(dbEnv);
 
-        Assert.Equal(new MatchDeleteImpact(Meetings: 2, HasMarriageRecord: true, LinkedPayments: 1), await matchService.GetDeleteImpactAsync(matchId));
-        Assert.Equal(new MatchDeleteImpact(Meetings: 1, HasMarriageRecord: false, LinkedPayments: 0), await matchService.GetDeleteImpactAsync(otherMatchId));
+        Assert.Equal(new MatchDeleteImpact(Meetings: 2, HasMarriageRecord: true, LinkedPayments: 1, IsCaseClosed: false), await matchService.GetDeleteImpactAsync(matchId));
+        Assert.Equal(new MatchDeleteImpact(Meetings: 1, HasMarriageRecord: false, LinkedPayments: 0, IsCaseClosed: false), await matchService.GetDeleteImpactAsync(otherMatchId));
 
         await matchService.DeleteAsync(matchId);
 
@@ -187,15 +187,87 @@ public class MatchAndSoftDeleteTests
         Assert.Equal(["Marriage:Cascade", "Meeting:Cascade", "Payment:SetNull"], references);
     }
 
+    // ── A closed marriage case is kept ──
+
+    [Fact]
+    public async Task ClosedCase_CannotBeDeletedUntilItIsReopened()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var matchService = new MatchService(dbEnv.Factory);
+        var (matchId, _) = await CreateTwoMatchesAsync(dbEnv);
+        SetCaseClosed(dbEnv, true);
+
+        Assert.True((await matchService.GetDeleteImpactAsync(matchId)).IsCaseClosed);
+        await Assert.ThrowsAsync<ClosedCaseException>(() => matchService.DeleteAsync(matchId));
+
+        await using (var db = dbEnv.Factory.CreateDbContext())
+        {
+            Assert.Equal(2, db.MatchRecords.Count());
+            Assert.Single(db.Marriages);
+            Assert.Equal(3, db.Meetings.Count());
+            Assert.Equal(matchId, Assert.Single(db.Payments).MatchRecordId);
+        }
+
+        SetCaseClosed(dbEnv, false);
+        await matchService.DeleteAsync(matchId);
+
+        await using var after = dbEnv.Factory.CreateDbContext();
+        Assert.Single(after.MatchRecords);
+        Assert.Empty(after.Marriages);
+    }
+
+    [Fact]
+    public async Task DeletingAClosedCaseMatch_SaysHowToReopenInsteadOfAsking()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var (matchId, _) = await CreateTwoMatchesAsync(dbEnv);
+        SetCaseClosed(dbEnv, true);
+        var dialogs = new LockedDialogTests.ScriptedDialogs();
+
+        await TapDeleteAsync(dbEnv, matchId, dialogs);
+
+        Assert.Empty(dialogs.Questions);
+        Assert.Equal(
+            "The marriage case is closed, so this match cannot be deleted. To delete it, tap Finalize Marriage, then Reopen Case.",
+            Assert.Single(dialogs.Alerts));
+        Assert.NotNull(await new MatchService(dbEnv.Factory).GetByIdAsync(matchId));
+    }
+
+    [Fact]
+    public async Task ACaseClosedWhileTheQuestionIsOpen_StillKeepsTheMatch()
+    {
+        using var dbEnv = new TestSqliteDb();
+        var (matchId, _) = await CreateTwoMatchesAsync(dbEnv);
+        var dialogs = new LockedDialogTests.ScriptedDialogs { WhileOpen = () => SetCaseClosed(dbEnv, true) };
+
+        await TapDeleteAsync(dbEnv, matchId, dialogs);
+
+        Assert.Single(dialogs.Questions);
+        Assert.Single(dialogs.Alerts);
+        Assert.NotNull(await new MatchService(dbEnv.Factory).GetByIdAsync(matchId));
+    }
+
+    /// <summary>Closes or reopens the only marriage record in the database.</summary>
+    private static void SetCaseClosed(TestSqliteDb dbEnv, bool closed)
+    {
+        using var db = dbEnv.Factory.CreateDbContext();
+        db.Marriages.Single().IsCaseClosed = closed;
+        db.SaveChanges();
+    }
+
     private static async Task<string> AskToDeleteAsync(TestSqliteDb dbEnv, int matchId)
     {
         var dialogs = new LockedDialogTests.ScriptedDialogs();
+        await TapDeleteAsync(dbEnv, matchId, dialogs);
+        return Assert.Single(dialogs.Questions);
+    }
+
+    private static async Task TapDeleteAsync(TestSqliteDb dbEnv, int matchId, IDialogService dialogs)
+    {
         var vm = new MatchDetailViewModel(new MatchService(dbEnv.Factory), dialogs, new AppLockNavigator()) { MatchIdStr = matchId.ToString() };
         await vm.LoadCommand.ExecuteAsync(null);
 
         await vm.DeleteMatchCommand.ExecuteAsync(null);
-
-        return Assert.Single(dialogs.Questions);
     }
 
     /// <summary>A match with two meetings, a marriage and a linked payment, and a second with one meeting.</summary>
