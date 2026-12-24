@@ -121,6 +121,55 @@ erDiagram
 
 ---
 
+## 📱 Install on Android
+
+CI can build a release APK signed with your own key. Android then installs each later build over the one on the phone and keeps its data. The `Shubh Test` APK that CI also builds is for trying changes only: every run signs it with a new key, so do not keep real data in it.
+
+### One-time setup
+
+1. Create a signing key on any computer with Java, or in a GitHub Codespace of this repository:
+
+   ```bash
+   keytool -genkeypair -v -keystore shubh-release.keystore -alias shubh -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+   It asks for a password and some name details. The details can be read from the app file, so enter only what you are happy to share.
+
+   Keep `shubh-release.keystore` and its password somewhere safe, and never commit them: this repository is public. Without them, a new build cannot update the installed app. In a Codespace, download the file before you delete the Codespace.
+
+2. Turn the key file into text and copy it.
+
+   Windows (PowerShell):
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\shubh-release.keystore")) | Set-Clipboard
+   ```
+
+   macOS:
+
+   ```bash
+   base64 -i shubh-release.keystore | pbcopy
+   ```
+
+   Linux or Codespaces (copy what it prints):
+
+   ```bash
+   base64 -w0 shubh-release.keystore
+   ```
+
+3. On GitHub, open **Settings → Secrets and variables → Actions** and add two repository secrets:
+   - `ANDROID_KEYSTORE_BASE64`: the copied text
+   - `ANDROID_KEYSTORE_PASSWORD`: the password you chose
+
+### Get the app
+
+1. Open **Actions → CI → Run workflow** and run it on `master`. Every later push to `master` builds it too.
+2. Open the finished run, download **ShubhMatchManager-apk** under Artifacts, unzip it and open the `.apk` on the phone.
+
+If the key is ever lost, save a backup with 📤 in Settings, uninstall the app, set up a new key, install the new build and import the backup.
+
+---
+
 ## 🌐 Localization Engine
 
 The application features a custom, high-performance XAML localization engine. 

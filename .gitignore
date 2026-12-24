@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Android signing keys must never be committed: this repository is public
+*.keystore
+*.jks
